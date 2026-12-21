@@ -2,13 +2,155 @@
 
 Status: `todo` · `in-progress` · `review` · `done` · `blocked`.
 Claim a task (set owner) and push before starting. Add a handoff note when you stop.
+Task IDs are `<phase>.<n>`. Later phases are milestone-level; split them into smaller tasks when the phase starts.
+Every task ends with a QA pass (tests + manual check) before it moves to `done`.
 
-| # | Task | Phase | Owner | Status |
-|---|------|-------|-------|--------|
-| 1 | Review Phase 0 design (`docs/Phase0-Design.md`) | 0 | Mohammed | in-progress |
-| 2 | Decide the 7 open items in Phase0-Design §9 (time zone, finance review stages, resubmission restart, approve+pay same person, cookie vs JWT, odometer rule, retention) | 0 | Mohammed | todo |
-| 3 | Scaffold monorepo (`/backend` .NET 8, `/frontend` React + AntD) after Phase 0 approval | 1 | — | blocked |
+## Progress snapshot
+| Phase | Name | Release | Status | Tasks done |
+|---|---|---|---|---|
+| 0 | Design & sign-off | — | **in-progress** | 0 / 10 |
+| 1 | Foundation | 1st production release | blocked (waits for Phase 0) | 0 / 10 |
+| 2 | Expense submission | 1st production release | todo | 0 / 8 |
+| 3 | Approval workflow | 1st production release | todo | 0 / 8 |
+| 4 | Finance operations | 1st production release | todo | 0 / 9 |
+| 5 | Notifications | 2nd release | todo | 0 / 5 |
+| 6 | Dashboards & reports | 2nd release | todo | 0 / 6 |
+| 7 | Maintenance | later release | todo | 0 / 4 |
+| 8 | Odoo integration | later release | todo | 0 / 4 |
+
+**Phases left: 9 of 9 (0–8).** First production release = Phases 1–4.
+
+## UX standard (applies to every frontend task)
+The system must look professional for Gulf companies and be usable by staff with low literacy:
+- Each user picks their language (Arabic / English) on first login; the choice is saved per user and can be changed anytime. Full RTL in Arabic.
+- One main action per screen, big buttons with icon + short label, clear colours for status (green/orange/red) plus an icon, never colour alone.
+- Camera-first receipt capture on mobile; minimal typing (pick lists, pre-filled vehicle/date).
+- Plain words, no jargon; every error says what to do next.
+- Works on a phone (PWA) as well as desktop; Saudi date/number formats, SAR currency.
+
+---
+
+## Phase 0 — Design & sign-off (no code)
+Goal: an approved design so Phase 1 can start. Exit: product owner signs off the design + open items decided.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 0.1 | Review Phase 0 design (`docs/Phase0-Design.md`) | Mohammed | in-progress |
+| 0.2 | Decide the 7 open items in Phase0-Design §9 (time zone, finance review stages, resubmission restart, approve+pay same person, cookie vs JWT, odometer rule, retention) | Mohammed | todo |
+| 0.3 | Confirm with product owner: each user chooses their language (ar/en) and it is saved per user (`PreferredLanguage`); record as a new entry in `decisions.md` | Mohammed | todo |
+| 0.4 | Fix design-doc inconsistencies: repo path (`D:\CAR-MS` → this repo), "git init when code starts" (repo exists), make `decisions.md` the only decisions source | — | todo |
+| 0.5 | UX design: screen list per role (Employee, Approver, Accountant, Admin, Management) + low-fidelity wireframes for the key screens, following the UX standard above | — | todo |
+| 0.6 | Confirm initial permission catalog (§4.1) and seeded starter roles | — | todo |
+| 0.7 | Test strategy: frameworks (backend xUnit + integration tests, frontend Vitest + React Testing Library), what must be tested (calculations, routing, access control, settlement), QA checklist per task | — | todo |
+| 0.8 | Dev environment & conventions: pinned .NET 8 SDK (`global.json`), Node version, local SQL Server setup, branch/commit/PR rules, secrets handling | — | todo |
+| 0.9 | Phase 1 acceptance criteria written per task (what the demo must show) | — | todo |
+| 0.10 | Product owner sign-off on the Phase 0 design → unblocks Phase 1 | Mohammed | todo |
+
+## Phase 1 — Foundation (FR-001–009, FR-025)
+Exit (BRD 17): admin can configure master data; permissions and assignment history work.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 1.1 | Scaffold monorepo: `/backend` (.NET 8 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | — | blocked |
+| 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | — | blocked |
+| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | — | blocked |
+| 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | — | blocked |
+| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | — | blocked |
+| 1.6 | Branches, departments, employees, vendors (API + UI) | — | blocked |
+| 1.7 | Vehicles, vehicle types, vehicle documents, dated assignments with history (no overwrite); tests for assignment rules | — | blocked |
+| 1.8 | Expense categories/subcategories (ar/en names, invoice rule, policy version), system settings | — | blocked |
+| 1.9 | Append-only audit log for logins, role/permission changes, settings, master data | — | blocked |
+| 1.10 | App shell: language choice on first login, RTL, responsive layout, PWA manifest, simple navigation per role; Phase 1 QA + demo | — | blocked |
+
+## Phase 2 — Expense submission (FR-010–012)
+Exit: both request types submit correctly with unique IDs and valid evidence.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 2.1 | Secure file storage (outside web root, storage interface, type/size/content checks, authorized download) | — | todo |
+| 2.2 | Reimbursement request: form, validations (amount > 0, no future date, vehicle authorized on date), drafts | — | todo |
+| 2.3 | Advance request: estimated amount, expected date, quotation per policy | — | todo |
+| 2.4 | Server-side VAT split from VAT-inclusive total (configurable rate) + tests | — | todo |
+| 2.5 | Request numbering (`REQ-YYYY-000123`), category/policy snapshot, versions | — | todo |
+| 2.6 | Duplicate invoice flag (supplier + invoice no. + date + amount + file hash), never silent | — | todo |
+| 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | — | todo |
+| 2.8 | Phase 2 QA + demo | — | todo |
+
+## Phase 3 — Approval workflow (FR-013–015)
+Exit: correct route is applied; unauthorized/self-approval is blocked.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 3.1 | Admin workflow builder: workflows, rules, steps (versioned); seed BRD thresholds as editable defaults (Q1) | — | todo |
+| 3.2 | Routing engine + route snapshot at submission; tests at threshold boundaries | — | todo |
+| 3.3 | Approve / reject / request correction / request information, mandatory remarks, append-only history | — | todo |
+| 3.4 | Locked rules: no self-approval, scope check, re-route on material change after approval; tests | — | todo |
+| 3.5 | Correction & resubmission flow (restart point per decision 0.2), version history | — | todo |
+| 3.6 | Missing-invoice exception (Finance Manager permission, reason, audit); traffic-fine liability decision | — | todo |
+| 3.7 | Approver screens: simple inbox, one-tap approve/reject with reason, duplicate/exception warnings | — | todo |
+| 3.8 | Phase 3 QA + demo | — | todo |
+
+## Phase 4 — Finance operations (FR-016–020)
+Exit: payments and balances reconcile; no unapproved payment can be processed.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 4.1 | Accountant work queue (all BRD 8.1 queues), finance review stage | — | todo |
+| 4.2 | Payment transactions: 5 methods with their required proof, idempotency key | — | todo |
+| 4.3 | Partial payments & allocations; approved / paid / outstanding computed; tests | — | todo |
+| 4.4 | Cash collection confirmation by employee; difference → exception | — | todo |
+| 4.5 | Payment adjustments (reason, authorized actor; originals untouched) | — | todo |
+| 4.6 | Advance settlement lifecycle, reconciliation, returned balance, additional reimbursement; tests | — | todo |
+| 4.7 | Separation of duties setting (approve vs pay) per decision 0.2 | — | todo |
+| 4.8 | End-to-end financial + security test suite (BRD 18.2, 18.3) | — | todo |
+| 4.9 | Phase 4 QA, UAT with real users, production readiness checklist (BRD 19) → **first production release** | — | todo |
+
+## Phase 5 — Notifications (FR-021–022)
+Exit: correct recipients notified; delivery failure never blocks workflow.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 5.1 | In-app notifications (background queue after commit) | — | todo |
+| 5.2 | Email channel | — | todo |
+| 5.3 | WhatsApp Business Platform: templates (ar/en), opt-in, no amounts in text, secure link | — | todo |
+| 5.4 | Delivery log, retries, failure handling | — | todo |
+| 5.5 | Phase 5 QA + demo | — | todo |
+
+## Phase 6 — Dashboards & reports (FR-023–024, FR-029)
+Exit: reports match transactions and enforce access rules.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 6.1 | Management dashboard (BRD 13.1) | — | todo |
+| 6.2 | Role dashboards: accountant, employee | — | todo |
+| 6.3 | The 12 BRD reports with filters, scoped to the viewer | — | todo |
+| 6.4 | Excel and PDF exports (ar/en, same access rules) | — | todo |
+| 6.5 | Report totals reconciled against source transactions (tests) | — | todo |
+| 6.6 | Phase 6 QA + demo | — | todo |
+
+## Phase 7 — Maintenance (FR-026–028)
+Exit: reminders and maintenance records work for configured vehicles.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 7.1 | Maintenance history (linked to expense requests) | — | todo |
+| 7.2 | Maintenance plans: date and odometer intervals, configurable | — | todo |
+| 7.3 | Reminders + vehicle document expiry alerts (Istimara, Fahas, insurance) | — | todo |
+| 7.4 | Phase 7 QA + demo | — | todo |
+
+## Phase 8 — Odoo integration (FR-030)
+Exit: no duplicate sync; failures recoverable and reconciled.
+
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 8.1 | Accounting export interface + outbox table | — | todo |
+| 8.2 | Odoo mapping (accounts, journals, vendors) | — | todo |
+| 8.3 | Sync with retries, idempotency, reconciliation report | — | todo |
+| 8.4 | Phase 8 QA + demo | — | todo |
+
+---
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-21 · Iqra · board · Expanded board into per-phase tasks (old #1 → 0.1, #2 → 0.2, #3 → 1.1). Added UX standard and language-choice item (0.3, needs product-owner confirmation). Next: Phase 0 tasks.
 - 2026-12-21 · Mohammed · setup · Repo created with shared context (CLAUDE.md, decisions log, task board). Next: finish Phase 0 review.
