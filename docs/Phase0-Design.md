@@ -1,6 +1,6 @@
 # FEMS – Phase 0 Design (DRAFT for review)
 
-Source: FEMS BRD v1.0. Decisions: see section 1. Items marked **[PROPOSAL]** are my design suggestions, not BRD rules. Items marked **[OPEN]** need your decision.
+Source: FEMS BRD v1.0. Decisions: the source of truth is `docs/decisions.md`; section 1 below is a summary and must match it. Items marked **[PROPOSAL]** are my design suggestions, not BRD rules. Items marked **[OPEN]** need your decision.
 No code exists yet. Nothing here is implemented until you approve.
 
 ---
@@ -16,7 +16,7 @@ No code exists yet. Nothing here is implemented until you approve.
 | 5 | Design first; code only after approval. .NET 8, SQL Server, Node installed. |
 | 6 | Files in protected server folder behind a storage interface. |
 | 7 | ASP.NET Identity local accounts. |
-| 8 | Monorepo `/backend` `/frontend` `/docs`; `git init` when code starts. |
+| 8 | Monorepo `/backend` `/frontend` `/docs`. The git repository already exists. |
 | 9 | English + Arabic from day one, RTL-ready, English default. |
 | 10 | Roles, permissions, workflows admin-editable from UI. Safety rules locked in code. |
 
@@ -32,7 +32,7 @@ No code exists yet. Nothing here is implemented until you approve.
 
 Proposed repo layout:
 ```
-D:\CAR-MS
+<repo root>
   backend\  src\Fems.Api  Fems.Application  Fems.Domain  Fems.Infrastructure
             tests\Fems.UnitTests  Fems.IntegrationTests
   frontend\ src\ (features/, api/, i18n/, components/)
@@ -209,7 +209,7 @@ Seeded default (from Q1): amount 1–500 → Dept Manager; 501–2,000 → + Fin
 `ExpenseRequests(RequestStatus, CreatedAt)`, `(VehicleId, ExpenseDate)`, `(RequesterEmployeeId)`, `(BranchId, DepartmentId)`; `VehicleAssignments(VehicleId, EmployeeId, StartDate, EndDate)`; `PaymentTransactions(IdempotencyKey)` unique; `PaymentAllocations(RequestId)`; `ApprovalSteps(ApproverUserId, State)`; duplicate-invoice index on `(SupplierId, InvoiceNumber, InvoiceDate)`; `VehicleDocuments(ExpiryDate)`.
 
 ## 8. Phase 1 build plan (after your approval)
-1. Solution scaffold, git init, config, logging, error handling, CI-style build script.
+1. Solution scaffold, config, logging, error handling, CI-style build script (the git repository already exists).
 2. Identity, login, lockout, base permission check + scope filter.
 3. Roles / permissions / user-role assignment (admin UI + API).
 4. Branches, departments, employees, vendors.
