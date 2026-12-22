@@ -11,12 +11,17 @@ for project context. Keep it short; put details in `docs/`.
 - New business decision confirmed by the product owner → append to `docs/decisions.md` (dated, numbered). Never silently change a past decision; add a new entry that supersedes it.
 - Work on a feature branch, open a PR into `main`. Don't push directly to `main` except docs/task-board updates.
 - Ask the user before implementing anything that the BRD or decisions log doesn't settle.
+- On every task, ask the developer relevant development and business-logic questions before/while implementing.
+- Database changes: whenever a table or column is added/changed/removed, tell the developer exactly which
+  tables/columns changed, and log it in `docs/updatedb.md` in the same commit (date + developer, tables/columns
+  with types and nullability, EF Core migration name + apply command, reason + TASKS.md item).
 
 ## Source documents
 - `FEMS_BRD_Functional_Specification_v1.0.pdf` (18 pages, v1.0) — the spec. Text extract: `pdftotext -layout` (Git Bash).
 - `docs/Phase0-Design.md` — Phase 0 design (draft, awaiting review; open items in section 9).
 - `docs/decisions.md` — confirmed decisions log.
 - `docs/TASKS.md` — shared task board.
+- `docs/updatedb.md` — database change log (read it after `git pull`, then run the migrations).
 
 ## Stack (BRD 16.1)
 React + Ant Design; ASP.NET Core Web API (.NET 8+); SQL Server; EF Core; ASP.NET Identity (local accounts);
