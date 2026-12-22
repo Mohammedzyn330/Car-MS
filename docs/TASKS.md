@@ -152,6 +152,6 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
-- 2026-12-23 · Iqra · 0.6 in review: permission catalog and starter roles drafted in docs/Permissions.md, 6 decisions for Mohammed. 0.4 and 0.5 still in review. Next: 0.7 after answers.
+- 2026-12-23 · Iqra · 0.6 in review: permission decisions D1–D6 applied in docs/Permissions.md (Iqra decision, pending Mohammed confirmation before logging in decisions.md). 0.4 and 0.5 still in review. Next: 0.7 after confirmation.
 - 2026-12-21 · Iqra · board · Expanded board into per-phase tasks (old #1 → 0.1, #2 → 0.2, #3 → 1.1). Added UX standard and language-choice item (0.3, needs product-owner confirmation). Next: Phase 0 tasks.
 - 2026-12-21 · Mohammed · setup · Repo created with shared context (CLAUDE.md, decisions log, task board). Next: finish Phase 0 review.
