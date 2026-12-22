@@ -40,7 +40,7 @@ Goal: an approved design so Phase 1 can start. Exit: product owner signs off the
 | 0.3 | Confirm with product owner: each user chooses their language (ar/en) and it is saved per user (`PreferredLanguage`); record as a new entry in `decisions.md` | Mohammed | todo |
 | 0.4 | Fix design-doc inconsistencies: repo path (`D:\CAR-MS` → this repo), "git init when code starts" (repo exists), make `decisions.md` the only decisions source | Iqra | review |
 | 0.5 | UX design: screen list per role (Employee, Approver, Accountant, Admin, Management) + low-fidelity wireframes for the key screens, following the UX standard above | Iqra | review |
-| 0.6 | Confirm initial permission catalog (§4.1) and seeded starter roles | Iqra | in-progress |
+| 0.6 | Confirm initial permission catalog (§4.1) and seeded starter roles | Iqra | review |
 | 0.7 | Test strategy: frameworks (backend xUnit + integration tests, frontend Vitest + React Testing Library), what must be tested (calculations, routing, access control, settlement), QA checklist per task | Iqra | in-progress |
 | 0.8 | Dev environment & conventions: pinned .NET 8 SDK (`global.json`), Node version, local SQL Server setup, branch/commit/PR rules, secrets handling | Iqra | in-progress |
 | 0.9 | Phase 1 acceptance criteria written per task (what the demo must show) | Iqra | in-progress |
@@ -152,6 +152,6 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
-- 2026-12-22 · Iqra · 0.4 in review (doc fixes). 0.5 in review: screen list + wireframes in docs/UX-Screens.md; 4 open questions for Mohammed (Finance Manager and GM roles, dept manager dual role, management approve rights, payment methods shown, language choice). Next: 0.6 after answers.
+- 2026-12-23 · Iqra · 0.6 in review: permission catalog and starter roles drafted in docs/Permissions.md, 6 decisions for Mohammed. 0.4 and 0.5 still in review. Next: 0.7 after answers.
 - 2026-12-21 · Iqra · board · Expanded board into per-phase tasks (old #1 → 0.1, #2 → 0.2, #3 → 1.1). Added UX standard and language-choice item (0.3, needs product-owner confirmation). Next: Phase 0 tasks.
 - 2026-12-21 · Mohammed · setup · Repo created with shared context (CLAUDE.md, decisions log, task board). Next: finish Phase 0 review.
