@@ -51,7 +51,7 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 
 | # | Task | Owner | Status |
 |---|------|-------|--------|
-| 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | — | todo |
+| 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | Iqra | in-progress |
 | 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | — | todo |
 | 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | — | todo |
 | 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | — | todo |
@@ -157,6 +157,7 @@ _None._
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-23 · Iqra · 1.1 claimed (in-progress). Next: scaffold backend (.NET 10 layered) and frontend (React + TS strict + AntD), build and test scripts, then QA and demo for Mohammed before done.
 - 2026-12-23 · Mohammed · 0.8, 0.9, 0.10 done: PR #6 approved and merged, Phase 0 signed off (Q40). Phase 1 tasks set to todo. Next: Iqra claims 1.1 and starts; order 1.1 to 1.10, with a demo to Mohammed after each task (Q36). Open: none.
 - 2026-12-23 · Iqra · 0.8, 0.9 reviewed (PR docs/0.8-0.9-review). Answers recorded in Dev-Environment.md: SQL Server 2025 Express + SSMS 2022 (2022-or-later rule), Node 24, npm bundled, DB names Fems_Dev/Fems_Test, branch and commit format, seed script. Phase1-Acceptance.md: 1.8 advance limit and deadline have no default (Q2). Phase 1 order confirmed: 1.1 to 1.10 in order. Next: Mohammed approves the PR; then Phase 0 sign-off (0.10), Phase 1 tasks set to todo, and 1.1 claimed.
 - 2026-12-23 · Mohammed · 0.1, 0.4, 0.5, 0.7 done (Q39, Q40). Next: Iqra reviews 0.8 and 0.9; 0.10 then closes automatically and Phase 1 starts.
