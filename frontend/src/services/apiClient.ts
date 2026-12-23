@@ -3,6 +3,7 @@ const errorCodes = [
   'bad_request',
   'server_unreachable',
   'unauthorized',
+  'forbidden',
   'invalid_credentials',
   'account_locked',
   'account_deactivated',
@@ -76,5 +77,6 @@ function readError(status: number, answer: unknown): ApiError {
 
 function codeForStatus(status: number): ApiErrorCode {
   if (status === 401) return 'unauthorized'
+  if (status === 403) return 'forbidden'
   return status < 500 ? 'bad_request' : 'unexpected_error'
 }

@@ -15,7 +15,11 @@ public sealed class FemsApiFactory(
     {
         builder.UseEnvironment(environment).UseSetting("LogFiles:Directory", _logs.FullName);
         foreach (var (key, value) in settings ?? []) builder.UseSetting(key, value);
-        if (clock is not null) builder.ConfigureTestServices(services => services.AddSingleton(clock));
+        builder.ConfigureTestServices(services =>
+        {
+            if (clock is not null) services.AddSingleton(clock);
+            services.AddControllers().AddApplicationPart(typeof(FemsApiFactory).Assembly); // ScopeTestController
+        });
     }
 
     /// <summary>Stops the API so the log is complete, then reads and deletes it.</summary>

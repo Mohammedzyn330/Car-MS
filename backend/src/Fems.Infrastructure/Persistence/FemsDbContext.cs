@@ -1,3 +1,4 @@
+using Fems.Domain.Access;
 using Fems.Domain.Common;
 using Fems.Domain.Settings;
 using Fems.Domain.Users;
@@ -10,6 +11,12 @@ public sealed class FemsDbContext(DbContextOptions<FemsDbContext> options) : DbC
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
     public DbSet<User> Users => Set<User>();
+
+    public DbSet<Permission> Permissions => Set<Permission>();
+
+    public DbSet<Role> Roles => Set<Role>();
+
+    public DbSet<UserRoleAssignment> UserRoleAssignments => Set<UserRoleAssignment>();
 
     // Rules for all tables (docs/Phase0-Design.md §3).
     protected override void ConfigureConventions(ModelConfigurationBuilder configuration)

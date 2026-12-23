@@ -12,8 +12,8 @@ public sealed class TestDatabase : IAsyncLifetime
     public string ConnectionString { get; } = ReadConnectionString();
 
     public FemsDbContext CreateContext(long? userId = null, TimeProvider? clock = null) => new(
-        new DbContextOptionsBuilder<FemsDbContext>()
-            .UseSqlServer(ConnectionString)
+        (DbContextOptions<FemsDbContext>)new DbContextOptionsBuilder<FemsDbContext>()
+            .UseFemsSqlServer(ConnectionString)
             .AddInterceptors(new AuditColumnsInterceptor(new TestUser(userId), clock ?? TimeProvider.System))
             .Options);
 

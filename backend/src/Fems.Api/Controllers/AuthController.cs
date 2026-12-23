@@ -43,6 +43,7 @@ public sealed class AuthController(ILoginService loginService, IOptions<AuthSett
 
     /// <summary>Who is signed in. Also tells the frontend whether the session is still valid.</summary>
     [HttpGet("session")]
+    [Authorize]
     public ActionResult<SessionResponse> Session() => Ok(ToSession(User.FindFirstValue(ClaimTypes.Email)!));
 
     /// <summary>Works without a session too, so signing out twice is not an error.</summary>

@@ -34,9 +34,11 @@ public static class AuthenticationExtensions
             .Configure<IOptions<AuthSettings>>((cookie, auth) =>
                 cookie.ExpireTimeSpan = TimeSpan.FromMinutes(auth.Value.IdleMinutes));
 
-        // Every endpoint needs a signed-in user unless it says [AllowAnonymous].
-        services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        // Safe by default: an endpoint that does not say who may use it is refused for everyone.
+        // Endpoints say it with [RequirePermission], [Authorize] (any signed-in user) or [AllowAnonymous].
+        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddAuthorizationBuilder().SetFallbackPolicy(
+            new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireAssertion(_ => false).Build());
 
         return services.AddRateLimiter(ConfigureRateLimit);
     }

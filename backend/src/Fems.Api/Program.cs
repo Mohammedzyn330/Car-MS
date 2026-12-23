@@ -3,6 +3,7 @@ using Fems.Api.Commands;
 using Fems.Api.ErrorHandling;
 using Fems.Api.Services;
 using Fems.Application.Common;
+using Fems.Infrastructure.Access;
 using Fems.Infrastructure.Logging;
 using Fems.Infrastructure.Persistence;
 using Fems.Infrastructure.Users;
@@ -15,6 +16,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddFemsDatabase(builder.Configuration);
 builder.Services.AddFemsUsers();
+builder.Services.AddFemsAccess(builder.Configuration);
 builder.Services.AddFemsAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -22,9 +24,10 @@ builder.Services.AddControllers();
 
 var app = builder.Build();
 
-if (args is [CreateUserCommand.Name, var email])
+switch (args)
 {
-    return await CreateUserCommand.RunAsync(app.Services, email);
+    case [CreateUserCommand.Name, var email]: return await CreateUserCommand.RunAsync(app.Services, email);
+    case [MakeAdminCommand.Name, var email]: return await MakeAdminCommand.RunAsync(app.Services, email);
 }
 
 app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
@@ -48,6 +51,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapFallback("{**path}", () => Results.NotFound()).RequireAuthorization();
 
 app.Run();
 return 0;

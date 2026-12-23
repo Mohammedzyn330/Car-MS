@@ -39,6 +39,10 @@
       "title": "You are signed out",
       "text": "Sign in again to continue."
     },
+    "forbidden": {
+      "title": "You do not have access",
+      "text": "Ask your administrator if you need it."
+    },
     "invalid_credentials": {
       "title": "Wrong email or password",
       "text": "Check both and try again. After too many wrong tries the account is locked."

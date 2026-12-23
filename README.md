@@ -10,6 +10,12 @@ Then create an account to sign in with (it asks for a password of at least 8 cha
 dotnet run --project backend/src/Fems.Api -- create-user you@example.com
 ```
 
+Make it an admin (only needed for the first one):
+
+```
+dotnet run --project backend/src/Fems.Api -- make-admin you@example.com
+```
+
 Use two terminals from the project folder:
 
 ```

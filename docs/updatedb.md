@@ -25,6 +25,33 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-23 · Iqra · AddRolesAndPermissions
+- **Task:** TASKS.md #1.4 — who may do what, and for which data
+- **Apply:** the command above. It also fills in the 31 permissions and, in a database without roles, the 8 starter roles.
+- **Added tables** (each also has `Id` and the usual `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion`):
+  - `Permissions` — copy of the list in code (`PermissionKeys.cs`); updated with every database update
+    - `Key` nvarchar(100), NOT NULL, unique
+    - `Module` nvarchar(50), NOT NULL
+    - `Description` nvarchar(300), NOT NULL
+  - `Roles`
+    - `Name` nvarchar(100), NOT NULL, unique
+    - `Description` nvarchar(300), NULL
+    - `IsSystemSeeded` bit, NOT NULL — starter role
+    - `IsActive` bit, NOT NULL
+  - `RolePermissions` — unique per role and permission
+    - `RoleId` bigint, NOT NULL, FK `Roles`
+    - `PermissionKey` nvarchar(100), NOT NULL, FK `Permissions.Key`
+  - `UserRoleAssignments` — gives a user a role for some data and some time
+    - `UserId` bigint, NOT NULL, FK `Users`
+    - `RoleId` bigint, NOT NULL, FK `Roles`
+    - `ScopeType` nvarchar(20), NOT NULL — `All`, `Branch`, `Department` or `Own`
+    - `BranchId` bigint, NULL — only for `Branch`; the FK comes with the `Branches` table (1.6)
+    - `DepartmentId` bigint, NULL — only for `Department`; the FK comes with `Departments` (1.6)
+    - `ValidFrom` date, NOT NULL; `ValidTo` date, NULL — first and last day, Riyadh time
+    - The design's `AssignedBy` is the `CreatedBy` column
+- **Added / changed columns on existing tables:** none
+- **Removed:** none
+
 ### 2026-12-23 · Iqra · AddUsers
 - **Task:** TASKS.md #1.3 — accounts for signing in
 - **Apply:** the command above

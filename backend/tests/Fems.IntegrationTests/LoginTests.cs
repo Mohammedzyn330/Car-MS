@@ -4,42 +4,19 @@ using System.Text.Json;
 using Fems.Domain.Users;
 using Fems.IntegrationTests.Database;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using static Fems.IntegrationTests.SharedApi;
 
 namespace Fems.IntegrationTests;
 
 [Collection(DatabaseCollection.Name)]
-public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi shared)
-    : IAsyncLifetime, IClassFixture<LoginTests.SharedApi>
+public sealed class LoginTests(TestDatabase database, SharedApi shared)
+    : IAsyncLifetime, IClassFixture<SharedApi>
 {
-    private const string Password = "Test-only-pass1";
-    private const string Wrong = "Wrong-pass1";
+    private const string Password = SharedApi.Password;
+    private const string Wrong = SharedApi.WrongPassword;
 
     private readonly string _email = $"user-{Guid.NewGuid():N}@example.test";
-
-    /// <summary>One API for all login tests, because starting it is slow. Each test makes its own user.</summary>
-    public sealed class SharedApi(TestDatabase database) : IAsyncLifetime
-    {
-        public MovableClock Clock { get; } = new();
-
-        public FemsApiFactory Api => field ??= CreateApi(database, Clock, requestsPerMinute: 1000);
-
-        public Task InitializeAsync() => Task.CompletedTask;
-
-        public async Task DisposeAsync() =>
-            (await Api.StopAndReadLogAsync()).Should().Contain("is locked").And.NotContain(Password).And.NotContain(Wrong);
-    }
-
-    public sealed class MovableClock : TimeProvider
-    {
-        private TimeSpan _moved;
-
-        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + _moved;
-
-        public void Move(int minutes) => _moved += TimeSpan.FromMinutes(minutes);
-    }
 
     public async Task InitializeAsync() =>
         (await CreateUserAsync(_email, Password)).Succeeded.Should().BeTrue();
@@ -49,7 +26,7 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
     [Fact]
     public async Task Login_RightPassword_StartsSecureSession()
     {
-        var client = CreateClient();
+        var client = shared.CreateClient();
 
         var response = await LoginAsync(client, $"  {_email.ToUpperInvariant()} ", Password);
 
@@ -67,9 +44,9 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
     [InlineData("Production", "__Host-fems=")]
     public async Task Login_CookieName_FitsTheEnvironment(string environment, string expectedStart)
     {
-        var api = CreateApi(database, shared.Clock, requestsPerMinute: 10, environment);
+        var api = shared.CreateApi(requestsPerMinute: 10, environment);
 
-        var response = await LoginAsync(CreateClient(api), _email, Password);
+        var response = await LoginAsync(shared.CreateClient(api), _email, Password);
 
         response.Headers.GetValues("Set-Cookie").Should().ContainSingle().Which.Should().StartWith(expectedStart);
         await api.StopAndReadLogAsync();
@@ -78,8 +55,8 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
     [Fact]
     public async Task Login_WrongPasswordOrUnknownEmail_GiveTheSameAnswer()
     {
-        var wrongPassword = await ReadProblemAsync(await LoginAsync(CreateClient(), _email, Wrong));
-        var unknownEmail = await ReadProblemAsync(await LoginAsync(CreateClient(), "nobody@example.test", Wrong));
+        var wrongPassword = await ReadProblemAsync(await LoginAsync(shared.CreateClient(), _email, Wrong));
+        var unknownEmail = await ReadProblemAsync(await LoginAsync(shared.CreateClient(), "nobody@example.test", Wrong));
 
         wrongPassword.Should().Be((HttpStatusCode.Unauthorized, "invalid_credentials"));
         unknownEmail.Should().Be(wrongPassword);
@@ -88,7 +65,7 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
     [Fact]
     public async Task Login_FiveWrongTries_LocksFor15Minutes()
     {
-        var client = CreateClient();
+        var client = shared.CreateClient();
         for (var i = 1; i <= 4; i++)
         {
             (await ReadProblemAsync(await LoginAsync(client, _email, Wrong))).Code.Should().Be("invalid_credentials");
@@ -106,7 +83,7 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
     [Fact]
     public async Task Login_ManyWrongTriesAtOnce_StillLocksAfterFive()
     {
-        var client = CreateClient();
+        var client = shared.CreateClient();
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 12).Select(async _ =>
             (await ReadProblemAsync(await LoginAsync(client, _email, Wrong))).Code));
@@ -118,7 +95,7 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
     [Fact]
     public async Task Login_RightPassword_ClearsEarlierWrongTries()
     {
-        var client = CreateClient();
+        var client = shared.CreateClient();
         for (var round = 0; round < 2; round++)
         {
             for (var i = 0; i < 4; i++) await LoginAsync(client, _email, Wrong);
@@ -131,17 +108,17 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
     {
         await EditUserAsync(u => u.IsActive = false);
 
-        (await ReadProblemAsync(await LoginAsync(CreateClient(), _email, Password)))
+        (await ReadProblemAsync(await LoginAsync(shared.CreateClient(), _email, Password)))
             .Should().Be((HttpStatusCode.Forbidden, "account_deactivated"));
-        (await ReadProblemAsync(await LoginAsync(CreateClient(), _email, Wrong)))
+        (await ReadProblemAsync(await LoginAsync(shared.CreateClient(), _email, Wrong)))
             .Should().Be((HttpStatusCode.Unauthorized, "invalid_credentials"));
     }
 
     [Fact]
     public async Task Login_TooManyRequests_IsRateLimited()
     {
-        var api = CreateApi(database, shared.Clock, requestsPerMinute: 2);
-        var client = CreateClient(api);
+        var api = shared.CreateApi(requestsPerMinute: 2);
+        var client = shared.CreateClient(api);
         await LoginAsync(client, "nobody@example.test", Wrong);
         await LoginAsync(client, "nobody@example.test", Wrong);
 
@@ -152,11 +129,11 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
 
     [Fact]
     public async Task Login_MissingFields_IsBadRequest() =>
-        (await LoginAsync(CreateClient(), "", "")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await LoginAsync(shared.CreateClient(), "", "")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
     [Fact]
     public async Task Session_WithoutLogin_Is401() =>
-        (await GetSessionAsync(CreateClient())).Should().Be(HttpStatusCode.Unauthorized);
+        (await GetSessionAsync(shared.CreateClient())).Should().Be(HttpStatusCode.Unauthorized);
 
     [Fact]
     public async Task Session_EndsAfter30MinutesWithoutActivity()
@@ -244,29 +221,12 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
         System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(hash.AsSpan(9)).Should().Be(16);
     }
 
-    private static FemsApiFactory CreateApi(
-        TestDatabase database, TimeProvider clock, int requestsPerMinute, string environment = "Development") => new(
-        environment,
-        new()
-        {
-            ["ConnectionStrings:Default"] = database.ConnectionString,
-            ["Auth:LoginRequestsPerMinute"] = requestsPerMinute.ToString(),
-        },
-        clock);
-
-    // The session cookie is only sent over https.
-    private HttpClient CreateClient(FemsApiFactory? api = null) => (api ?? shared.Api).CreateClient(
-        new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-
     private async Task<HttpClient> SignedInClientAsync()
     {
-        var client = CreateClient();
+        var client = shared.CreateClient();
         (await LoginAsync(client, _email, Password)).StatusCode.Should().Be(HttpStatusCode.OK);
         return client;
     }
-
-    private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string email, string password) =>
-        client.PostAsJsonAsync("/api/auth/login", new { email, password });
 
     private static async Task<HttpStatusCode> GetSessionAsync(HttpClient client, bool passive = false)
     {
@@ -278,12 +238,7 @@ public sealed class LoginTests(TestDatabase database, LoginTests.SharedApi share
     private static async Task<(HttpStatusCode Status, string? Code)> ReadProblemAsync(HttpResponseMessage response) =>
         (response.StatusCode, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
 
-    private async Task<IdentityResult> CreateUserAsync(string email, string password)
-    {
-        await using var scope = shared.Api.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<UserManager<User>>()
-            .CreateAsync(new User { Email = email }, password);
-    }
+    private Task<IdentityResult> CreateUserAsync(string email, string password) => shared.CreateUserAsync(email, password);
 
     private async Task EditUserAsync(Action<User> edit)
     {
