@@ -13,3 +13,17 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q9 (2026-12-20):** English + Arabic from day one, RTL ready, English default.
 - **Q10 (2026-12-20):** Roles are NOT fixed. Admin can create/rename roles, assign permissions per role, grant roles to users, and build/edit approval workflows from the UI. The 7 BRD roles are seeded only as editable starter data. Backend checks are permission-based; system-protected rules remain (e.g. no self-approval).
 - **Q10b (2026-12-20):** Admin-built workflows are flexible (steps/order/amounts/conditions/approvers), but core safety rules are locked in code: no self-approval, audit trail, route snapshot, approval ≠ payment, no payment before approval.
+- **Q11 (2026-12-23):** Accountant does not approve requests; they verify, pay and reconcile. (BRD §3)
+- **Q12 (2026-12-23):** Management can approve high-value requests; the amount limit comes from the workflow settings. (Product-owner choice; BRD §3 lists Management as read-only by default.)
+- **Q13 (2026-12-23):** General Manager and Authorized Executive each get a seeded starter role with approve and view permissions.
+- **Q14 (2026-12-23):** A request from an approver (own request) goes to the next level up. Admin names a backup approver for leave and for the top approver's own requests.
+- **Q15 (2026-12-23):** The same user cannot approve and pay one request: the setting is ON by default.
+- **Q16 (2026-12-23):** Supersedes part of Q4: a "no VAT" option exists; VAT is split only when the invoice has VAT, with the default taken from the category. 15% stays the configurable rate.
+- **Q17 (2026-12-23):** VAT is rounded half-up to 2 decimals, once per request; taxable + VAT = total.
+- **Q18 (2026-12-23):** An invoice is required for every reimbursement; only the Finance Manager can approve a missing-invoice exception (Q4).
+- **Q19 (2026-12-23):** After correction, approval restarts at step 1 if amount, vehicle or category changed; otherwise at the step that returned it.
+- **Q20 (2026-12-23):** Finance review has its own status field, separate from request status.
+- **Q21 (2026-12-23):** Time zone Asia/Riyadh; secure HttpOnly cookie sessions; odometer optional; each user picks Arabic or English at first login (saved per user).
+- **Q22 (2026-12-23):** Invoices and audit logs are kept forever.
+- **Q23 (2026-12-23):** All five payment methods are built; Admin can switch off unused ones.
+- **Q24 (2026-12-23):** Claude checks mobile screens itself using a phone-sized view in the browser.

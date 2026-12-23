@@ -8,7 +8,7 @@ Every task ends with a QA pass (tests + manual check) before it moves to `done`.
 ## Progress snapshot
 | Phase | Name | Release | Status | Tasks done |
 |---|---|---|---|---|
-| 0 | Design & sign-off | — | **in-progress** | 0 / 10 |
+| 0 | Design & sign-off | — | **in-progress** | 2 / 10 |
 | 1 | Foundation | 1st production release | blocked (waits for Phase 0) | 0 / 10 |
 | 2 | Expense submission | 1st production release | todo | 0 / 8 |
 | 3 | Approval workflow | 1st production release | todo | 0 / 8 |
@@ -36,8 +36,8 @@ Goal: an approved design so Phase 1 can start. Exit: product owner signs off the
 | # | Task | Owner | Status |
 |---|------|-------|--------|
 | 0.1 | Review Phase 0 design (`docs/Phase0-Design.md`) | Mohammed | in-progress |
-| 0.2 | Decide the 7 open items in Phase0-Design §9 (time zone, finance review stages, resubmission restart, approve+pay same person, cookie vs JWT, odometer rule, retention) | Mohammed | todo |
-| 0.3 | Confirm with product owner: each user chooses their language (ar/en) and it is saved per user (`PreferredLanguage`); record as a new entry in `decisions.md` | Mohammed | todo |
+| 0.2 | Decide the 7 open items in Phase0-Design §9 (time zone, finance review stages, resubmission restart, approve+pay same person, cookie vs JWT, odometer rule, retention) | Mohammed | done |
+| 0.3 | Confirm with product owner: each user chooses their language (ar/en) and it is saved per user (`PreferredLanguage`); record as a new entry in `decisions.md` | Mohammed | done |
 | 0.4 | Fix design-doc inconsistencies: repo path (`D:\CAR-MS` → this repo), "git init when code starts" (repo exists), make `decisions.md` the only decisions source | Iqra | review |
 | 0.5 | UX design: screen list per role (Employee, Approver, Accountant, Admin, Management) + low-fidelity wireframes for the key screens, following the UX standard above | Iqra | review |
 | 0.6 | Confirm initial permission catalog (§4.1) and seeded starter roles | Iqra | review |
@@ -58,7 +58,7 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 | 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | — | blocked |
 | 1.6 | Branches, departments, employees, vendors (API + UI) | — | blocked |
 | 1.7 | Vehicles, vehicle types, vehicle documents, dated assignments with history (no overwrite); tests for assignment rules | — | blocked |
-| 1.8 | Expense categories/subcategories (ar/en names, invoice rule, policy version), system settings | — | blocked |
+| 1.8 | Expense categories/subcategories (ar/en names, VAT default, policy version), system settings | — | blocked |
 | 1.9 | Append-only audit log for logins, role/permission changes, settings, master data | — | blocked |
 | 1.10 | App shell: language choice on first login, RTL, responsive layout, PWA manifest, simple navigation per role; Phase 1 QA + demo | — | blocked |
 
@@ -152,6 +152,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-23 · Mohammed · 0.2, 0.3 done: decisions Q11–Q24 logged and applied to the design, permissions, screens and test strategy. Open: 0.6 choices D1, D3, D5, D6 (docs/Permissions.md §0); category/amount approval limits (design §9); Employee home vs approver inbox (UX §4). Next: Iqra reviews the changes; 0.8 and 0.9 status to confirm.
 - 2026-12-23 · Iqra · 0.7 in review: test strategy in docs/Testing-Strategy.md (xUnit + SQL Server integration tests, Vitest + RTL, Playwright from Phase 2, mandatory must-test list, QA checklist). Defaults chosen for 3 open questions, awaiting developer confirmation; open for Mohammed: VAT rounding rule (§7 item 4) and who does phone QA (item 5). 0.4, 0.5 and 0.6 still in review. Next: QA pass on 0.4/0.5, then Phase 0 sign-off by Mohammed (0.10).
 - 2026-12-23 · Iqra · 0.6 in review: permission decisions D1–D6 applied in docs/Permissions.md (Iqra decision, pending Mohammed confirmation before logging in decisions.md). 0.4 and 0.5 still in review. Next: 0.7 after confirmation.
 - 2026-12-21 · Iqra · board · Expanded board into per-phase tasks (old #1 → 0.1, #2 → 0.2, #3 → 1.1). Added UX standard and language-choice item (0.3, needs product-owner confirmation). Next: Phase 0 tasks.
