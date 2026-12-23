@@ -16,8 +16,28 @@ public sealed class FemsApiFactory(string environment) : WebApplicationFactory<P
     public async Task<string> StopAndReadLogAsync()
     {
         await DisposeAsync();
-        var log = string.Concat(_logs.GetFiles().Select(f => File.ReadAllText(f.FullName)));
+        var log = "";
+        foreach (var file in _logs.GetFiles()) log += await ReadWhenClosedAsync(file.FullName);
         _logs.Delete(recursive: true);
         return log;
+    }
+
+    // Program.cs shuts down on its own thread, so the log can stay open briefly after DisposeAsync returns.
+    // Opening with FileShare.None succeeds only once the logger has written everything and closed the file.
+    private static async Task<string> ReadWhenClosedAsync(string path)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            try
+            {
+                using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None));
+                return await reader.ReadToEndAsync();
+            }
+            catch (IOException) when (DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(50);
+            }
+        }
     }
 }
