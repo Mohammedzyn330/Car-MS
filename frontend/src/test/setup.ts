@@ -6,3 +6,10 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
+
+// jsdom has no layout, so it lacks this browser feature that Ant Design's tables need.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
