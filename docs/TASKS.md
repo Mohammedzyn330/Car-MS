@@ -8,8 +8,8 @@ Every task ends with a QA pass (tests + manual check) before it moves to `done`.
 ## Progress snapshot
 | Phase | Name | Release | Status | Tasks done |
 |---|---|---|---|---|
-| 0 | Design & sign-off | — | **in-progress** | 7 / 10 |
-| 1 | Foundation | 1st production release | blocked (waits for Phase 0) | 0 / 10 |
+| 0 | Design & sign-off | — | done | 10 / 10 |
+| 1 | Foundation | 1st production release | **todo** | 0 / 10 |
 | 2 | Expense submission | 1st production release | todo | 0 / 8 |
 | 3 | Approval workflow | 1st production release | todo | 0 / 8 |
 | 4 | Finance operations | 1st production release | todo | 0 / 9 |
@@ -18,7 +18,7 @@ Every task ends with a QA pass (tests + manual check) before it moves to `done`.
 | 7 | Maintenance | later release | todo | 0 / 4 |
 | 8 | Odoo integration | later release | todo | 0 / 4 |
 
-**Phases left: 9 of 9 (0–8).** First production release = Phases 1–4.
+**Phases left: 8 of 9 (1–8).** First production release = Phases 1–4.
 
 ## UX standard (applies to every frontend task)
 The system must look professional for Gulf companies and be usable by staff with low literacy:
@@ -42,25 +42,25 @@ Goal: an approved design so Phase 1 can start. Exit: product owner signs off the
 | 0.5 | UX design: screen list per role (Employee, Approver, Accountant, Admin, Management) + low-fidelity wireframes for the key screens, following the UX standard above | Iqra | done |
 | 0.6 | Confirm initial permission catalog (§4.1) and seeded starter roles | Iqra | done |
 | 0.7 | Test strategy: frameworks (backend xUnit + integration tests, frontend Vitest + React Testing Library), what must be tested (calculations, routing, access control, settlement), QA checklist per task | Iqra | done |
-| 0.8 | Dev environment & conventions: pinned .NET 10 SDK (`global.json`), Node version, local SQL Server setup, branch/commit/PR rules, secrets handling | Iqra | review |
-| 0.9 | Phase 1 acceptance criteria written per task (what the demo must show) | Iqra | review |
-| 0.10 | Product owner sign-off on the Phase 0 design → unblocks Phase 1 | Mohammed | blocked |
+| 0.8 | Dev environment & conventions: pinned .NET 10 SDK (`global.json`), Node version, local SQL Server setup, branch/commit/PR rules, secrets handling | Iqra | done |
+| 0.9 | Phase 1 acceptance criteria written per task (what the demo must show) | Iqra | done |
+| 0.10 | Product owner sign-off on the Phase 0 design → unblocks Phase 1 | Mohammed | done |
 
 ## Phase 1 — Foundation (FR-001–009, FR-025)
 Exit (BRD 17): admin can configure master data; permissions and assignment history work.
 
 | # | Task | Owner | Status |
 |---|------|-------|--------|
-| 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | — | blocked |
-| 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | — | blocked |
-| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | — | blocked |
-| 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | — | blocked |
-| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | — | blocked |
-| 1.6 | Branches, departments, employees, vendors (API + UI) | — | blocked |
-| 1.7 | Vehicles, vehicle types, vehicle documents, dated assignments with history (no overwrite); tests for assignment rules | — | blocked |
-| 1.8 | Expense categories/subcategories (ar/en names, VAT default, policy version), system settings | — | blocked |
-| 1.9 | Append-only audit log for logins, role/permission changes, settings, master data | — | blocked |
-| 1.10 | App shell: language choice on first login, RTL, responsive layout, PWA manifest, simple navigation per role; Phase 1 QA + demo | — | blocked |
+| 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | — | todo |
+| 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | — | todo |
+| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | — | todo |
+| 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | — | todo |
+| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | — | todo |
+| 1.6 | Branches, departments, employees, vendors (API + UI) | — | todo |
+| 1.7 | Vehicles, vehicle types, vehicle documents, dated assignments with history (no overwrite); tests for assignment rules | — | todo |
+| 1.8 | Expense categories/subcategories (ar/en names, VAT default, policy version), system settings | — | todo |
+| 1.9 | Append-only audit log for logins, role/permission changes, settings, master data | — | todo |
+| 1.10 | App shell: language choice on first login, RTL, responsive layout, PWA manifest, simple navigation per role; Phase 1 QA + demo | — | todo |
 
 ## Phase 2 — Expense submission (FR-010–012)
 Exit: both request types submit correctly with unique IDs and valid evidence.
@@ -157,6 +157,7 @@ _None._
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-23 · Mohammed · 0.8, 0.9, 0.10 done: PR #6 approved and merged, Phase 0 signed off (Q40). Phase 1 tasks set to todo. Next: Iqra claims 1.1 and starts; order 1.1 to 1.10, with a demo to Mohammed after each task (Q36). Open: none.
 - 2026-12-23 · Iqra · 0.8, 0.9 reviewed (PR docs/0.8-0.9-review). Answers recorded in Dev-Environment.md: SQL Server 2025 Express + SSMS 2022 (2022-or-later rule), Node 24, npm bundled, DB names Fems_Dev/Fems_Test, branch and commit format, seed script. Phase1-Acceptance.md: 1.8 advance limit and deadline have no default (Q2). Phase 1 order confirmed: 1.1 to 1.10 in order. Next: Mohammed approves the PR; then Phase 0 sign-off (0.10), Phase 1 tasks set to todo, and 1.1 claimed.
 - 2026-12-23 · Mohammed · 0.1, 0.4, 0.5, 0.7 done (Q39, Q40). Next: Iqra reviews 0.8 and 0.9; 0.10 then closes automatically and Phase 1 starts.
 - 2026-12-23 · Mohammed · 0.8, 0.9 drafted (docs/Dev-Environment.md, docs/Phase1-Acceptance.md, global.json; decisions Q31–Q37). Next: Iqra reviews (see CLAUDE.md "Pending for Iqra"). Open: permission for vendor bank details.

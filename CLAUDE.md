@@ -22,26 +22,9 @@ for project context. Keep it short; put details in `docs/`.
   tables/columns changed, and log it in `docs/updatedb.md` in the same commit (date + developer, tables/columns
   with types and nullability, EF Core migration name + apply command, reason + TASKS.md item).
 
-## Pending for Iqra: review 0.8 and 0.9 (delete this section when done)
-Applies only when the developer in this session is Iqra (git user `iqra303` or `Iqra Khawar`, GitHub `Iqrasudo`).
-At the start of the session, after `git pull` and before other work, tell Iqra that 0.8 (`docs/Dev-Environment.md`)
-and 0.9 (`docs/Phase1-Acceptance.md`) were drafted from Mohammed's side. Then ask these **one question at a time**,
-each with your recommended answer:
-1. Do you have unpushed work on 0.8 or 0.9? If yes, compare it with the drafts and merge; don't overwrite either.
-2. Check the tools first (`dotnet --list-sdks`, `node -v`, SQL Server version), then ask about anything missing
-   or different from `docs/Dev-Environment.md` §1.
-3. Do you agree with each **[PROPOSAL]** in `docs/Dev-Environment.md`?
-4. Is anything missing or wrong in `docs/Phase1-Acceptance.md`?
-5. Confirm you will take the Phase 1 tasks (Q38), and in which order.
-
-Record the answers in the two docs and in a `docs/TASKS.md` handoff note. Changing a decision in
-`docs/decisions.md` needs Mohammed's confirmation.
-When 0.8 and 0.9 are done and no question for Mohammed is open, Phase 0 is signed off (Q40): mark 0.10 done, set the
-Phase 1 tasks from `blocked` to `todo`, update "Current status" under Phases, and delete this section.
-
 ## Source documents
 - `FEMS_BRD_Functional_Specification_v1.0.pdf` (18 pages, v1.0) — the spec. Text extract: `pdftotext -layout` (Git Bash).
-- `docs/Phase0-Design.md` — Phase 0 design (draft, awaiting review; open items in section 9).
+- `docs/Phase0-Design.md` — Phase 0 design (approved 2026-12-23, Q40).
 - `docs/decisions.md` — confirmed decisions log.
 - `docs/TASKS.md` — shared task board.
 - `docs/Dev-Environment.md` — tool versions, database, secrets, git rules.
@@ -65,7 +48,7 @@ Monorepo layout: `/backend`, `/frontend`, `/docs`.
 ## Phases
 1 Foundation · 2 Expense submission · 3 Approval workflow · 4 Finance ops · 5 Notifications ·
 6 Dashboards/reports · 7 Maintenance · 8 Odoo integration. First production release = phases 1–4.
-Current status: **Phase 0 (design only) — no code until the design is approved.**
+Current status: **Phase 1 (Foundation). Phase 0 signed off on 2026-12-23 (Q40).**
 
 ## Guardrails (BRD Appendix B)
 - Don't invent tables, roles or thresholds.

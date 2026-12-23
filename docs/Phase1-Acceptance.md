@@ -1,6 +1,6 @@
 # FEMS — Phase 1 acceptance criteria (Phase 0, task 0.9)
 
-Status: **Reviewed by Iqra (2026-12-23); waiting for Mohammed's PR approval.** Phase exit (BRD §17): admin can configure master data; permissions and assignment history work.
+Status: **Reviewed by Iqra and approved by Mohammed (2026-12-23, PR #6).** Phase exit (BRD §17): admin can configure master data; permissions and assignment history work.
 
 Each task is demonstrated to the product owner before it is marked `done` (Q36), using invented data (Q37). Every task also needs the QA checklist in `docs/Testing-Strategy.md` §6, including English and Arabic (RTL).
 

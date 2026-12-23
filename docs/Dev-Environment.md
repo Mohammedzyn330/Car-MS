@@ -1,6 +1,6 @@
 # FEMS — Development environment and conventions (Phase 0, task 0.8)
 
-Status: **Reviewed by Iqra (2026-12-23); waiting for Mohammed's PR approval.** All items below are confirmed by Iqra.
+Status: **Reviewed by Iqra and approved by Mohammed (2026-12-23, PR #6).** All items below are confirmed by Iqra.
 
 ## 1. Tools (install on both computers)
 

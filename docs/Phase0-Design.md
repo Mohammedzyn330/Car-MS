@@ -1,4 +1,4 @@
-# FEMS – Phase 0 Design (DRAFT for review)
+# FEMS – Phase 0 Design (approved 2026-12-23)
 
 Source: FEMS BRD v1.0. Decisions: the source of truth is `docs/decisions.md`; section 1 below is a summary and must match it. Items marked **[PROPOSAL]** are my design suggestions, not BRD rules. Items marked **[OPEN]** need your decision.
 No code exists yet. Nothing here is implemented until you approve.
