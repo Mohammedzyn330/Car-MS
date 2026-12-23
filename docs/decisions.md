@@ -33,3 +33,10 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q28 (2026-12-23):** The 30-key permission catalog is the initial catalog; keys can be added later.
 - **Q29 (2026-12-23):** No per-person category or amount limits; approval routes (amount, branch, department, category) decide who approves.
 - **Q30 (2026-12-23):** Users who also approve get one home screen: the employee home plus a "To approve" button with the waiting count.
+- **Q31 (2026-12-23):** Supersedes the .NET 8 tooling in Q5: use .NET 10 (LTS). .NET 8 support ended on 2026-11-10.
+- **Q32 (2026-12-23):** Each developer uses their own local SQL Server database; no shared development database.
+- **Q33 (2026-12-23):** Every pull request is approved by the other developer before merge.
+- **Q34 (2026-12-23):** Passwords have at least 8 characters with letters and numbers; 5 wrong tries lock the account for 15 minutes.
+- **Q35 (2026-12-23):** A session ends after 30 minutes without activity.
+- **Q36 (2026-12-23):** The product owner gets a demo after each Phase 1 task, before it is marked done.
+- **Q37 (2026-12-23):** Development, tests and demos use invented data only.

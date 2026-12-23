@@ -13,7 +13,7 @@ No code exists yet. Nothing here is implemented until you approve.
 | 2 | Advance max amount and settlement deadline: settings, no defaults, overdue restriction off. |
 | 3 | Traffic fines: separate category; liability decided case by case. |
 | 4 | VAT rate 15% configurable; employee enters VAT-inclusive total; server splits. Missing-invoice exception: Finance Manager only. |
-| 5 | Design first; code only after approval. .NET 8, SQL Server, Node installed. |
+| 5 | Design first; code only after approval. .NET 10 (Q31), SQL Server, Node. |
 | 6 | Files in protected server folder behind a storage interface. |
 | 7 | ASP.NET Identity local accounts. |
 | 8 | Monorepo `/backend` `/frontend` `/docs`. The git repository already exists. |
@@ -24,13 +24,14 @@ No code exists yet. Nothing here is implemented until you approve.
 | 16–18 | "No VAT" option; half-up rounding once per request; invoice required for every reimbursement. |
 | 19–20 | Resubmission restarts at step 1 only if amount, vehicle or category changed; finance review has its own status. |
 | 21–24 | Riyadh time, cookie sessions, odometer optional, language chosen at first login; records kept forever; all five payment methods; Claude checks mobile screens in the browser. |
+| 31–37 | .NET 10; own local database; peer approval on every PR; password, lockout and 30-minute idle rules; demo per task; invented data only. |
 | 25–30 | One approve permission; fines and payment adjustments by Finance Manager only; Finance Manager seeded; 30 initial permissions; approval limits come from routes, not per person; one home screen for approvers. |
 
 ---
 
 ## 2. Architecture
 
-- **Backend:** ASP.NET Core 8 Web API, layered: `Api` (controllers, DTOs) → `Application` (services, validation, policies) → `Domain` (entities, rules) → `Infrastructure` (EF Core, storage, notifications).
+- **Backend:** ASP.NET Core 10 Web API, layered: `Api` (controllers, DTOs) → `Application` (services, validation, policies) → `Domain` (entities, rules) → `Infrastructure` (EF Core, storage, notifications).
 - **Frontend:** React + TypeScript (strict, no `any`) + Ant Design, i18n (en/ar), RTL switch, PWA manifest.
 - **Database:** SQL Server, EF Core migrations, code-first.
 - **Rules:** thin controllers; business rules only in Application/Domain; every protected endpoint checks a permission **and** a data scope; financial changes in a DB transaction with concurrency tokens (`rowversion`).

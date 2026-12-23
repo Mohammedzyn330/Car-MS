@@ -42,8 +42,8 @@ Goal: an approved design so Phase 1 can start. Exit: product owner signs off the
 | 0.5 | UX design: screen list per role (Employee, Approver, Accountant, Admin, Management) + low-fidelity wireframes for the key screens, following the UX standard above | Iqra | review |
 | 0.6 | Confirm initial permission catalog (§4.1) and seeded starter roles | Iqra | done |
 | 0.7 | Test strategy: frameworks (backend xUnit + integration tests, frontend Vitest + React Testing Library), what must be tested (calculations, routing, access control, settlement), QA checklist per task | Iqra | review |
-| 0.8 | Dev environment & conventions: pinned .NET 8 SDK (`global.json`), Node version, local SQL Server setup, branch/commit/PR rules, secrets handling | Iqra | in-progress |
-| 0.9 | Phase 1 acceptance criteria written per task (what the demo must show) | Iqra | in-progress |
+| 0.8 | Dev environment & conventions: pinned .NET 10 SDK (`global.json`), Node version, local SQL Server setup, branch/commit/PR rules, secrets handling | Iqra | review |
+| 0.9 | Phase 1 acceptance criteria written per task (what the demo must show) | Iqra | review |
 | 0.10 | Product owner sign-off on the Phase 0 design → unblocks Phase 1 | Mohammed | todo |
 
 ## Phase 1 — Foundation (FR-001–009, FR-025)
@@ -51,7 +51,7 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 
 | # | Task | Owner | Status |
 |---|------|-------|--------|
-| 1.1 | Scaffold monorepo: `/backend` (.NET 8 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | — | blocked |
+| 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | — | blocked |
 | 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | — | blocked |
 | 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | — | blocked |
 | 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | — | blocked |
@@ -152,6 +152,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-23 · Mohammed · 0.8, 0.9 drafted (docs/Dev-Environment.md, docs/Phase1-Acceptance.md, global.json; decisions Q31–Q37). Next: Iqra reviews (see CLAUDE.md "Pending for Iqra"). Open: permission for vendor bank details.
 - 2026-12-23 · Mohammed · 0.6 done: decisions Q25–Q30 settle all open design questions. Next: Iqra reviews PR #5; 0.8 and 0.9 status to confirm; then 0.1 and 0.10.
 - 2026-12-23 · Mohammed · 0.2, 0.3 done: decisions Q11–Q24 logged and applied to the design, permissions, screens and test strategy. Open: 0.6 choices D1, D3, D5, D6 (docs/Permissions.md §0); category/amount approval limits (design §9); Employee home vs approver inbox (UX §4). Next: Iqra reviews the changes; 0.8 and 0.9 status to confirm.
 - 2026-12-23 · Iqra · 0.7 in review: test strategy in docs/Testing-Strategy.md (xUnit + SQL Server integration tests, Vitest + RTL, Playwright from Phase 2, mandatory must-test list, QA checklist). Defaults chosen for 3 open questions, awaiting developer confirmation; open for Mohammed: VAT rounding rule (§7 item 4) and who does phone QA (item 5). 0.4, 0.5 and 0.6 still in review. Next: QA pass on 0.4/0.5, then Phase 0 sign-off by Mohammed (0.10).
