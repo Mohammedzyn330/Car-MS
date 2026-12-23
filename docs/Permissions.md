@@ -1,6 +1,6 @@
 # FEMS — Permission catalog and starter roles (Phase 0, task 0.6)
 
-Status: **DRAFT.** D2 and D4 are settled by decisions Q11 and Q12; D1, D3, D5 and D6 still need product-owner confirmation (Mohammed). No code. Nothing here is implemented until Phase 0 sign-off.
+Status: **CONFIRMED** by the product owner (decisions Q11–Q13, Q25–Q28). No code. Nothing here is implemented until Phase 0 sign-off.
 
 Sources: `docs/Phase0-Design.md` §4.1 (catalog), BRD v1.0 §3, §6.3, §7, §8, §13, `docs/UX-Screens.md`, `docs/decisions.md` Q3, Q4, Q10, Q10b, Q11–Q16, Q18.
 
@@ -11,7 +11,9 @@ Sources: `docs/Phase0-Design.md` §4.1 (catalog), BRD v1.0 §3, §6.3, §7, §8,
 
 ---
 
-## 0. Draft choices and their status
+## 0. Choices and the decisions that settle them
+
+D1 = Q25, D2 = Q11, D3 = Q26, D4 = Q12, D5 = Q27, D6 = Q28.
 
 | # | Question | Applied choice |
 |---|---|---|
@@ -167,9 +169,6 @@ Both are approval steps in the default route (BRD §7.1). Each starter role has 
 
 ---
 
-## 5. Still open for Mohammed
+## 5. Notes
 
-1. Confirm D1, D3, D5 and D6 (§0). Once confirmed, log them in `docs/decisions.md`.
-2. The amount limit for Management approval (comes from the workflow setting; no number is set here).
-
-After confirmation, task 0.6 moves to `done`.
+The amount limit for Management approval comes from the workflow setting; no number is set here.

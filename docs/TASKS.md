@@ -8,7 +8,7 @@ Every task ends with a QA pass (tests + manual check) before it moves to `done`.
 ## Progress snapshot
 | Phase | Name | Release | Status | Tasks done |
 |---|---|---|---|---|
-| 0 | Design & sign-off | — | **in-progress** | 2 / 10 |
+| 0 | Design & sign-off | — | **in-progress** | 3 / 10 |
 | 1 | Foundation | 1st production release | blocked (waits for Phase 0) | 0 / 10 |
 | 2 | Expense submission | 1st production release | todo | 0 / 8 |
 | 3 | Approval workflow | 1st production release | todo | 0 / 8 |
@@ -40,7 +40,7 @@ Goal: an approved design so Phase 1 can start. Exit: product owner signs off the
 | 0.3 | Confirm with product owner: each user chooses their language (ar/en) and it is saved per user (`PreferredLanguage`); record as a new entry in `decisions.md` | Mohammed | done |
 | 0.4 | Fix design-doc inconsistencies: repo path (`D:\CAR-MS` → this repo), "git init when code starts" (repo exists), make `decisions.md` the only decisions source | Iqra | review |
 | 0.5 | UX design: screen list per role (Employee, Approver, Accountant, Admin, Management) + low-fidelity wireframes for the key screens, following the UX standard above | Iqra | review |
-| 0.6 | Confirm initial permission catalog (§4.1) and seeded starter roles | Iqra | review |
+| 0.6 | Confirm initial permission catalog (§4.1) and seeded starter roles | Iqra | done |
 | 0.7 | Test strategy: frameworks (backend xUnit + integration tests, frontend Vitest + React Testing Library), what must be tested (calculations, routing, access control, settlement), QA checklist per task | Iqra | review |
 | 0.8 | Dev environment & conventions: pinned .NET 8 SDK (`global.json`), Node version, local SQL Server setup, branch/commit/PR rules, secrets handling | Iqra | in-progress |
 | 0.9 | Phase 1 acceptance criteria written per task (what the demo must show) | Iqra | in-progress |
@@ -152,6 +152,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-23 · Mohammed · 0.6 done: decisions Q25–Q30 settle all open design questions. Next: Iqra reviews PR #5; 0.8 and 0.9 status to confirm; then 0.1 and 0.10.
 - 2026-12-23 · Mohammed · 0.2, 0.3 done: decisions Q11–Q24 logged and applied to the design, permissions, screens and test strategy. Open: 0.6 choices D1, D3, D5, D6 (docs/Permissions.md §0); category/amount approval limits (design §9); Employee home vs approver inbox (UX §4). Next: Iqra reviews the changes; 0.8 and 0.9 status to confirm.
 - 2026-12-23 · Iqra · 0.7 in review: test strategy in docs/Testing-Strategy.md (xUnit + SQL Server integration tests, Vitest + RTL, Playwright from Phase 2, mandatory must-test list, QA checklist). Defaults chosen for 3 open questions, awaiting developer confirmation; open for Mohammed: VAT rounding rule (§7 item 4) and who does phone QA (item 5). 0.4, 0.5 and 0.6 still in review. Next: QA pass on 0.4/0.5, then Phase 0 sign-off by Mohammed (0.10).
 - 2026-12-23 · Iqra · 0.6 in review: permission decisions D1–D6 applied in docs/Permissions.md (Iqra decision, pending Mohammed confirmation before logging in decisions.md). 0.4 and 0.5 still in review. Next: 0.7 after confirmation.

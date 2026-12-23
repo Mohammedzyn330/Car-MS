@@ -24,6 +24,7 @@ No code exists yet. Nothing here is implemented until you approve.
 | 16–18 | "No VAT" option; half-up rounding once per request; invoice required for every reimbursement. |
 | 19–20 | Resubmission restarts at step 1 only if amount, vehicle or category changed; finance review has its own status. |
 | 21–24 | Riyadh time, cookie sessions, odometer optional, language chosen at first login; records kept forever; all five payment methods; Claude checks mobile screens in the browser. |
+| 25–30 | One approve permission; fines and payment adjustments by Finance Manager only; Finance Manager seeded; 30 initial permissions; approval limits come from routes, not per person; one home screen for approvers. |
 
 ---
 
@@ -225,6 +226,4 @@ Seeded default (from Q1): amount ≤500 → Dept Manager; >500–2,000 → + Fin
 Each step is demonstrated and tested before the next.
 
 ## 9. Open items
-The seven earlier items are decided (decisions Q15, Q19–Q22).
-
-1. Approval limits by category and per-approver amount (BRD §7.2): `UserRoleAssignments` has no category scope. Options: rely on workflow rules only, or add category to the assignment scope. Needed before Phase 3.
+None. The earlier items are decided (decisions Q15, Q19–Q22, Q29).

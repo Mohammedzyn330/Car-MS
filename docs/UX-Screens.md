@@ -255,14 +255,11 @@ Answered (decisions Q11–Q23):
 - All five payment methods are built; Admin can switch off unused ones.
 - Each user picks Arabic or English on first login.
 
-Still open:
-
-1. **Department Manager submits and approves.** Should one person see both the Employee home and the Approver inbox, or switch between them? **[OPEN]**
+- A user who also approves has one home: the employee home plus a "To approve" button with the waiting count (Q30).
 
 ---
 
 ## 5. Next steps
 
-- Wait for the answer to §4, then update this doc (this doc is a design, so decisions go to `docs/decisions.md` first).
 - Wireframes for the remaining screens (Accountant queue, Admin users, Management dashboard) after the screen list is approved.
 - Task 0.5 moves to `done` only after Mohammed reviews this file.

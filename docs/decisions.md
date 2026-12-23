@@ -27,3 +27,9 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q22 (2026-12-23):** Invoices and audit logs are kept forever.
 - **Q23 (2026-12-23):** All five payment methods are built; Admin can switch off unused ones.
 - **Q24 (2026-12-23):** Claude checks mobile screens itself using a phone-sized view in the browser.
+- **Q25 (2026-12-23):** One `expense.approve` permission; the approval level comes from the workflow configuration.
+- **Q26 (2026-12-23):** Only the Finance Manager adjusts payments and decides traffic-fine liability.
+- **Q27 (2026-12-23):** A Finance Manager starter role is seeded.
+- **Q28 (2026-12-23):** The 30-key permission catalog is the initial catalog; keys can be added later.
+- **Q29 (2026-12-23):** No per-person category or amount limits; approval routes (amount, branch, department, category) decide who approves.
+- **Q30 (2026-12-23):** Users who also approve get one home screen: the employee home plus a "To approve" button with the waiting count.
