@@ -5,4 +5,8 @@ public static class ErrorCodes
 {
     public const string Unexpected = "unexpected_error";
     public const string BadRequest = "bad_request";
+    public const string InvalidCredentials = "invalid_credentials";
+    public const string AccountLocked = "account_locked";
+    public const string AccountDeactivated = "account_deactivated";
+    public const string TooManyRequests = "too_many_requests";
 }

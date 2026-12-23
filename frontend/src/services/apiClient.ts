@@ -1,39 +1,80 @@
-export type ApiErrorCode = 'unexpected_error' | 'bad_request' | 'server_unreachable'
+const errorCodes = [
+  'unexpected_error',
+  'bad_request',
+  'server_unreachable',
+  'unauthorized',
+  'invalid_credentials',
+  'account_locked',
+  'account_deactivated',
+  'too_many_requests',
+] as const
 
-/** A failed API call. `reference` finds the matching entry in the server log. */
+export type ApiErrorCode = (typeof errorCodes)[number]
+
+interface ApiErrorDetails {
+  /** Finds the matching entry in the server log. */
+  reference?: string
+  /** Minutes until a locked account opens again. */
+  minutes?: number
+}
+
 export class ApiError extends Error {
   readonly code: ApiErrorCode
-  readonly reference: string | undefined
+  readonly details: ApiErrorDetails
 
-  constructor(code: ApiErrorCode, reference?: string) {
+  constructor(code: ApiErrorCode, details: ApiErrorDetails = {}) {
     super(code)
     this.name = 'ApiError'
     this.code = code
-    this.reference = reference
+    this.details = details
   }
+}
+
+export function toApiError(error: unknown): ApiError {
+  return error instanceof ApiError ? error : new ApiError('unexpected_error')
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** Reads JSON from the API. `parse` checks the shape, so callers never handle untyped data. */
-export async function getJson<T>(path: string, parse: (body: unknown) => T): Promise<T> {
+interface RequestOptions<T> {
+  method?: 'GET' | 'POST'
+  body?: unknown
+  /** The page asks by itself, so this must not keep the session alive. */
+  passive?: boolean
+  /** Checks the shape of the answer, so callers never handle untyped data. */
+  parse: (body: unknown) => T
+}
+
+export async function request<T>(path: string, { method = 'GET', body, passive, parse }: RequestOptions<T>): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (passive) headers['X-Fems-Passive'] = '1'
+
   let response: Response
-  let body: unknown
+  let answer: unknown
   try {
-    response = await fetch(path, { headers: { Accept: 'application/json' } })
-    body = await response.json()
+    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+    answer = response.status === 204 ? undefined : await response.json()
   } catch {
     // No connection, or an answer that did not come from our API (for example a proxy page).
     throw new ApiError('server_unreachable')
   }
 
-  if (!response.ok) throw toApiError(response.status, body)
-  return parse(body)
+  if (!response.ok) throw readError(response.status, answer)
+  return parse(answer)
 }
 
-function toApiError(status: number, body: unknown): ApiError {
-  const reference = isRecord(body) && typeof body.traceId === 'string' ? body.traceId : undefined
-  return new ApiError(status < 500 ? 'bad_request' : 'unexpected_error', reference)
+function readError(status: number, answer: unknown): ApiError {
+  const body = isRecord(answer) ? answer : {}
+  return new ApiError(errorCodes.find((code) => code === body.code) ?? codeForStatus(status), {
+    reference: typeof body.traceId === 'string' ? body.traceId : undefined,
+    minutes: typeof body.minutes === 'number' ? body.minutes : undefined,
+  })
+}
+
+function codeForStatus(status: number): ApiErrorCode {
+  if (status === 401) return 'unauthorized'
+  return status < 500 ? 'bad_request' : 'unexpected_error'
 }

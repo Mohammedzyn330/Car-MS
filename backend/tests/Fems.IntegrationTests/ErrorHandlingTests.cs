@@ -7,7 +7,7 @@ namespace Fems.IntegrationTests;
 public class ErrorHandlingTests
 {
     [Fact]
-    public async Task Health_Always_ReturnsOk()
+    public async Task Health_Always_ReturnsOkAndIsLogged()
     {
         var api = new FemsApiFactory("Development");
 
@@ -15,7 +15,7 @@ public class ErrorHandlingTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsStringAsync()).Should().Be("""{"status":"ok"}""");
-        await api.StopAndReadLogAsync();
+        (await api.StopAndReadLogAsync()).Should().Contain("\"RequestPath\":\"/api/health\"");
     }
 
     [Fact]
@@ -40,15 +40,16 @@ public class ErrorHandlingTests
     }
 
     [Fact]
-    public async Task DemoError_OutsideDevelopment_DoesNotExist()
+    public async Task DemoError_OutsideDevelopment_CannotBeTriggered()
     {
         var api = new FemsApiFactory("Production");
 
         var response = await api.CreateClient().GetAsync("/api/dev/error");
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        problem.GetProperty("status").GetInt32().Should().Be(404);
+        // Without a login every unknown address answers 401; the demo error itself would answer 500.
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        problem.GetProperty("status").GetInt32().Should().Be(401);
         await api.StopAndReadLogAsync();
     }
 }

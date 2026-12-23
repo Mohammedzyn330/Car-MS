@@ -25,6 +25,24 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-23 · Iqra · AddUsers
+- **Task:** TASKS.md #1.3 — accounts for signing in
+- **Apply:** the command above
+- **Added tables:**
+  - `Users` — one row per account (ASP.NET Identity uses this table)
+    - `Id` bigint, NOT NULL, PK, identity
+    - `Email` nvarchar(256), NOT NULL
+    - `NormalizedEmail` nvarchar(256), NOT NULL, unique — email in capitals, so `A@x.com` and `a@x.com` are one account
+    - `PasswordHash` nvarchar(256), NOT NULL — salted PBKDF2-HMAC-SHA512 hash; the password is never stored
+    - `SecurityStamp` nvarchar(64), NOT NULL — changes with the password and ends old sessions
+    - `AccessFailedCount` int, NOT NULL — wrong tries since the last login
+    - `LockoutEnd` datetime2, NULL — UTC; locked until this time
+    - `IsActive` bit, NOT NULL
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+  - Later: `EmployeeId` comes with employees (1.6), `PreferredLanguage` with the language choice (1.10)
+- **Added / changed columns on existing tables:** none
+- **Removed:** none
+
 ### 2026-12-23 · Iqra · InitialBaseline
 - **Task:** TASKS.md #1.2 — first migration; creates the database and sets the rules every later table follows
 - **Apply:** the command above (it also creates the database `Fems_Dev`)

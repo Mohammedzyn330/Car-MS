@@ -1,25 +1,59 @@
 {
-  "app": { "name": "Fleet Expenses", "language": "Language" },
-  "status": {
-    "loading": "Checking the system…",
-    "okTitle": "The system is working",
-    "okText": "You are connected.",
-    "checkAgain": "Check again",
-    "demoError": "Show a test error",
-    "reference": "Reference for support:"
+  "app": {
+    "name": "Fleet Expenses",
+    "language": "Language",
+    "loading": "Loading…",
+    "signOut": "Sign out"
+  },
+  "login": {
+    "title": "Sign in",
+    "email": "Email",
+    "emailMissing": "Write your email",
+    "emailWrong": "This is not a full email. Example: name@gmail.com",
+    "password": "Password",
+    "passwordMissing": "Write your password",
+    "submit": "Sign in",
+    "forgot": "Forgot your password? Ask your administrator.",
+    "expired": "You were signed out. Please sign in again."
+  },
+  "home": {
+    "title": "You are signed in",
+    "demoError": "Show a test error"
   },
   "error": {
+    "tryAgain": "Try again",
+    "reference": "Reference for support:",
     "unexpected_error": {
       "title": "Something went wrong",
-      "text": "Press “Check again”. If it happens again, send the reference below to support."
+      "text": "Try again. If it happens again, contact support."
     },
     "bad_request": {
       "title": "The request was not accepted",
-      "text": "Press “Check again”. If it happens again, contact support."
+      "text": "Check what you wrote and try again."
     },
     "server_unreachable": {
       "title": "Cannot reach the system",
-      "text": "Check your internet connection, then press “Check again”."
+      "text": "Check your internet connection and try again."
+    },
+    "unauthorized": {
+      "title": "You are signed out",
+      "text": "Sign in again to continue."
+    },
+    "invalid_credentials": {
+      "title": "Wrong email or password",
+      "text": "Check both and try again. After too many wrong tries the account is locked."
+    },
+    "account_locked": {
+      "title": "Your account is locked",
+      "text": "There were too many wrong tries. Minutes to wait: {{minutes}}. Then try again."
+    },
+    "account_deactivated": {
+      "title": "Your account is not active",
+      "text": "Ask your administrator to activate it."
+    },
+    "too_many_requests": {
+      "title": "Too many tries",
+      "text": "Wait one minute, then try again."
     }
   }
 }

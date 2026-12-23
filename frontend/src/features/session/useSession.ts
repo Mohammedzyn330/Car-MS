@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState } from 'react'
+import { toApiError, type ApiError } from '../../services/apiClient'
+import { getSession, login, logout, type Session } from '../../services/authService'
+
+export type SessionState =
+  | { kind: 'loading' }
+  | { kind: 'signedOut'; expired: boolean }
+  | { kind: 'signedIn'; session: Session }
+  | { kind: 'failed'; error: ApiError }
+
+const MINUTE = 60_000
+
+/** Someone filling in a long form sends no requests, so tell the server at most once a minute that they are active. */
+const KEEP_ALIVE_AFTER = MINUTE
+
+async function loadSession(): Promise<SessionState> {
+  try {
+    return { kind: 'signedIn', session: await getSession() }
+  } catch (caught) {
+    const error = toApiError(caught)
+    return error.code === 'unauthorized' ? { kind: 'signedOut', expired: false } : { kind: 'failed', error }
+  }
+}
+
+export function useSession() {
+  const [state, setState] = useState<SessionState>({ kind: 'loading' })
+  const lastActivity = useRef(0)
+
+  useEffect(() => {
+    let ignore = false
+    void loadSession().then((next) => {
+      if (!ignore) setState(next)
+    })
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  const idleMinutes = state.kind === 'signedIn' ? state.session.idleMinutes : undefined
+  useEffect(() => {
+    if (idleMinutes === undefined) return
+    let stopped = false
+    lastActivity.current = Date.now()
+
+    const check = async (passive: boolean) => {
+      try {
+        await getSession({ passive })
+      } catch (error) {
+        // Other failures, such as a lost connection, do not mean that the session ended.
+        if (!stopped && toApiError(error).code === 'unauthorized') setState({ kind: 'signedOut', expired: true })
+      }
+    }
+
+    const onActivity = () => {
+      if (Date.now() - lastActivity.current < KEEP_ALIVE_AFTER) return
+      lastActivity.current = Date.now()
+      void check(false)
+    }
+
+    // Hides the page when the time is up. Asks the server, because the user may be active in another tab.
+    const timer = setInterval(() => {
+      if (Date.now() - lastActivity.current >= idleMinutes * MINUTE) void check(true)
+    }, MINUTE)
+
+    window.addEventListener('pointerdown', onActivity)
+    window.addEventListener('keydown', onActivity)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      window.removeEventListener('pointerdown', onActivity)
+      window.removeEventListener('keydown', onActivity)
+    }
+  }, [idleMinutes])
+
+  return {
+    state,
+    signIn: async (email: string, password: string) =>
+      setState({ kind: 'signedIn', session: await login(email, password) }),
+    signOut: async () => {
+      await logout()
+      setState({ kind: 'signedOut', expired: false })
+    },
+    retry: async () => {
+      setState({ kind: 'loading' })
+      setState(await loadSession())
+    },
+  }
+}

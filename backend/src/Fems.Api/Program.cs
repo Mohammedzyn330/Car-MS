@@ -1,22 +1,33 @@
+using Fems.Api.Authentication;
+using Fems.Api.Commands;
 using Fems.Api.ErrorHandling;
 using Fems.Api.Services;
 using Fems.Application.Common;
 using Fems.Infrastructure.Logging;
 using Fems.Infrastructure.Persistence;
+using Fems.Infrastructure.Users;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddFemsLogging(builder.Configuration, builder.Environment.ContentRootPath);
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddFemsDatabase(builder.Configuration);
+builder.Services.AddFemsUsers();
+builder.Services.AddFemsAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddControllers();
 
 var app = builder.Build();
 
-app.UseSerilogRequestLogging();
+if (args is [CreateUserCommand.Name, var email])
+{
+    return await CreateUserCommand.RunAsync(app.Services, email);
+}
+
+app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -24,7 +35,8 @@ if (app.Environment.IsDevelopment())
 {
     // Shows the error handling in a demo. Never mapped outside development.
     app.MapGet("/api/dev/error", IResult () =>
-        throw new InvalidOperationException("Demo failure. Server=demo;Password=not-a-real-secret;Database=demo"));
+        throw new InvalidOperationException("Demo failure. Server=demo;Password=not-a-real-secret;Database=demo"))
+        .AllowAnonymous();
 }
 else
 {
@@ -32,9 +44,13 @@ else
     app.UseHttpsRedirection();
 }
 
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+return 0;
 
 /// <summary>Visible to the integration tests.</summary>
 public partial class Program;

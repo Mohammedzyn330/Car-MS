@@ -1,16 +1,22 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Fems.IntegrationTests;
 
 /// <summary>Runs the real API in memory and writes its log to a temporary folder.</summary>
-public sealed class FemsApiFactory(string environment) : WebApplicationFactory<Program>
+public sealed class FemsApiFactory(
+    string environment, Dictionary<string, string>? settings = null, TimeProvider? clock = null) : WebApplicationFactory<Program>
 {
     private readonly DirectoryInfo _logs = Directory.CreateTempSubdirectory("fems-logs-");
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
-        .UseEnvironment(environment)
-        .UseSetting("LogFiles:Directory", _logs.FullName);
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment(environment).UseSetting("LogFiles:Directory", _logs.FullName);
+        foreach (var (key, value) in settings ?? []) builder.UseSetting(key, value);
+        if (clock is not null) builder.ConfigureTestServices(services => services.AddSingleton(clock));
+    }
 
     /// <summary>Stops the API so the log is complete, then reads and deletes it.</summary>
     public async Task<string> StopAndReadLogAsync()

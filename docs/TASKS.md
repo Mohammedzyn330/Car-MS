@@ -53,7 +53,7 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 |---|------|-------|--------|
 | 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | Iqra | review |
 | 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | Iqra | review |
-| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | — | todo |
+| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | Iqra | review |
 | 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | — | todo |
 | 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | — | todo |
 | 1.6 | Branches, departments, employees, vendors (API + UI) | — | todo |
@@ -157,6 +157,7 @@ _None._
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-23 · Iqra · 1.3 in review: login with email and password, new table `Users` (`docs/updatedb.md`). Email only, no usernames (Iqra's choice; the acceptance list said "email or username"). Passwords: PBKDF2-HMAC-SHA512, 210,000 rounds, own salt. Lock after 5 wrong tries for 15 minutes, sign-out after 30 idle minutes, 20 login requests per minute per network address; all in the `Auth` section of `appsettings.json`. Every endpoint now needs a login unless marked otherwise. The first account is made with the `create-user` command (README). Fixed from 1.1: requests were missing from the log. **To check by Mohammed:** PRs #7, #8, then 1.3. Before production (4.9): keep the cookie encryption keys in a protected folder on the server, or every restart may sign people out. Next: 1.4.
 - 2026-12-23 · Iqra · 1.2 in review: first migration `InitialBaseline` creates the database with one table, `SystemSettings` (see `docs/updatedb.md`). Every table gets number ids, who/when columns, UTC times and `RowVersion`, checked by tests on a real SQL Server (`Fems_Test`). **To check by Mohammed:** PR for 1.1 (#7) first, then the PR for 1.2, which builds on it. Iqra continues without waiting and collects the approvals. Demo: run the update command in `docs/updatedb.md`, open `Fems_Dev` in SSMS, look at `SystemSettings`. Next: 1.3.
 - 2026-12-23 · Iqra · 1.1 in review: backend (4 layers, 2 test projects), frontend (Vite, React, AntD, Arabic/English with RTL), safe error answers with a support reference, daily JSON log that masks secrets, `check.ps1` and GitHub checks. No database changes. Choices: Vite, Serilog, FluentAssertions kept on 7.x (8.x needs a paid licence). The start page is temporary until 1.10. Demo: run both parts (README), switch language, press "Show a test error", find the reference in the log, stop the backend and press "Check again". Next: Mohammed's demo and PR approval, then 1.2.
 - 2026-12-23 · Iqra · 1.1 claimed (in-progress). Next: scaffold backend (.NET 10 layered) and frontend (React + TS strict + AntD), build and test scripts, then QA and demo for Mohammed before done.

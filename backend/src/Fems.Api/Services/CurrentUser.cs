@@ -1,9 +1,9 @@
+using Fems.Api.Authentication;
 using Fems.Application.Common;
 
 namespace Fems.Api.Services;
 
-/// <summary>Nobody can sign in yet. Task 1.3 (login) reads the user from the session here.</summary>
-public sealed class CurrentUser : ICurrentUser
+public sealed class CurrentUser(IHttpContextAccessor http) : ICurrentUser
 {
-    public long? UserId => null;
+    public long? UserId => http.HttpContext?.User.GetUserId();
 }

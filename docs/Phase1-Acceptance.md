@@ -16,7 +16,8 @@ Each task is demonstrated to the product owner before it is marked `done` (Q36),
 - [ ] `docs/updatedb.md` has the entry.
 
 ## 1.3 Login (Q21, Q34, Q35)
-- [ ] A correct email or username and password signs in.
+- [ ] A correct email and password signs in. (Email only, no usernames: Iqra, 2026-12-23.)
+- [ ] Two accounts cannot have the same email, also not with different capital letters.
 - [ ] A password shorter than 8 characters, or without both letters and numbers, is refused.
 - [ ] 5 wrong tries lock the account for 15 minutes; the message says what to do.
 - [ ] 30 minutes without activity signs the user out.

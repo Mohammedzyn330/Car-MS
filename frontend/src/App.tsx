@@ -1,10 +1,15 @@
-import { ConfigProvider, Layout, Segmented } from 'antd'
+import { LogoutOutlined } from '@ant-design/icons'
+import { App as AntApp, Button, ConfigProvider, Layout, Segmented, Spin } from 'antd'
 import arLocale from 'antd/locale/ar_EG'
 import enLocale from 'antd/locale/en_US'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatusPage } from './features/status/StatusPage'
+import { ErrorResult } from './components/ErrorResult'
+import { HomePage } from './features/home/HomePage'
+import { LoginPage } from './features/login/LoginPage'
+import { useSession } from './features/session/useSession'
 import type { Language } from './i18n'
+import { toApiError } from './services/apiClient'
 
 const theme = {
   token: {
@@ -26,6 +31,7 @@ const languages: { value: Language; label: string }[] = [
 ]
 
 export default function App() {
+  const { state, signIn, signOut, retry } = useSession()
   const { t, i18n } = useTranslation()
   const language: Language = i18n.language === 'ar' ? 'ar' : 'en'
   const direction = language === 'ar' ? 'rtl' : 'ltr'
@@ -38,20 +44,48 @@ export default function App() {
 
   return (
     <ConfigProvider theme={theme} direction={direction} locale={language === 'ar' ? arLocale : enLocale}>
-      <Layout className="app">
-        <Layout.Header className="app-header">
-          <span className="app-name">{t('app.name')}</span>
-          <Segmented<Language>
-            aria-label={t('app.language')}
-            options={languages}
-            value={language}
-            onChange={(next) => void i18n.changeLanguage(next)}
-          />
-        </Layout.Header>
-        <Layout.Content className="app-content">
-          <StatusPage />
-        </Layout.Content>
-      </Layout>
+      <AntApp>
+        <Layout className="app">
+          <Layout.Header className="app-header">
+            <span className="app-name">{t('app.name')}</span>
+            <div className="app-actions">
+              <Segmented<Language>
+                aria-label={t('app.language')}
+                options={languages}
+                value={language}
+                onChange={(next) => void i18n.changeLanguage(next)}
+              />
+              {state.kind === 'signedIn' && <SignOutButton onSignOut={signOut} />}
+            </div>
+          </Layout.Header>
+          <Layout.Content className="app-content">
+            {state.kind === 'loading' && (
+              <div role="status">
+                <Spin size="large" /> {t('app.loading')}
+              </div>
+            )}
+            {state.kind === 'failed' && <ErrorResult error={state.error} onRetry={() => void retry()} />}
+            {state.kind === 'signedOut' && <LoginPage expired={state.expired} onSignIn={signIn} />}
+            {state.kind === 'signedIn' && <HomePage email={state.session.email} />}
+          </Layout.Content>
+        </Layout>
+      </AntApp>
     </ConfigProvider>
+  )
+}
+
+function SignOutButton({ onSignOut }: { onSignOut: () => Promise<void> }) {
+  const { t } = useTranslation()
+  const { message } = AntApp.useApp()
+
+  return (
+    <Button
+      icon={<LogoutOutlined />}
+      onClick={() =>
+        void onSignOut().catch((error: unknown) => message.error(t(`error.${toApiError(error).code}.text`)))
+      }
+    >
+      <span className="sign-out-text">{t('app.signOut')}</span>
+    </Button>
   )
 }

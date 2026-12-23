@@ -9,11 +9,11 @@ namespace Fems.IntegrationTests.Database;
 /// <summary>A real SQL Server database, rebuilt from the migrations once per test run.</summary>
 public sealed class TestDatabase : IAsyncLifetime
 {
-    private readonly string _connectionString = ReadConnectionString();
+    public string ConnectionString { get; } = ReadConnectionString();
 
     public FemsDbContext CreateContext(long? userId = null, TimeProvider? clock = null) => new(
         new DbContextOptionsBuilder<FemsDbContext>()
-            .UseSqlServer(_connectionString)
+            .UseSqlServer(ConnectionString)
             .AddInterceptors(new AuditColumnsInterceptor(new TestUser(userId), clock ?? TimeProvider.System))
             .Options);
 

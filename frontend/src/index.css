@@ -27,11 +27,56 @@ body {
   padding: 16px;
 }
 
-.status-card {
+.app-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-card {
   width: min(100%, 560px);
 }
 
 /* The reference is always left-to-right and may be longer than a phone screen. */
 .reference {
   overflow-wrap: anywhere;
+}
+
+.login-card {
+  width: min(100%, 420px);
+}
+
+.login-card .login-title {
+  margin-block: 0 24px;
+  font-size: 28px;
+  text-align: center;
+}
+
+.login-message {
+  margin-block-end: 24px;
+}
+
+.login-card .login-help {
+  margin-block: 24px 0;
+  text-align: center;
+}
+
+/* On a phone the header only has room for the sign-out icon; screen readers still get the text. */
+@media (max-width: 480px) {
+  .app-header {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+
+  .app-name {
+    font-size: 16px;
+  }
+
+  .sign-out-text {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }

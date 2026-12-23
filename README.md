@@ -4,6 +4,12 @@ Car Management System used for company car expenses
 ## Run it
 First time only: install the tools (`docs/Dev-Environment.md` §1), set your connection strings (§3), then create the database with the command in `docs/updatedb.md`.
 
+Then create an account to sign in with (it asks for a password of at least 8 characters with letters and numbers):
+
+```
+dotnet run --project backend/src/Fems.Api -- create-user you@example.com
+```
+
 Use two terminals from the project folder:
 
 ```
