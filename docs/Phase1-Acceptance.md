@@ -1,6 +1,6 @@
 # FEMS — Phase 1 acceptance criteria (Phase 0, task 0.9)
 
-Status: **DRAFT for Iqra's review.** Phase exit (BRD §17): admin can configure master data; permissions and assignment history work.
+Status: **Reviewed by Iqra (2026-12-23); waiting for Mohammed's PR approval.** Phase exit (BRD §17): admin can configure master data; permissions and assignment history work.
 
 Each task is demonstrated to the product owner before it is marked `done` (Q36), using invented data (Q37). Every task also needs the QA checklist in `docs/Testing-Strategy.md` §6, including English and Arabic (RTL).
 
@@ -53,7 +53,7 @@ Each task is demonstrated to the product owner before it is marked `done` (Q36),
 ## 1.8 Categories and settings
 - [ ] Admin manages categories and subcategories with Arabic and English names and a VAT default (Q16).
 - [ ] Changing a category raises its policy version.
-- [ ] Settings (VAT rate, advance limit and deadline, approve-and-pay block) can be changed; defaults match `docs/decisions.md`.
+- [ ] Settings (VAT rate, advance limit and deadline, approve-and-pay block) can be changed. The advance limit and deadline have no default; the admin must set them before advances can be submitted (Q2).
 
 ## 1.9 Audit log
 - [ ] Logins, failed logins, role and permission changes, settings and master-data changes are recorded with who, when, old and new value.
