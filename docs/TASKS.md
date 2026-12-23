@@ -55,7 +55,7 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 | 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | Iqra | in-progress |
 | 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | Iqra | in-progress |
 | 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | Iqra | in-progress |
-| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | — | todo |
+| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | Iqra | in-progress |
 | 1.6 | Branches, departments, employees, vendors (API + UI) | Iqra | in-progress |
 | 1.7 | Vehicles, vehicle types, vehicle documents, dated assignments with history (no overwrite); tests for assignment rules | — | todo |
 | 1.8 | Expense categories/subcategories (ar/en names, VAT default, policy version), system settings | — | todo |
