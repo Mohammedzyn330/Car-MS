@@ -7,7 +7,8 @@ import i18n from './i18n'
 const MINUTE = 60_000
 const fetchMock = vi.fn<typeof fetch>()
 
-const session = () => Response.json({ email: 'sara@example.test', idleMinutes: 30 })
+const session = (permissions: string[] = []) =>
+  Response.json({ email: 'sara@example.test', idleMinutes: 30, permissions })
 const signedOut = () => Response.json({ status: 401, title: 'Unauthorized' }, { status: 401 })
 const problem = (status: number, code: string, extra = {}) =>
   Response.json({ status, code, title: 'server text', ...extra }, { status })
@@ -34,7 +35,7 @@ describe('App', () => {
     render(<App />)
     await signIn(' sara@example.test ')
 
-    expect(await screen.findByText('You are signed in')).toBeInTheDocument()
+    expect(await screen.findByText('Welcome')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenLastCalledWith(
       '/api/auth/login',
       expect.objectContaining({ method: 'POST', body: '{"email":"sara@example.test","password":"secret-word1"}' }),
@@ -99,7 +100,7 @@ describe('App', () => {
     render(<App />)
     expect(await screen.findByText('Cannot reach the system')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /try again/i }))
-    expect(await screen.findByText('You are signed in')).toBeInTheDocument()
+    expect(await screen.findByText('Welcome')).toBeInTheDocument()
   })
 
   it('treats an answer that is not JSON as unreachable', async () => {
@@ -114,7 +115,7 @@ describe('App', () => {
     render(<App />)
     await act(() => vi.advanceTimersByTimeAsync(0)) // Lets the page appear before time passes.
     await act(() => vi.advanceTimersByTimeAsync(29 * MINUTE))
-    expect(screen.getByText('You are signed in')).toBeInTheDocument()
+    expect(screen.getByText('Welcome')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
     fetchMock.mockResolvedValueOnce(signedOut())

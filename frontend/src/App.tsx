@@ -1,11 +1,12 @@
-import { LogoutOutlined } from '@ant-design/icons'
+import { LogoutOutlined, MenuOutlined } from '@ant-design/icons'
 import { App as AntApp, Button, ConfigProvider, Layout, Segmented, Spin } from 'antd'
 import arLocale from 'antd/locale/ar_EG'
 import enLocale from 'antd/locale/en_US'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BrowserRouter } from 'react-router'
+import { SignedInArea } from './app/SignedInArea'
 import { ErrorResult } from './components/ErrorResult'
-import { HomePage } from './features/home/HomePage'
 import { LoginPage } from './features/login/LoginPage'
 import { useSession } from './features/session/useSession'
 import type { Language } from './i18n'
@@ -15,11 +16,13 @@ const theme = {
   token: {
     colorPrimary: '#0b5d4e',
     colorTextDescription: '#434343', // Help text must be easy to read.
+    colorTextPlaceholder: '#6b6b6b',
     fontSize: 16,
     controlHeightLG: 52,
     fontFamily: "'Segoe UI', Tahoma, Arial, sans-serif",
   },
   components: {
+    Menu: { itemSelectedBg: '#dceeea', itemSelectedColor: '#063b31', itemHeight: 48 },
     Layout: { headerBg: '#0b5d4e' },
     Segmented: { trackBg: '#063b31', itemColor: '#fff', itemHoverColor: '#fff', itemSelectedColor: '#063b31' },
   },
@@ -33,6 +36,7 @@ const languages: { value: Language; label: string }[] = [
 export default function App() {
   const { state, signIn, signOut, retry } = useSession()
   const { t, i18n } = useTranslation()
+  const [menuOpen, setMenuOpen] = useState(false)
   const language: Language = i18n.language === 'ar' ? 'ar' : 'en'
   const direction = language === 'ar' ? 'rtl' : 'ltr'
 
@@ -47,6 +51,15 @@ export default function App() {
       <AntApp>
         <Layout className="app">
           <Layout.Header className="app-header">
+            {state.kind === 'signedIn' && (
+              <Button
+                className="menu-button"
+                size="large"
+                icon={<MenuOutlined />}
+                aria-label={t('menu.title')}
+                onClick={() => setMenuOpen(true)}
+              />
+            )}
             <span className="app-name">{t('app.name')}</span>
             <div className="app-actions">
               <Segmented<Language>
@@ -58,16 +71,21 @@ export default function App() {
               {state.kind === 'signedIn' && <SignOutButton onSignOut={signOut} />}
             </div>
           </Layout.Header>
-          <Layout.Content className="app-content">
-            {state.kind === 'loading' && (
-              <div role="status">
-                <Spin size="large" /> {t('app.loading')}
-              </div>
-            )}
-            {state.kind === 'failed' && <ErrorResult error={state.error} onRetry={() => void retry()} />}
-            {state.kind === 'signedOut' && <LoginPage expired={state.expired} onSignIn={signIn} />}
-            {state.kind === 'signedIn' && <HomePage email={state.session.email} />}
-          </Layout.Content>
+          {state.kind === 'signedIn' ? (
+            <BrowserRouter>
+              <SignedInArea session={state.session} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
+            </BrowserRouter>
+          ) : (
+            <Layout.Content className="app-content">
+              {state.kind === 'loading' && (
+                <div role="status">
+                  <Spin size="large" /> {t('app.loading')}
+                </div>
+              )}
+              {state.kind === 'failed' && <ErrorResult error={state.error} onRetry={() => void retry()} />}
+              {state.kind === 'signedOut' && <LoginPage expired={state.expired} onSignIn={signIn} />}
+            </Layout.Content>
+          )}
         </Layout>
       </AntApp>
     </ConfigProvider>

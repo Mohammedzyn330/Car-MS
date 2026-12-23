@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Fems.Api.Authentication;
 using Fems.Api.DTOs;
 using Fems.Api.ErrorHandling;
+using Fems.Application.Access;
 using Fems.Application.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -13,7 +14,8 @@ namespace Fems.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(ILoginService loginService, IOptions<AuthSettings> settings) : ControllerBase
+public sealed class AuthController(
+    ILoginService loginService, IAccessService access, IOptions<AuthSettings> settings) : ControllerBase
 {
     [HttpPost("login")]
     [AllowAnonymous]
@@ -23,8 +25,9 @@ public sealed class AuthController(ILoginService loginService, IOptions<AuthSett
         switch (await loginService.LoginAsync(request.Email, request.Password, cancellationToken))
         {
             case LoginResult.Success user:
-                await HttpContext.SignInAsync(SessionPrincipal.Create(user));
-                return Ok(ToSession(user.Email));
+                HttpContext.User = SessionPrincipal.Create(user);
+                await HttpContext.SignInAsync(HttpContext.User);
+                return Ok(await ToSessionAsync(cancellationToken));
 
             case LoginResult.Locked locked:
                 return Refuse(StatusCodes.Status403Forbidden, ErrorCodes.AccountLocked,
@@ -44,7 +47,8 @@ public sealed class AuthController(ILoginService loginService, IOptions<AuthSett
     /// <summary>Who is signed in. Also tells the frontend whether the session is still valid.</summary>
     [HttpGet("session")]
     [Authorize]
-    public ActionResult<SessionResponse> Session() => Ok(ToSession(User.FindFirstValue(ClaimTypes.Email)!));
+    public async Task<ActionResult<SessionResponse>> Session(CancellationToken cancellationToken) =>
+        Ok(await ToSessionAsync(cancellationToken));
 
     /// <summary>Works without a session too, so signing out twice is not an error.</summary>
     [HttpPost("logout")]
@@ -55,7 +59,9 @@ public sealed class AuthController(ILoginService loginService, IOptions<AuthSett
         return NoContent();
     }
 
-    private SessionResponse ToSession(string email) => new(email, settings.Value.IdleMinutes);
+    private async Task<SessionResponse> ToSessionAsync(CancellationToken cancellationToken) => new(
+        User.FindFirstValue(ClaimTypes.Email)!, settings.Value.IdleMinutes,
+        await access.ListPermissionsAsync(cancellationToken));
 
     private ObjectResult Refuse(int status, string code, string title, params (string Key, object Value)[] details)
     {

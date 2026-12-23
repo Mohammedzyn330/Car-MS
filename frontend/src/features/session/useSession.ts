@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { toApiError, type ApiError } from '../../services/apiClient'
+import { setSignedOutHandler, toApiError, type ApiError } from '../../services/apiClient'
 import { getSession, login, logout, type Session } from '../../services/authService'
 
 export type SessionState =
@@ -36,18 +36,23 @@ export function useSession() {
     }
   }, [])
 
+  const signedIn = state.kind === 'signedIn'
+  useEffect(() => {
+    if (!signedIn) return
+    setSignedOutHandler(() => setState({ kind: 'signedOut', expired: true }))
+    return () => setSignedOutHandler(undefined)
+  }, [signedIn])
+
   const idleMinutes = state.kind === 'signedIn' ? state.session.idleMinutes : undefined
   useEffect(() => {
     if (idleMinutes === undefined) return
-    let stopped = false
     lastActivity.current = Date.now()
 
     const check = async (passive: boolean) => {
       try {
         await getSession({ passive })
-      } catch (error) {
-        // Other failures, such as a lost connection, do not mean that the session ended.
-        if (!stopped && toApiError(error).code === 'unauthorized') setState({ kind: 'signedOut', expired: true })
+      } catch {
+        // An ended session is handled above. Other failures, such as a lost connection, do not end it.
       }
     }
 
@@ -65,7 +70,6 @@ export function useSession() {
     window.addEventListener('pointerdown', onActivity)
     window.addEventListener('keydown', onActivity)
     return () => {
-      stopped = true
       clearInterval(timer)
       window.removeEventListener('pointerdown', onActivity)
       window.removeEventListener('keydown', onActivity)

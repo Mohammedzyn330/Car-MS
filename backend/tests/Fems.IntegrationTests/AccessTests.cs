@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Fems.Application.Access;
 using Fems.Domain.Access;
+using Fems.Domain.Organization;
 using Fems.IntegrationTests.Database;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
@@ -16,7 +17,7 @@ public sealed class AccessTests(TestDatabase database, SharedApi shared) : IClas
     private const string AdminOnly = "/api/permissions";
     private const string Records = "/api/test/records";
 
-    private static readonly DateOnly LongAgo = new(2020, 1, 1);
+    private static readonly DateOnly LongAgo = SharedApi.LongAgo;
 
     [Fact]
     public async Task NotSignedIn_Is401()
@@ -78,12 +79,14 @@ public sealed class AccessTests(TestDatabase database, SharedApi shared) : IClas
 
     [Theory]
     [InlineData(ScopeType.All, null, new long[] { 1, 2, 3, 4 })]
-    [InlineData(ScopeType.Branch, 10L, new long[] { 1, 2 })]
-    [InlineData(ScopeType.Department, 200L, new long[] { 3 })]
+    [InlineData(ScopeType.Branch, 0L, new long[] { 1, 2 })]
+    [InlineData(ScopeType.Department, 2L, new long[] { 3 })]
     [InlineData(ScopeType.Own, null, new long[] { 4 })]
-    [InlineData(ScopeType.Branch, 99L, new long[0])]
-    public async Task Scope_LimitsListsAndSingleRecords(ScopeType scope, long? placeId, long[] visible)
+    [InlineData(ScopeType.Branch, 2L, new long[0])]
+    public async Task Scope_LimitsListsAndSingleRecords(ScopeType scope, long? place, long[] visible)
     {
+        var (branches, departments) = await CreatePlacesAsync();
+        var placeId = place is { } index ? (scope == ScopeType.Branch ? branches : departments)[index] : (long?)null;
         var (client, _) = await SignInAsync([PermissionKeys.ExpenseViewScope], scope, placeId, LongAgo);
 
         (await client.GetFromJsonAsync<long[]>(Records)).Should().Equal(visible);
@@ -97,12 +100,13 @@ public sealed class AccessTests(TestDatabase database, SharedApi shared) : IClas
     [Fact]
     public async Task Scope_OfAnotherPermission_DoesNotCount()
     {
-        var (client, _, userId) = await SignInWithUserAsync(
-            [PermissionKeys.ExpenseViewScope], ScopeType.Branch, 10, LongAgo);
-        await AssignAsync(userId, [PermissionKeys.VehicleView], ScopeType.All, null, LongAgo);
+        var (branches, departments) = await CreatePlacesAsync();
+        var (client, _, userId) = await shared.SignInWithUserAsync(
+            [PermissionKeys.ExpenseViewScope], ScopeType.Branch, branches[0], LongAgo);
+        await shared.AssignAsync(userId, [PermissionKeys.VehicleView], ScopeType.All, null, LongAgo);
         (await client.GetFromJsonAsync<long[]>(Records)).Should().Equal(1, 2);
 
-        await AssignAsync(userId, [PermissionKeys.ExpenseViewScope], ScopeType.Department, 200, LongAgo);
+        await shared.AssignAsync(userId, [PermissionKeys.ExpenseViewScope], ScopeType.Department, departments[2], LongAgo);
         (await client.GetFromJsonAsync<long[]>(Records)).Should().Equal([1, 2, 3], "two roles add up");
     }
 
@@ -128,10 +132,10 @@ public sealed class AccessTests(TestDatabase database, SharedApi shared) : IClas
     [Theory]
     [InlineData(ScopeType.Branch, null)]
     [InlineData(ScopeType.Department, null)]
-    [InlineData(ScopeType.All, 10L)]
+    [InlineData(ScopeType.All, 1L)]
     public async Task Database_RefusesAScopeThatMakesNoSense(ScopeType scope, long? branchId)
     {
-        var (_, roleId, userId) = await SignInWithUserAsync([], ScopeType.All, null, LongAgo);
+        var (_, roleId, userId) = await shared.SignInWithUserAsync([], ScopeType.All, null, LongAgo);
         await using var db = database.CreateContext();
         db.Add(new UserRoleAssignment
         {
@@ -168,6 +172,7 @@ public sealed class AccessTests(TestDatabase database, SharedApi shared) : IClas
     [InlineData("x@example.test'; UPDATE Users SET IsActive = 0; WAITFOR DELAY '0:0:5' --")]
     public async Task SqlInjection_DoesNothing(string attack)
     {
+        await CreatePlacesAsync();
         var (client, _) = await SignInAsync(PermissionKeys.ExpenseViewScope);
         var before = await CountRowsAsync();
 
@@ -202,47 +207,23 @@ public sealed class AccessTests(TestDatabase database, SharedApi shared) : IClas
     private async Task<(HttpClient Client, long RoleId)> SignInAsync(
         string[] permissions, ScopeType scope, long? placeId, DateOnly from, DateOnly? to = null)
     {
-        var (client, roleId, _) = await SignInWithUserAsync(permissions, scope, placeId, from, to);
+        var (client, roleId, _) = await shared.SignInWithUserAsync(permissions, scope, placeId, from, to);
         return (client, roleId);
     }
 
-    private async Task<(HttpClient Client, long RoleId, long UserId)> SignInWithUserAsync(
-        string[] permissions, ScopeType scope, long? placeId, DateOnly from, DateOnly? to = null)
-    {
-        var email = $"{Guid.NewGuid():N}@example.test";
-        (await shared.CreateUserAsync(email)).Succeeded.Should().BeTrue();
-        await using var db = database.CreateContext();
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
-        var roleId = await AssignAsync(userId, permissions, scope, placeId, from, to);
-
-        var client = shared.CreateClient();
-        (await SharedApi.LoginAsync(client, email)).StatusCode.Should().Be(HttpStatusCode.OK);
-        return (client, roleId, userId);
-    }
-
-    private async Task<long> AssignAsync(
-        long userId, string[] permissions, ScopeType scope, long? placeId, DateOnly from, DateOnly? to = null)
+    /// <summary>Three branches and three departments, and the test records that belong to them.</summary>
+    private async Task<(long[] Branches, long[] Departments)> CreatePlacesAsync()
     {
         await using var db = database.CreateContext();
-        var role = new Role
-        {
-            Name = $"Test {Guid.NewGuid()}",
-            Permissions = [.. permissions.Select(key => new RolePermission { PermissionKey = key })],
-        };
-        db.Add(role);
+        var branches = Enumerable.Range(0, 3).Select(_ => new Branch { Code = SharedApi.NewCode(), Name = "Branch" }).ToArray();
+        var departments = Enumerable.Range(0, 3)
+            .Select(_ => new Department { Code = SharedApi.NewCode(), Name = "Department" }).ToArray();
+        db.AddRange(branches);
+        db.AddRange(departments);
         await db.SaveChangesAsync();
-        db.Add(new UserRoleAssignment
-        {
-            UserId = userId,
-            RoleId = role.Id,
-            ScopeType = scope,
-            BranchId = scope == ScopeType.Branch ? placeId : null,
-            DepartmentId = scope == ScopeType.Department ? placeId : null,
-            ValidFrom = from,
-            ValidTo = to,
-        });
-        await db.SaveChangesAsync();
-        return role.Id;
+        var places = (branches.Select(b => b.Id).ToArray(), departments.Select(d => d.Id).ToArray());
+        ScopeTestController.Places = places;
+        return places;
     }
 
     private async Task EditRoleAsync(long roleId, Action<Role> edit)

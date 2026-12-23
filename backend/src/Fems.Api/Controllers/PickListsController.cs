@@ -1,0 +1,34 @@
+using System.ComponentModel.DataAnnotations;
+using Fems.Api.Authentication;
+using Fems.Application.Access;
+using Fems.Application.Organization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Fems.Api.Controllers;
+
+[ApiController]
+[Route("api/pick-lists")]
+public sealed class PickListsController(IPickListService lists) : ControllerBase
+{
+    /// <summary>Branch and department names are not secret inside the company.</summary>
+    [HttpGet("branches")]
+    [Authorize]
+    public async Task<ActionResult<IReadOnlyList<Reference>>> Branches(
+        [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
+        Ok(await lists.BranchesAsync(search, cancellationToken));
+
+    [HttpGet("departments")]
+    [Authorize]
+    public async Task<ActionResult<IReadOnlyList<Reference>>> Departments(
+        [MaxLength(100)] string? search, long? branchId, CancellationToken cancellationToken) =>
+        Ok(await lists.DepartmentsAsync(search, branchId, cancellationToken));
+
+    [HttpGet("employees")]
+    [RequirePermission(
+        PermissionKeys.AdminMastersManage, PermissionKeys.AdminUsersManage,
+        PermissionKeys.VehicleAssign, PermissionKeys.VehicleDocumentsManage)]
+    public async Task<ActionResult<IReadOnlyList<Reference>>> Employees(
+        [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
+        Ok(await lists.EmployeesAsync(search, cancellationToken));
+}

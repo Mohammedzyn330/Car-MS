@@ -10,11 +10,17 @@ public sealed class AccessService(FemsDbContext db, ICurrentUser currentUser, Co
 {
     private List<Grant>? _grants;
 
-    public async Task<DataScope?> FindScopeAsync(string permissionKey, CancellationToken cancellationToken)
+    public async Task<DataScope?> FindScopeAsync(IReadOnlyCollection<string> anyOf, CancellationToken cancellationToken)
     {
         _grants ??= await LoadGrantsAsync(cancellationToken);
-        var grants = _grants.Where(g => g.PermissionKey == permissionKey).ToList();
+        var grants = _grants.Where(g => anyOf.Contains(g.PermissionKey)).ToList();
         return grants.Count == 0 ? null : DataScope.From(grants);
+    }
+
+    public async Task<IReadOnlyList<string>> ListPermissionsAsync(CancellationToken cancellationToken)
+    {
+        _grants ??= await LoadGrantsAsync(cancellationToken);
+        return [.. _grants.Select(g => g.PermissionKey).Distinct().Order()];
     }
 
     private async Task<List<Grant>> LoadGrantsAsync(CancellationToken cancellationToken)

@@ -1,24 +1,24 @@
-import { ApiError, isRecord, request } from './apiClient'
+import { z } from 'zod'
+import { request } from './apiClient'
 
-export interface Session {
-  email: string
+const sessionSchema = z.object({
+  email: z.string(),
   /** The session ends after this many minutes without activity. */
-  idleMinutes: number
-}
+  idleMinutes: z.number(),
+  /** Decides what the menu shows. The server checks every request itself. */
+  permissions: z.array(z.string()),
+})
 
-function parseSession(body: unknown): Session {
-  if (!isRecord(body) || typeof body.email !== 'string' || typeof body.idleMinutes !== 'number') {
-    throw new ApiError('unexpected_error')
-  }
-  return { email: body.email, idleMinutes: body.idleMinutes }
-}
+export type Session = z.infer<typeof sessionSchema>
+
+const parse = (body: unknown) => sessionSchema.parse(body)
 
 export function login(email: string, password: string): Promise<Session> {
-  return request('/api/auth/login', { method: 'POST', body: { email, password }, parse: parseSession })
+  return request('/api/auth/login', { method: 'POST', body: { email, password }, parse })
 }
 
 export function getSession({ passive = false } = {}): Promise<Session> {
-  return request('/api/auth/session', { passive, parse: parseSession })
+  return request('/api/auth/session', { passive, parse })
 }
 
 export function logout(): Promise<void> {

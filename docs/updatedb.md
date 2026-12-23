@@ -25,6 +25,18 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-24 · Iqra · AddOrganization
+- **Task:** TASKS.md #1.6 — branches, departments, employees, vendors
+- **Apply:** the command above
+- **Added tables** (each also has `Id` and the usual `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion`):
+  - `Branches`: `Code` nvarchar(20) NOT NULL, unique · `Name` nvarchar(150) NOT NULL · `Address` nvarchar(300) NULL · `Phone` nvarchar(20) NULL · `Email` nvarchar(256) NULL · `ManagerEmployeeId` bigint NULL, FK `Employees` · `IsActive` bit NOT NULL
+  - `Departments`: `Code` nvarchar(20) NOT NULL, unique · `Name` nvarchar(150) NOT NULL · `BranchId` bigint NULL, FK `Branches` (NULL = all branches) · `ManagerEmployeeId` bigint NULL, FK `Employees` · `IsActive` bit NOT NULL
+  - `Employees`: `EmployeeNo` nvarchar(20) NOT NULL, unique · `Name` nvarchar(150) NOT NULL · `BranchId` bigint NOT NULL, FK · `DepartmentId` bigint NOT NULL, FK · `JobTitle` nvarchar(100) NOT NULL · `Mobile` nvarchar(20) NOT NULL · `Email` nvarchar(256) NULL · `EmploymentStatus` nvarchar(20) NOT NULL (`Active`, `OnLeave`, `Left`) · `ReportingManagerId` bigint NULL, FK `Employees` · `WhatsAppOptIn` bit NOT NULL · `WhatsAppConsentAt` datetime2 NULL
+  - `Vendors`: `Code` nvarchar(20) NOT NULL, unique · `Name` nvarchar(150) NOT NULL · `Type` nvarchar(20) NOT NULL (`Workshop`, `Supplier`, `Other`) · `VatNumber` nvarchar(15) NULL · `ContactName` nvarchar(150) NULL · `Phone` nvarchar(20) NULL · `Email` nvarchar(256) NULL · `IsActive` bit NOT NULL
+  - `VendorBankDetails` (apart from `Vendors`, because fewer people may see it, Q39): `VendorId` bigint NOT NULL, unique, FK · `BankName` nvarchar(150) NOT NULL · `AccountName` nvarchar(150) NOT NULL · `Iban` nvarchar(34) NOT NULL
+- **Changed:** `UserRoleAssignments.BranchId` and `.DepartmentId` now have foreign keys to `Branches` and `Departments`
+- **Removed:** none
+
 ### 2026-12-23 · Iqra · AddRolesAndPermissions
 - **Task:** TASKS.md #1.4 — who may do what, and for which data
 - **Apply:** the command above. It also fills in the 31 permissions and, in a database without roles, the 8 starter roles.

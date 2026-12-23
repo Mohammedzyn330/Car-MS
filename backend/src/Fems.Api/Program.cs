@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Fems.Api.Authentication;
 using Fems.Api.Commands;
 using Fems.Api.ErrorHandling;
@@ -5,6 +6,7 @@ using Fems.Api.Services;
 using Fems.Application.Common;
 using Fems.Infrastructure.Access;
 using Fems.Infrastructure.Logging;
+using Fems.Infrastructure.Organization;
 using Fems.Infrastructure.Persistence;
 using Fems.Infrastructure.Users;
 using Serilog;
@@ -17,10 +19,12 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddFemsDatabase(builder.Configuration);
 builder.Services.AddFemsUsers();
 builder.Services.AddFemsAccess(builder.Configuration);
+builder.Services.AddFemsOrganization();
 builder.Services.AddFemsAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 
 var app = builder.Build();
 

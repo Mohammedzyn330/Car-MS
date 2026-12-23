@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,7 +8,8 @@ namespace Fems.IntegrationTests;
 
 /// <summary>Runs the real API in memory and writes its log to a temporary folder.</summary>
 public sealed class FemsApiFactory(
-    string environment, Dictionary<string, string>? settings = null, TimeProvider? clock = null) : WebApplicationFactory<Program>
+    string environment, Dictionary<string, string>? settings = null, TimeProvider? clock = null,
+    bool fastPasswords = true) : WebApplicationFactory<Program>
 {
     private readonly DirectoryInfo _logs = Directory.CreateTempSubdirectory("fems-logs-");
 
@@ -18,6 +20,8 @@ public sealed class FemsApiFactory(
         builder.ConfigureTestServices(services =>
         {
             if (clock is not null) services.AddSingleton(clock);
+            // Hashing is slow on purpose. The tests sign in hundreds of times, so they use fewer rounds.
+            if (fastPasswords) services.PostConfigure<PasswordHasherOptions>(options => options.IterationCount = 1000);
             services.AddControllers().AddApplicationPart(typeof(FemsApiFactory).Assembly); // ScopeTestController
         });
     }

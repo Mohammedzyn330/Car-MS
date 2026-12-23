@@ -17,8 +17,8 @@
     "expired": "You were signed out. Please sign in again."
   },
   "home": {
-    "title": "You are signed in",
-    "demoError": "Show a test error"
+    "title": "Welcome",
+    "noAccess": "You have no access yet. Ask your administrator to give you a role."
   },
   "error": {
     "tryAgain": "Try again",
@@ -58,6 +58,124 @@
     "too_many_requests": {
       "title": "Too many tries",
       "text": "Wait one minute, then try again."
+    },
+    "not_found": {
+      "title": "Not found",
+      "text": "It may have been removed, or you do not have access to it."
+    },
+    "duplicate": {
+      "title": "Already used",
+      "text": "This is already used. Write a different one."
+    },
+    "changed_by_someone_else": {
+      "title": "Someone else changed this",
+      "text": "Close this form, open it again and repeat your change."
+    },
+    "unknown_reference": {
+      "title": "A choice is not valid any more",
+      "text": "Choose again from the lists and save."
+    },
+    "outside_your_scope": {
+      "title": "Outside your area",
+      "text": "You can only work with your own branch or department."
+    },
+    "department_not_in_branch": {
+      "title": "Department and branch do not match",
+      "text": "The department and the employees must be in the same branch."
+    },
+    "own_manager": {
+      "title": "Wrong manager",
+      "text": "An employee cannot report to themselves. Choose someone else."
+    },
+    "invalid_iban": {
+      "title": "Wrong IBAN",
+      "text": "The IBAN has a typing mistake. Check every character."
     }
+  },
+  "menu": {
+    "title": "Menu",
+    "home": "Home",
+    "employees": "Employees",
+    "branches": "Branches",
+    "departments": "Departments",
+    "vendors": "Vendors"
+  },
+  "list": {
+    "search": "Search",
+    "searchNameCode": "Search by name or code",
+    "showInactive": "Show inactive too",
+    "empty": "Nothing here yet",
+    "edit": "Edit"
+  },
+  "form": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Saved",
+    "required": "Please fill this in",
+    "choose": "Choose",
+    "nothingFound": "Nothing found",
+    "phoneWrong": "Write a phone number, for example +966500000000"
+  },
+  "field": {
+    "code": "Code",
+    "name": "Name",
+    "fullName": "Full name",
+    "address": "Address",
+    "phone": "Phone",
+    "mobile": "Mobile",
+    "email": "Email",
+    "manager": "Manager",
+    "status": "Status",
+    "branch": "Branch",
+    "department": "Department",
+    "employeeNo": "Employee number",
+    "jobTitle": "Job title",
+    "reportingManager": "Reports to",
+    "type": "Type",
+    "vatNumber": "VAT number",
+    "contactName": "Contact person",
+    "bankName": "Bank",
+    "accountName": "Account name",
+    "iban": "IBAN"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "employmentStatus": {
+    "Active": "Working",
+    "OnLeave": "On leave",
+    "Left": "Left the company"
+  },
+  "vendorType": {
+    "Workshop": "Workshop",
+    "Supplier": "Supplier",
+    "Other": "Other"
+  },
+  "branches": {
+    "title": "Branches",
+    "add": "Add branch",
+    "codeHelp": "A short code, for example RUH"
+  },
+  "departments": {
+    "title": "Departments",
+    "add": "Add department",
+    "allBranches": "All branches",
+    "branchHelp": "Leave empty if it works for all branches"
+  },
+  "employees": {
+    "title": "Employees",
+    "add": "Add employee",
+    "search": "Search by name, number or mobile",
+    "whatsApp": "WhatsApp messages",
+    "whatsAppHelp": "Turn on only if the employee agreed"
+  },
+  "vendors": {
+    "title": "Vendors",
+    "add": "Add vendor",
+    "search": "Search by name, code or VAT number",
+    "bank": "Bank details",
+    "vatWrong": "A VAT number has 15 digits and starts and ends with 3",
+    "ibanHelp": "Saudi IBANs start with SA and have 24 characters"
   }
 }

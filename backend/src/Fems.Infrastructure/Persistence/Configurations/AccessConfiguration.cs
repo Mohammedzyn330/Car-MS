@@ -1,4 +1,5 @@
 using Fems.Domain.Access;
+using Fems.Domain.Organization;
 using Fems.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -41,6 +42,8 @@ internal sealed class AccessConfiguration
         assignment.Property(a => a.ScopeType).HasConversion<string>().HasMaxLength(20);
         assignment.HasOne<User>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Restrict);
         assignment.HasOne<Role>().WithMany().HasForeignKey(a => a.RoleId).OnDelete(DeleteBehavior.Restrict);
+        assignment.HasOne<Branch>().WithMany().HasForeignKey(a => a.BranchId).OnDelete(DeleteBehavior.Restrict);
+        assignment.HasOne<Department>().WithMany().HasForeignKey(a => a.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         assignment.ToTable(table =>
         {
             table.HasCheckConstraint("CK_UserRoleAssignments_Scope", """

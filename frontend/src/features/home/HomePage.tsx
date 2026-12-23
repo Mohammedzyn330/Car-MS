@@ -1,34 +1,33 @@
-import { Button, Card, Result } from 'antd'
-import { useState } from 'react'
+import { Card, Typography } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { ErrorResult } from '../../components/ErrorResult'
-import { toApiError, type ApiError } from '../../services/apiClient'
-import { triggerDemoError } from '../../services/demoService'
+import { Link } from 'react-router'
+import type { PageInfo } from '../../app/pages'
+import { useCurrentSession } from '../session/SessionContext'
 
-/** Temporary page after signing in. The real home page comes with the app shell (task 1.10). */
-export function HomePage({ email }: { email: string }) {
+/** Big buttons to everything the user may open. */
+export function HomePage({ pages }: { pages: PageInfo[] }) {
   const { t } = useTranslation()
-  const [error, setError] = useState<ApiError>()
-
-  if (error) return <ErrorResult error={error} onRetry={() => setError(undefined)} />
+  const { email } = useCurrentSession()
 
   return (
-    <Card className="page-card">
-      <Result
-        status="success"
-        title={t('home.title')}
-        subTitle={<bdi>{email}</bdi>}
-        extra={
-          import.meta.env.DEV && (
-            <Button
-              type="link"
-              onClick={() => void triggerDemoError().catch((caught: unknown) => setError(toApiError(caught)))}
-            >
-              {t('home.demoError')}
-            </Button>
-          )
-        }
-      />
-    </Card>
+    <>
+      <Typography.Title level={1} className="list-title">
+        {t('home.title')}
+      </Typography.Title>
+      <Typography.Paragraph>
+        <bdi>{email}</bdi>
+      </Typography.Paragraph>
+      {pages.length === 0 && <Typography.Paragraph>{t('home.noAccess')}</Typography.Paragraph>}
+      <div className="home-tiles">
+        {pages.map(({ path, icon, label }) => (
+          <Link key={path} to={path}>
+            <Card hoverable className="home-tile">
+              <span className="home-icon">{icon}</span>
+              {t(`menu.${label}`)}
+            </Card>
+          </Link>
+        ))}
+      </div>
+    </>
   )
 }

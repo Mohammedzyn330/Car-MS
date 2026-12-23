@@ -1,3 +1,4 @@
+using Fems.Application.Common;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var traceId = Activity.Current?.TraceId.ToString() ?? httpContext.TraceIdentifier;
-        var status = (exception as BadHttpRequestException)?.StatusCode ?? StatusCodes.Status500InternalServerError;
+        var (status, code) = Classify(exception);
         var isClientError = status < StatusCodes.Status500InternalServerError;
 
         logger.Log(
@@ -31,14 +32,25 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                 : "Something went wrong. Please try again.",
             Extensions =
             {
-                ["code"] = isClientError ? ErrorCodes.BadRequest : ErrorCodes.Unexpected,
+                ["code"] = code,
                 ["traceId"] = traceId,
             },
         };
+
+        if (exception is RuleException { Field: { } field }) problem.Extensions["field"] = field;
 
         httpContext.Response.StatusCode = status;
         await httpContext.Response.WriteAsJsonAsync(
             problem, options: null, contentType: "application/problem+json", cancellationToken);
         return true;
     }
+
+    private static (int Status, string Code) Classify(Exception exception) => exception switch
+    {
+        RuleException rule => (StatusCodes.Status409Conflict, rule.Code),
+        NotFoundException => (StatusCodes.Status404NotFound, ErrorCodes.NotFound),
+        AccessDeniedException => (StatusCodes.Status403Forbidden, ErrorCodes.Forbidden),
+        BadHttpRequestException bad => (bad.StatusCode, ErrorCodes.BadRequest),
+        _ => (StatusCodes.Status500InternalServerError, ErrorCodes.Unexpected),
+    };
 }

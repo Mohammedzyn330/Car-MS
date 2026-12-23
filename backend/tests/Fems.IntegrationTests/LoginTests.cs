@@ -5,6 +5,7 @@ using Fems.Domain.Users;
 using Fems.IntegrationTests.Database;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using static Fems.IntegrationTests.SharedApi;
 
 namespace Fems.IntegrationTests;
@@ -209,10 +210,14 @@ public sealed class LoginTests(TestDatabase database, SharedApi shared)
     }
 
     [Fact]
-    public async Task CreateUser_Password_IsStoredAsSaltedPbkdf2Sha512Hash()
+    public async Task Password_IsStoredAsSaltedPbkdf2Sha512Hash()
     {
-        await using var db = database.CreateContext();
-        var hash = Convert.FromBase64String((await db.Users.SingleAsync(u => u.Email == _email)).PasswordHash);
+        await using var api = new FemsApiFactory("Production", fastPasswords: false);
+        await using var scope = api.Services.CreateAsyncScope();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+        var user = new User { Email = _email };
+        var hash = Convert.FromBase64String(hasher.HashPassword(user, Password));
+        hasher.HashPassword(user, Password).Should().NotBe(Convert.ToBase64String(hash), "every hash has its own salt");
 
         // Identity format 3: marker, hash function (2 = HMAC-SHA512), rounds, salt length.
         hash[0].Should().Be(1);

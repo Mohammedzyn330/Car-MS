@@ -8,6 +8,14 @@ const errorCodes = [
   'account_locked',
   'account_deactivated',
   'too_many_requests',
+  'not_found',
+  'duplicate',
+  'changed_by_someone_else',
+  'unknown_reference',
+  'outside_your_scope',
+  'department_not_in_branch',
+  'own_manager',
+  'invalid_iban',
 ] as const
 
 export type ApiErrorCode = (typeof errorCodes)[number]
@@ -17,6 +25,8 @@ interface ApiErrorDetails {
   reference?: string
   /** Minutes until a locked account opens again. */
   minutes?: number
+  /** The form field to correct. */
+  field?: string
 }
 
 export class ApiError extends Error {
@@ -40,12 +50,19 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 interface RequestOptions<T> {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT'
   body?: unknown
   /** The page asks by itself, so this must not keep the session alive. */
   passive?: boolean
   /** Checks the shape of the answer, so callers never handle untyped data. */
   parse: (body: unknown) => T
+}
+
+let onSignedOut: (() => void) | undefined
+
+/** Called when the server says that the session has ended, whatever page is open. */
+export function setSignedOutHandler(handler: (() => void) | undefined) {
+  onSignedOut = handler
 }
 
 export async function request<T>(path: string, { method = 'GET', body, passive, parse }: RequestOptions<T>): Promise<T> {
@@ -63,7 +80,11 @@ export async function request<T>(path: string, { method = 'GET', body, passive, 
     throw new ApiError('server_unreachable')
   }
 
-  if (!response.ok) throw readError(response.status, answer)
+  if (!response.ok) {
+    const error = readError(response.status, answer)
+    if (error.code === 'unauthorized') onSignedOut?.()
+    throw error
+  }
   return parse(answer)
 }
 
@@ -72,11 +93,13 @@ function readError(status: number, answer: unknown): ApiError {
   return new ApiError(errorCodes.find((code) => code === body.code) ?? codeForStatus(status), {
     reference: typeof body.traceId === 'string' ? body.traceId : undefined,
     minutes: typeof body.minutes === 'number' ? body.minutes : undefined,
+    field: typeof body.field === 'string' ? body.field : undefined,
   })
 }
 
 function codeForStatus(status: number): ApiErrorCode {
   if (status === 401) return 'unauthorized'
   if (status === 403) return 'forbidden'
+  if (status === 404) return 'not_found'
   return status < 500 ? 'bad_request' : 'unexpected_error'
 }
