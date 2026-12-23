@@ -23,4 +23,13 @@ public static class RuleCodes
     public const string DepartmentNotInBranch = "department_not_in_branch";
     public const string OwnManager = "own_manager";
     public const string InvalidIban = "invalid_iban";
+    public const string WeakPassword = "weak_password";
+    public const string SamePassword = "same_password";
+    public const string LastAdmin = "last_admin";
+    public const string AlreadyHasRole = "already_has_role";
+    public const string OwnBackup = "own_backup";
+    public const string BackupOverlaps = "backup_overlaps";
+    public const string DateInPast = "date_in_past";
+    public const string EndBeforeStart = "end_before_start";
+    public const string AlreadyEnded = "already_ended";
 }

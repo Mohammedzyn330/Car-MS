@@ -25,6 +25,21 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-24 · Iqra · AddUserAdministration
+- **Task:** TASKS.md #1.5 — users, their roles and their backup approvers
+- **Apply:** the command above
+- **Added tables** (also has `Id` and the usual `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion`):
+  - `ApproverBackups` — who approves instead of a user (Q14)
+    - `UserId` bigint, NOT NULL, FK `Users`
+    - `BackupUserId` bigint, NOT NULL, FK `Users`, must differ from `UserId`
+    - `ValidFrom` date, NOT NULL; `ValidTo` date, NULL — first and last day, Riyadh time
+    - `EndedAt` datetime2, NULL — UTC; set when an admin stopped it by hand
+- **Added / changed columns on existing tables:**
+  - `Users.EmployeeId` bigint, NULL, FK `Employees`, unique when filled
+  - `Users.MustChangePassword` bit, NOT NULL, default 0 — the password is a temporary one from the admin
+  - `UserRoleAssignments.EndedAt` datetime2, NULL — UTC; the role does not count from this moment on
+- **Removed:** none
+
 ### 2026-12-24 · Iqra · AddOrganization
 - **Task:** TASKS.md #1.6 — branches, departments, employees, vendors
 - **Apply:** the command above

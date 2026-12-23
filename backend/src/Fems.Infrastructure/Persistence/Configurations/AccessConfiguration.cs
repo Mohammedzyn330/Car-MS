@@ -8,7 +8,8 @@ namespace Fems.Infrastructure.Persistence.Configurations;
 
 internal sealed class AccessConfiguration
     : IEntityTypeConfiguration<Permission>, IEntityTypeConfiguration<Role>,
-      IEntityTypeConfiguration<RolePermission>, IEntityTypeConfiguration<UserRoleAssignment>
+      IEntityTypeConfiguration<RolePermission>, IEntityTypeConfiguration<UserRoleAssignment>,
+      IEntityTypeConfiguration<ApproverBackup>
 {
     private const int KeyLength = 100;
 
@@ -52,6 +53,17 @@ internal sealed class AccessConfiguration
                 OR (ScopeType = 'Department' AND DepartmentId IS NOT NULL AND BranchId IS NULL)
                 """);
             table.HasCheckConstraint("CK_UserRoleAssignments_Dates", "ValidTo IS NULL OR ValidTo >= ValidFrom");
+        });
+    }
+
+    public void Configure(EntityTypeBuilder<ApproverBackup> backup)
+    {
+        backup.HasOne<User>().WithMany().HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Restrict);
+        backup.HasOne<User>().WithMany().HasForeignKey(b => b.BackupUserId).OnDelete(DeleteBehavior.Restrict);
+        backup.ToTable("ApproverBackups", table =>
+        {
+            table.HasCheckConstraint("CK_ApproverBackups_OtherUser", "BackupUserId <> UserId");
+            table.HasCheckConstraint("CK_ApproverBackups_Dates", "ValidTo IS NULL OR ValidTo >= ValidFrom");
         });
     }
 }

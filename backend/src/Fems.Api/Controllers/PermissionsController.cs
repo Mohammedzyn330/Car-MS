@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Fems.Api.Controllers;
 
-/// <summary>The list an admin picks from when editing a role (task 1.5).</summary>
+/// <summary>The list an admin picks from when editing a role.</summary>
 [ApiController]
 [Route("api/permissions")]
 [RequirePermission(PermissionKeys.AdminRolesManage)]

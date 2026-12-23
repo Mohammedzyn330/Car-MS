@@ -8,7 +8,7 @@ const MINUTE = 60_000
 const fetchMock = vi.fn<typeof fetch>()
 
 const session = (permissions: string[] = []) =>
-  Response.json({ email: 'sara@example.test', idleMinutes: 30, permissions })
+  Response.json({ email: 'sara@example.test', idleMinutes: 30, mustChangePassword: false, permissions })
 const signedOut = () => Response.json({ status: 401, title: 'Unauthorized' }, { status: 401 })
 const problem = (status: number, code: string, extra = {}) =>
   Response.json({ status, code, title: 'server text', ...extra }, { status })

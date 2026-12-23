@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { setSignedOutHandler, toApiError, type ApiError } from '../../services/apiClient'
-import { getSession, login, logout, type Session } from '../../services/authService'
+import { changePassword, getSession, login, logout, type Session } from '../../services/authService'
 
 export type SessionState =
   | { kind: 'loading' }
@@ -80,6 +80,8 @@ export function useSession() {
     state,
     signIn: async (email: string, password: string) =>
       setState({ kind: 'signedIn', session: await login(email, password) }),
+    changePassword: async (currentPassword: string, newPassword: string) =>
+      setState({ kind: 'signedIn', session: await changePassword(currentPassword, newPassword) }),
     signOut: async () => {
       await logout()
       setState({ kind: 'signedOut', expired: false })

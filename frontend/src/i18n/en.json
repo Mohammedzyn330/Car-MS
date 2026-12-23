@@ -90,6 +90,46 @@
     "invalid_iban": {
       "title": "Wrong IBAN",
       "text": "The IBAN has a typing mistake. Check every character."
+    },
+    "wrong_password": {
+      "title": "Wrong password",
+      "text": "This is not the current password. Check it and try again."
+    },
+    "weak_password": {
+      "title": "Password too easy",
+      "text": "Use at least 8 characters, with letters and numbers."
+    },
+    "same_password": {
+      "title": "Same password",
+      "text": "Choose a password different from the current one."
+    },
+    "last_admin": {
+      "title": "This is the last administrator",
+      "text": "First give another user full administrator access without an end date. Then try again."
+    },
+    "already_has_role": {
+      "title": "The user already has this role",
+      "text": "They have this role for the same data on these days. Change the existing one instead."
+    },
+    "own_backup": {
+      "title": "Choose someone else",
+      "text": "A user cannot be their own backup."
+    },
+    "backup_overlaps": {
+      "title": "There is already a backup",
+      "text": "There is a backup on these days. End it first, or choose other days."
+    },
+    "date_in_past": {
+      "title": "The day has passed",
+      "text": "Choose today or a later day."
+    },
+    "end_before_start": {
+      "title": "Wrong last day",
+      "text": "The last day cannot be before the first day."
+    },
+    "already_ended": {
+      "title": "Already ended",
+      "text": "This has ended and cannot change any more. Add a new one."
     }
   },
   "menu": {
@@ -98,14 +138,17 @@
     "employees": "Employees",
     "branches": "Branches",
     "departments": "Departments",
-    "vendors": "Vendors"
+    "vendors": "Vendors",
+    "users": "Users",
+    "roles": "Roles"
   },
   "list": {
     "search": "Search",
     "searchNameCode": "Search by name or code",
     "showInactive": "Show inactive too",
     "empty": "Nothing here yet",
-    "edit": "Edit"
+    "edit": "Edit",
+    "comma": ", "
   },
   "form": {
     "save": "Save",
@@ -136,7 +179,8 @@
     "contactName": "Contact person",
     "bankName": "Bank",
     "accountName": "Account name",
-    "iban": "IBAN"
+    "iban": "IBAN",
+    "description": "Description"
   },
   "status": {
     "active": "Active",
@@ -177,5 +221,112 @@
     "bank": "Bank details",
     "vatWrong": "A VAT number has 15 digits and starts and ends with 3",
     "ibanHelp": "Saudi IBANs start with SA and have 24 characters"
+  },
+  "password": {
+    "title": "Choose your own password",
+    "why": "Your password is temporary. Choose a new one that only you know.",
+    "current": "Temporary password",
+    "new": "New password",
+    "rules": "At least 8 characters, with letters and numbers",
+    "repeat": "New password again",
+    "different": "The two new passwords are not the same",
+    "submit": "Save and continue"
+  },
+  "users": {
+    "title": "Users",
+    "add": "Add user",
+    "search": "Search by email, name or employee number",
+    "employee": "Employee",
+    "employeeHelp": "Who uses this account",
+    "firstPassword": "Temporary password",
+    "firstPasswordHelp": "At least 8 characters, with letters and numbers. Tell it to the user. They choose their own at the first login.",
+    "newPassword": "New temporary password",
+    "newPasswordHelp": "Only if the user forgot it. Leave empty to keep the password.",
+    "activeHelp": "Turn off to stop this user from signing in",
+    "locked": "Locked",
+    "waiting": "Temporary password",
+    "access": "Access",
+    "roles": "Roles",
+    "addRole": "Give a role",
+    "noRoles": "No role yet. Without a role the user cannot do anything.",
+    "role": "Role",
+    "scope": "For which data",
+    "backups": "Backup approver",
+    "backupsHelp": "Approves instead of this user, for example during leave.",
+    "addBackup": "Add backup",
+    "noBackups": "No backup",
+    "backup": "Who stands in"
+  },
+  "roles": {
+    "title": "Roles",
+    "add": "Add role",
+    "search": "Search by name",
+    "permissions": "What this role may do",
+    "count": "Number of permissions",
+    "all": "Select all",
+    "none": "Clear all",
+    "activeHelp": "Turn off and everyone with this role loses its access"
+  },
+  "scope": {
+    "All": "Whole company",
+    "Branch": "One branch",
+    "Department": "One department",
+    "Own": "Only their own records"
+  },
+  "period": {
+    "Active": "Active",
+    "Upcoming": "Starts later",
+    "Ended": "Ended",
+    "from": "From",
+    "to": "to",
+    "noEnd": "without an end",
+    "firstDay": "First day",
+    "lastDay": "Last day",
+    "lastDayHelp": "Leave empty if there is no end",
+    "changeEnd": "Change last day",
+    "endNow": "End now",
+    "endQuestion": "End this now?",
+    "endHelp": "It stops at once. It stays in the list as history."
+  },
+  "permissionGroup": {
+    "Admin": "Administration",
+    "Vehicles": "Vehicles and maintenance",
+    "Requests": "Own requests",
+    "Approval": "Approval",
+    "Finance": "Finance",
+    "Reports": "Reports"
+  },
+  "permission": {
+    "admin_users_manage": "Manage users and their roles",
+    "admin_roles_manage": "Manage roles",
+    "admin_masters_manage": "Manage branches, departments, employees and vendors",
+    "admin_categories_manage": "Manage expense categories",
+    "admin_workflows_manage": "Manage approval steps",
+    "admin_settings_manage": "Change system settings",
+    "audit_view": "See the audit log",
+    "vehicle_view": "See vehicles",
+    "vehicle_manage": "Add and change vehicles",
+    "vehicle_assign": "Assign vehicles to employees",
+    "vehicle_documents_manage": "Manage vehicle documents",
+    "maintenance_view": "See maintenance",
+    "maintenance_manage": "Manage maintenance",
+    "expense_create": "Send expense and advance requests",
+    "expense_view_own": "See own requests",
+    "expense_cancel_own": "Cancel own requests before approval",
+    "payment_confirm_own": "Confirm receiving own money",
+    "expense_view_scope": "See requests of their area",
+    "expense_approve": "Approve or reject requests",
+    "expense_approve_exception_invoice": "Approve a request without an invoice",
+    "finance_queue_view": "See the finance work list",
+    "finance_verify": "Check approved requests",
+    "finance_payment_prepare": "Prepare payments",
+    "finance_payment_record": "Record payments",
+    "finance_payment_adjust": "Correct payments",
+    "finance_advance_reconcile": "Settle advances",
+    "finance_fine_decide": "Decide who pays a traffic fine",
+    "vendor_bank_manage": "See and change bank details of vendors",
+    "dashboard_management": "See the management dashboard",
+    "report_view": "See reports",
+    "report_export": "Export reports"
   }
 }

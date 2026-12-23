@@ -103,6 +103,75 @@ body {
   margin-block-end: 24px;
 }
 
+.date-input {
+  width: 100%;
+}
+
+.long-text {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .phone-only {
+    display: none;
+  }
+}
+
+.permission-group {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 8px 16px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+}
+
+/* Ant Design draws a line under every legend in a form. */
+.ant-form .permission-group legend {
+  width: auto;
+  margin: 0;
+  padding-inline: 8px;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.permission-group .ant-checkbox-wrapper {
+  align-items: center;
+  min-height: 40px;
+}
+
+.dated-list + .dated-list {
+  margin-block-start: 32px;
+}
+
+.dated-list .section-title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.dated-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dated-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+  border-block-start: 1px solid #f0f0f0;
+}
+
+.dated-text {
+  flex: 1 1 220px;
+}
+
 .home-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

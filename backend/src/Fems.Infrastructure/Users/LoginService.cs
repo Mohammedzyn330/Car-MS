@@ -1,3 +1,4 @@
+using Fems.Application.Common;
 using Fems.Application.Users;
 using Fems.Domain.Users;
 using Fems.Infrastructure.Persistence;
@@ -24,6 +25,28 @@ public sealed class LoginService(
             .SingleOrDefaultAsync(cancellationToken);
 
         var result = user is null ? UnknownEmail(email, password) : await CheckAsync(user, password);
+
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<LoginResult> ChangePasswordAsync(
+        long userId, string currentPassword, string newPassword, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var user = await db.Users
+            .FromSql($"SELECT * FROM Users WITH (UPDLOCK) WHERE Id = {userId}")
+            .SingleAsync(cancellationToken);
+
+        var result = await CheckAsync(user, currentPassword);
+        if (result is LoginResult.Success)
+        {
+            if (newPassword == currentPassword) throw new RuleException(RuleCodes.SamePassword, "newPassword");
+            await users.SetPasswordAsync(user, newPassword, "newPassword");
+            user.MustChangePassword = false;
+            await db.SaveOrExplainAsync(cancellationToken);
+            result = Success(user);
+        }
 
         await transaction.CommitAsync(cancellationToken);
         return result;
@@ -59,8 +82,11 @@ public sealed class LoginService(
         if (!user.IsActive) return new LoginResult.Deactivated();
 
         EnsureSaved(await users.ResetAccessFailedCountAsync(user));
-        return new LoginResult.Success(user.Id, user.Email, user.SecurityStamp);
+        return Success(user);
     }
+
+    private static LoginResult.Success Success(User user) =>
+        new(user.Id, user.Email, user.SecurityStamp, user.MustChangePassword);
 
     // Identity sets and checks the lock with the system clock, so this must use it too.
     private static LoginResult.Locked Locked(User user) => new(user.LockoutEnd!.Value - DateTime.UtcNow);

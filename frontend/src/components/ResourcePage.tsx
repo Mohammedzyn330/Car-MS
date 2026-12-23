@@ -21,7 +21,8 @@ interface ResourcePageProps<View extends Row, Input extends object> {
   toInput: (record: View) => Partial<Input>
   /** The form fields. The record is undefined for a new one. */
   fields: (record: View | undefined) => ReactNode
-  rowActions?: (record: View) => ReactNode
+  /** More buttons in a row. Call `reload` when one of them changed the record. */
+  rowActions?: (record: View, reload: () => void) => ReactNode
 }
 
 /** List, search, add and edit one kind of record. */
@@ -49,7 +50,7 @@ export function ResourcePage<View extends Row, Input extends object>(props: Reso
             align: 'end',
             render: (_, row) => (
               <div className="row-actions">
-                {rowActions?.(row)}
+                {rowActions?.(row, reload)}
                 {canEdit && (
                   <Button icon={<EditOutlined />} onClick={() => setEditing(row)}>
                     {t('list.edit')}

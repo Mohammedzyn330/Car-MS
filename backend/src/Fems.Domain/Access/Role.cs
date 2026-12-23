@@ -5,7 +5,7 @@ namespace Fems.Domain.Access;
 /// <summary>A named set of permissions. The admin can rename it, so code never checks the name.</summary>
 public sealed class Role : Entity
 {
-    public required string Name { get; set; }
+    public string Name { get; set; } = "";
 
     public string? Description { get; set; }
 

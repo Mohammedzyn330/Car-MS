@@ -14,6 +14,13 @@ public static class AccessExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        return services.AddSingleton<CompanyClock>().AddScoped<IAccessService, AccessService>();
+        return services
+            .AddSingleton<CompanyClock>()
+            .AddScoped<IAccessService, AccessService>()
+            .AddScoped<AdminGuard>()
+            .AddScoped<IMasterDataService<RoleInput, RoleView>, RoleService>()
+            .AddScoped<IMasterDataService<UserInput, UserView>, UserService>()
+            .AddScoped<IDatedRecordService<UserRoleInput, UserRoleView>, UserRoleService>()
+            .AddScoped<IDatedRecordService<ApproverBackupInput, ApproverBackupView>, ApproverBackupService>();
     }
 }

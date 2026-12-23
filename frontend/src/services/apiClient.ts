@@ -16,6 +16,16 @@ const errorCodes = [
   'department_not_in_branch',
   'own_manager',
   'invalid_iban',
+  'wrong_password',
+  'weak_password',
+  'same_password',
+  'last_admin',
+  'already_has_role',
+  'own_backup',
+  'backup_overlaps',
+  'date_in_past',
+  'end_before_start',
+  'already_ended',
 ] as const
 
 export type ApiErrorCode = (typeof errorCodes)[number]

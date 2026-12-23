@@ -1,0 +1,158 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../../App'
+import { companyToday } from '../../components/dates'
+import i18n from '../../i18n'
+import { groupNames, permissionGroups, toKey } from './permissions'
+
+const role = {
+  id: 5, rowVersion: 'AAE=', name: 'Accountant', description: null, isActive: true,
+  permissions: ['finance.verify', 'something.new'],
+}
+const user = {
+  id: 9, rowVersion: 'AAE=', email: 'omar@example.test', employee: null, roles: ['Accountant'],
+  mustChangePassword: false, isLocked: false, isActive: true,
+}
+const grant = {
+  id: 2, rowVersion: 'AAI=', role: { id: 5, name: 'Accountant' }, scopeType: 'Branch',
+  branch: { id: 1, name: 'Riyadh' }, department: null, validFrom: '2026-01-31', validTo: null, status: 'Active',
+}
+const session = { email: 'a@example.test', idleMinutes: 30, mustChangePassword: false }
+const permissions = ['admin.users.manage', 'admin.roles.manage']
+
+/** Answers by address, and remembers what was saved. */
+function stubApi(save: (path: string) => Response, start: object = { ...session, permissions }) {
+  const saved: { path: string; method: string; body: unknown }[] = []
+  vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
+    if (init.method !== 'GET') {
+      saved.push({ path, method: init.method ?? '', body: JSON.parse(String(init.body)) as unknown })
+      return Promise.resolve(save(path))
+    }
+    if (path.startsWith('/api/auth/session')) return Promise.resolve(Response.json(start))
+    if (path.startsWith('/api/pick-lists/roles')) return Promise.resolve(Response.json([{ id: 5, name: 'Accountant' }]))
+    if (path.startsWith('/api/pick-lists')) return Promise.resolve(Response.json([]))
+    if (path.endsWith('/roles')) return Promise.resolve(Response.json([grant, { ...grant, id: 1, status: 'Ended' }]))
+    if (path.endsWith('/backups')) return Promise.resolve(Response.json([]))
+    return Promise.resolve(Response.json({ items: [path.startsWith('/api/roles') ? role : user], total: 1 }))
+  })
+  return saved
+}
+
+const open = (path: string) => {
+  window.history.replaceState(null, '', path)
+  render(<App />)
+}
+
+describe('users and roles', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it('knows all 31 permissions, each once', () => {
+    const keys = groupNames.flatMap((group) => permissionGroups[group].map(toKey))
+    expect(new Set(keys).size).toBe(31)
+    expect(keys).toHaveLength(31)
+  })
+
+  it('changes the permissions of a role and keeps one it does not know', async () => {
+    const saved = stubApi(() => Response.json(role))
+    open('/roles')
+    await userEvent.click(await screen.findByRole('button', { name: /edit/i }))
+    expect(await screen.findByLabelText('Check approved requests')).toBeChecked()
+    await userEvent.click(screen.getByLabelText('Check approved requests'))
+    await userEvent.click(screen.getByLabelText('Record payments'))
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]).toMatchObject({
+      path: '/api/roles/5', method: 'PUT',
+      body: { permissions: ['something.new', 'finance.payment.record'], rowVersion: 'AAE=' },
+    })
+  })
+
+  it('asks for a temporary password for a new user, but not when editing', async () => {
+    const saved = stubApi(() => Response.json(user))
+    open('/users')
+    await userEvent.click(await screen.findByRole('button', { name: /edit/i }))
+    expect(await screen.findByLabelText('New temporary password')).toHaveValue('')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]).toMatchObject({ path: '/api/users/9', body: { email: 'omar@example.test', isActive: true } })
+
+    await userEvent.click(screen.getByRole('button', { name: /add user/i }))
+    await userEvent.type(await screen.findByLabelText('Email'), 'new@example.test')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    expect(await screen.findByText('Please fill this in')).toBeInTheDocument()
+    expect(saved).toHaveLength(1)
+  })
+
+  it('gives a role from today, and ends one after a question', async () => {
+    const saved = stubApi((path) =>
+      path.endsWith('/end') ? Response.json({ code: 'last_admin' }, { status: 409 }) : Response.json(grant),
+    )
+    open('/users')
+    await userEvent.click(await screen.findByRole('button', { name: /access/i }))
+    const list = within((await screen.findByRole('heading', { name: 'Roles' })).closest('section')!)
+    expect(await list.findAllByText('31/01/2026')).toHaveLength(2)
+    expect(list.getAllByRole('button', { name: /end now/i })).toHaveLength(1) // Not for the ended one.
+
+    await userEvent.click(list.getByRole('button', { name: /end now/i }))
+    expect(saved).toHaveLength(0)
+    await userEvent.click(within(await screen.findByRole('tooltip')).getByRole('button', { name: /end now/i }))
+    expect(await screen.findByText(/First give another user full administrator access/)).toBeInTheDocument()
+    expect(saved[0]).toMatchObject({ path: '/api/users/9/roles/2/end', body: { endNow: true, rowVersion: 'AAI=' } })
+
+    await userEvent.click(list.getByRole('button', { name: /give a role/i }))
+    await userEvent.click(await screen.findByLabelText('Role'))
+    await userEvent.click(await screen.findByTitle('Accountant'))
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(saved).toHaveLength(2))
+    expect(saved[1]).toMatchObject({
+      path: '/api/users/9/roles', method: 'POST',
+      body: { roleId: 5, scopeType: 'All', validFrom: companyToday(), validTo: null },
+    })
+  })
+
+  it('has short day names in the Arabic calendar, so they fit', async () => {
+    await i18n.changeLanguage('ar')
+    stubApi(() => Response.json(grant))
+    open('/users')
+    await userEvent.click(await screen.findByRole('button', { name: /الصلاحيات/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /منح دور/ }))
+    await userEvent.click(await screen.findByLabelText('آخر يوم'))
+    const days = await screen.findAllByText(/^[حنثرخجس]$/)
+    expect(days.map((day) => day.textContent)).toEqual(['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'])
+  })
+
+  it('makes the user choose an own password before anything else', async () => {
+    let refuse = true
+    const saved = stubApi(
+      () =>
+        refuse
+          ? Response.json({ code: 'weak_password', field: 'newPassword' }, { status: 409 })
+          : Response.json({ ...session, permissions }),
+      { ...session, mustChangePassword: true, permissions: [] },
+    )
+    open('/users')
+    await userEvent.type(await screen.findByLabelText('Temporary password'), 'temp-pass1')
+    expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('New password'), 'my-own-pass2')
+    await userEvent.type(screen.getByLabelText('New password again'), 'something-else')
+    await userEvent.click(screen.getByRole('button', { name: /save and continue/i }))
+    expect(await screen.findByText('The two new passwords are not the same')).toBeInTheDocument()
+    expect(saved).toHaveLength(0)
+
+    await userEvent.clear(screen.getByLabelText('New password again'))
+    await userEvent.type(screen.getByLabelText('New password again'), 'my-own-pass2')
+    await userEvent.click(screen.getByRole('button', { name: /save and continue/i }))
+    expect(await screen.findByText('Use at least 8 characters, with letters and numbers.')).toBeInTheDocument()
+
+    refuse = false
+    await userEvent.click(screen.getByRole('button', { name: /save and continue/i }))
+    expect(await screen.findByText('omar@example.test')).toBeInTheDocument()
+    expect(saved[1]).toMatchObject({
+      path: '/api/auth/password', body: { currentPassword: 'temp-pass1', newPassword: 'my-own-pass2' },
+    })
+  })
+})

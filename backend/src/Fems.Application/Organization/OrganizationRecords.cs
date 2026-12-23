@@ -98,4 +98,8 @@ public interface IPickListService
     Task<IReadOnlyList<Reference>> DepartmentsAsync(string? search, long? branchId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Reference>> EmployeesAsync(string? search, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Reference>> RolesAsync(string? search, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Reference>> UsersAsync(string? search, CancellationToken cancellationToken);
 }

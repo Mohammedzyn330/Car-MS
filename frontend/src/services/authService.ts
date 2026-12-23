@@ -5,6 +5,8 @@ const sessionSchema = z.object({
   email: z.string(),
   /** The session ends after this many minutes without activity. */
   idleMinutes: z.number(),
+  /** The password is a temporary one from the admin. Nothing else works until the user changes it. */
+  mustChangePassword: z.boolean(),
   /** Decides what the menu shows. The server checks every request itself. */
   permissions: z.array(z.string()),
 })
@@ -15,6 +17,11 @@ const parse = (body: unknown) => sessionSchema.parse(body)
 
 export function login(email: string, password: string): Promise<Session> {
   return request('/api/auth/login', { method: 'POST', body: { email, password }, parse })
+}
+
+/** Answers with a new session; the user's other sessions end. */
+export function changePassword(currentPassword: string, newPassword: string): Promise<Session> {
+  return request('/api/auth/password', { method: 'POST', body: { currentPassword, newPassword }, parse })
 }
 
 export function getSession({ passive = false } = {}): Promise<Session> {

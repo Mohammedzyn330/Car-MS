@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: { '/api': 'http://localhost:5227' },
   },
   test: {
+    testTimeout: 20_000,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
   },

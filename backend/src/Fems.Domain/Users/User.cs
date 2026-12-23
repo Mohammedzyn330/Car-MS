@@ -1,11 +1,12 @@
 using Fems.Domain.Common;
+using Fems.Domain.Organization;
 
 namespace Fems.Domain.Users;
 
 /// <summary>Someone who can sign in with an email and password.</summary>
 public sealed class User : Entity
 {
-    public required string Email { get; set; }
+    public string Email { get; set; } = "";
 
     /// <summary>Upper-case copy of the email. Unique, so capital letters cannot create a second account.</summary>
     public string NormalizedEmail { get; set; } = "";
@@ -20,6 +21,14 @@ public sealed class User : Entity
 
     /// <summary>UTC. The account is locked until this time.</summary>
     public DateTime? LockoutEnd { get; set; }
+
+    /// <summary>The admin knows the password, so the user can do nothing until they choose their own.</summary>
+    public bool MustChangePassword { get; set; }
+
+    /// <summary>Null for an account that is not a person, such as the first admin.</summary>
+    public long? EmployeeId { get; set; }
+
+    public Employee? Employee { get; }
 
     public bool IsActive { get; set; } = true;
 }

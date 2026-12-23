@@ -1,5 +1,7 @@
-import { ApartmentOutlined, BankOutlined, ShopOutlined, TeamOutlined } from '@ant-design/icons'
+import { ApartmentOutlined, BankOutlined, SafetyCertificateOutlined, ShopOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import type { ReactNode } from 'react'
+import { RolesPage } from '../features/access/RolesPage'
+import { UsersPage } from '../features/access/UsersPage'
 import { BranchesPage } from '../features/organization/BranchesPage'
 import { DepartmentsPage } from '../features/organization/DepartmentsPage'
 import { EmployeesPage } from '../features/organization/EmployeesPage'
@@ -24,6 +26,11 @@ export const pages: PageInfo[] = [
   {
     path: '/vendors', label: 'vendors', icon: <ShopOutlined />,
     permissions: [...masters, 'vendor.bank.manage'], element: <VendorsPage />,
+  },
+  { path: '/users', label: 'users', icon: <UserOutlined />, permissions: ['admin.users.manage'], element: <UsersPage /> },
+  {
+    path: '/roles', label: 'roles', icon: <SafetyCertificateOutlined />,
+    permissions: ['admin.roles.manage'], element: <RolesPage />,
   },
 ]
 

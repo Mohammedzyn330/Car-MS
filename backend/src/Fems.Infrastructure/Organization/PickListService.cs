@@ -32,6 +32,21 @@ public sealed class PickListService(FemsDbContext db) : IPickListService
                 .OrderBy(e => e.Name).Select(e => new Reference(e.Id, e.Name + " (" + e.EmployeeNo + ")")),
             cancellationToken);
 
+    public Task<IReadOnlyList<Reference>> RolesAsync(string? search, CancellationToken cancellationToken) =>
+        TakeAsync(
+            db.Roles.Where(r => r.IsActive && (search == null || r.Name.Contains(search)))
+                .OrderBy(r => r.Name).Select(r => new Reference(r.Id, r.Name)),
+            cancellationToken);
+
+    public Task<IReadOnlyList<Reference>> UsersAsync(string? search, CancellationToken cancellationToken) =>
+        TakeAsync(
+            db.Users
+                .Where(u => u.IsActive && (search == null || u.Email.Contains(search)
+                    || (u.Employee != null && u.Employee.Name.Contains(search))))
+                .OrderBy(u => u.Email)
+                .Select(u => new Reference(u.Id, u.Employee == null ? u.Email : u.Employee.Name + " (" + u.Email + ")")),
+            cancellationToken);
+
     private static async Task<IReadOnlyList<Reference>> TakeAsync(
         IQueryable<Reference> items, CancellationToken cancellationToken) =>
         await items.Take(MaxItems).ToListAsync(cancellationToken);

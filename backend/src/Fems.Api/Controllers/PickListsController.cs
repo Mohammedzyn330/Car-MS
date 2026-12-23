@@ -31,4 +31,16 @@ public sealed class PickListsController(IPickListService lists) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<Reference>>> Employees(
         [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
         Ok(await lists.EmployeesAsync(search, cancellationToken));
+
+    [HttpGet("roles")]
+    [RequirePermission(PermissionKeys.AdminUsersManage)]
+    public async Task<ActionResult<IReadOnlyList<Reference>>> Roles(
+        [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
+        Ok(await lists.RolesAsync(search, cancellationToken));
+
+    [HttpGet("users")]
+    [RequirePermission(PermissionKeys.AdminUsersManage)]
+    public async Task<ActionResult<IReadOnlyList<Reference>>> Users(
+        [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
+        Ok(await lists.UsersAsync(search, cancellationToken));
 }

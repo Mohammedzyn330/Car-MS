@@ -31,8 +31,11 @@ public sealed class AccessService(FemsDbContext db, ICurrentUser currentUser, Co
         return await (
             from assignment in db.UserRoleAssignments
             join role in db.Roles on assignment.RoleId equals role.Id
+            join user in db.Users on assignment.UserId equals user.Id
             from permission in role.Permissions
             where assignment.UserId == userId
+                && !user.MustChangePassword // Until then the user may do nothing else.
+                && assignment.EndedAt == null
                 && assignment.ValidFrom <= today
                 && (assignment.ValidTo == null || assignment.ValidTo >= today)
                 && role.IsActive

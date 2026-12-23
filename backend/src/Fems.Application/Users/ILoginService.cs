@@ -4,13 +4,20 @@ public interface ILoginService
 {
     Task<LoginResult> LoginAsync(string email, string password, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Replaces the user's own password. A wrong current password counts as a wrong login try.
+    /// Success carries the new stamp: every other session of the user ends.
+    /// </summary>
+    Task<LoginResult> ChangePasswordAsync(
+        long userId, string currentPassword, string newPassword, CancellationToken cancellationToken);
+
     /// <summary>The signed-in user's email, or null when the session must end (deactivated or password changed).</summary>
     Task<string?> FindSessionEmailAsync(long userId, string securityStamp, CancellationToken cancellationToken);
 }
 
 public abstract record LoginResult
 {
-    public sealed record Success(long UserId, string Email, string SecurityStamp) : LoginResult;
+    public sealed record Success(long UserId, string Email, string SecurityStamp, bool MustChangePassword) : LoginResult;
 
     /// <summary>Unknown email or wrong password. The caller must not tell which of the two.</summary>
     public sealed record InvalidCredentials : LoginResult;

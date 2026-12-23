@@ -25,14 +25,10 @@ public sealed class AuthController(
         switch (await loginService.LoginAsync(request.Email, request.Password, cancellationToken))
         {
             case LoginResult.Success user:
-                HttpContext.User = SessionPrincipal.Create(user);
-                await HttpContext.SignInAsync(HttpContext.User);
-                return Ok(await ToSessionAsync(cancellationToken));
+                return Ok(await StartSessionAsync(user, cancellationToken));
 
             case LoginResult.Locked locked:
-                return Refuse(StatusCodes.Status403Forbidden, ErrorCodes.AccountLocked,
-                    "The account is locked after too many wrong tries.",
-                    ("minutes", (int)Math.Ceiling(locked.Remaining.TotalMinutes)));
+                return RefuseLocked(locked);
 
             case LoginResult.Deactivated:
                 return Refuse(StatusCodes.Status403Forbidden, ErrorCodes.AccountDeactivated,
@@ -42,6 +38,24 @@ public sealed class AuthController(
                 return Refuse(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials,
                     "The email or password is wrong.");
         }
+    }
+
+    /// <summary>The user's own password. Works with a temporary password, when nothing else does.</summary>
+    [HttpPost("password")]
+    [Authorize]
+    [EnableRateLimiting(AuthenticationExtensions.LoginRateLimit)]
+    public async Task<ActionResult<SessionResponse>> ChangePassword(
+        ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        var result = await loginService.ChangePasswordAsync(
+            User.GetUserId()!.Value, request.CurrentPassword, request.NewPassword, cancellationToken);
+        return result switch
+        {
+            LoginResult.Success user => Ok(await StartSessionAsync(user, cancellationToken)),
+            LoginResult.Locked locked => RefuseLocked(locked),
+            _ => Refuse(StatusCodes.Status409Conflict, ErrorCodes.WrongPassword,
+                "The current password is wrong.", ("field", "currentPassword")),
+        };
     }
 
     /// <summary>Who is signed in. Also tells the frontend whether the session is still valid.</summary>
@@ -59,8 +73,19 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    private async Task<SessionResponse> StartSessionAsync(LoginResult.Success user, CancellationToken cancellationToken)
+    {
+        HttpContext.User = SessionPrincipal.Create(user);
+        await HttpContext.SignInAsync(HttpContext.User);
+        return await ToSessionAsync(cancellationToken);
+    }
+
+    private ObjectResult RefuseLocked(LoginResult.Locked locked) => Refuse(
+        StatusCodes.Status403Forbidden, ErrorCodes.AccountLocked, "The account is locked after too many wrong tries.",
+        ("minutes", (int)Math.Ceiling(locked.Remaining.TotalMinutes)));
+
     private async Task<SessionResponse> ToSessionAsync(CancellationToken cancellationToken) => new(
-        User.FindFirstValue(ClaimTypes.Email)!, settings.Value.IdleMinutes,
+        User.FindFirstValue(ClaimTypes.Email)!, settings.Value.IdleMinutes, User.MustChangePassword(),
         await access.ListPermissionsAsync(cancellationToken));
 
     private ObjectResult Refuse(int status, string code, string title, params (string Key, object Value)[] details)

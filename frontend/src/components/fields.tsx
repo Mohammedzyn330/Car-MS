@@ -2,7 +2,7 @@ import { Form, Input, Switch, type FormItemProps } from 'antd'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-interface FieldProps {
+export interface FieldProps {
   name: string
   label: string
   required?: boolean

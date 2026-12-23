@@ -1,12 +1,13 @@
 import { LogoutOutlined, MenuOutlined } from '@ant-design/icons'
 import { App as AntApp, Button, ConfigProvider, Layout, Segmented, Spin } from 'antd'
-import arLocale from 'antd/locale/ar_EG'
-import enLocale from 'antd/locale/en_US'
+import antArabic from 'antd/es/locale/ar_EG'
+import enLocale from 'antd/es/locale/en_US'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter } from 'react-router'
 import { SignedInArea } from './app/SignedInArea'
 import { ErrorResult } from './components/ErrorResult'
+import { ChangePasswordPage } from './features/login/ChangePasswordPage'
 import { LoginPage } from './features/login/LoginPage'
 import { useSession } from './features/session/useSession'
 import type { Language } from './i18n'
@@ -28,15 +29,26 @@ const theme = {
   },
 }
 
+const datePicker = antArabic.DatePicker
+const arLocale: typeof antArabic = {
+  ...antArabic,
+  // The full names of the days, which Ant Design uses, do not fit in the calendar.
+  DatePicker: datePicker && {
+    ...datePicker,
+    lang: { ...datePicker.lang, shortWeekDays: ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'] },
+  },
+}
+
 const languages: { value: Language; label: string }[] = [
   { value: 'en', label: 'English' },
   { value: 'ar', label: 'العربية' },
 ]
 
 export default function App() {
-  const { state, signIn, signOut, retry } = useSession()
+  const { state, signIn, changePassword, signOut, retry } = useSession()
   const { t, i18n } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const mustChangePassword = state.kind === 'signedIn' && state.session.mustChangePassword
   const language: Language = i18n.language === 'ar' ? 'ar' : 'en'
   const direction = language === 'ar' ? 'rtl' : 'ltr'
 
@@ -51,7 +63,7 @@ export default function App() {
       <AntApp>
         <Layout className="app">
           <Layout.Header className="app-header">
-            {state.kind === 'signedIn' && (
+            {state.kind === 'signedIn' && !mustChangePassword && (
               <Button
                 className="menu-button"
                 size="large"
@@ -71,7 +83,7 @@ export default function App() {
               {state.kind === 'signedIn' && <SignOutButton onSignOut={signOut} />}
             </div>
           </Layout.Header>
-          {state.kind === 'signedIn' ? (
+          {state.kind === 'signedIn' && !mustChangePassword ? (
             <BrowserRouter>
               <SignedInArea session={state.session} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
             </BrowserRouter>
@@ -83,6 +95,7 @@ export default function App() {
                 </div>
               )}
               {state.kind === 'failed' && <ErrorResult error={state.error} onRetry={() => void retry()} />}
+              {mustChangePassword && <ChangePasswordPage onChange={changePassword} />}
               {state.kind === 'signedOut' && <LoginPage expired={state.expired} onSignIn={signIn} />}
             </Layout.Content>
           )}

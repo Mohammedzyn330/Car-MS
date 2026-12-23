@@ -36,6 +36,9 @@ public abstract class MasterDataService<TEntity, TInput, TView>(FemsDbContext db
     /// <summary>Checks the input and copies it to the record.</summary>
     protected abstract Task ApplyAsync(TEntity record, TInput input, CancellationToken cancellationToken);
 
+    /// <summary>A last check after saving and before the commit. A refusal here undoes the change.</summary>
+    protected virtual Task CheckSavedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     /// <summary>For records of the whole company: only users whose role covers everything may change them.</summary>
     protected IQueryable<TEntity> OnlyWithFullScope(DataScope scope) => Db.Set<TEntity>().Where(_ => scope.All);
 
@@ -89,6 +92,8 @@ public abstract class MasterDataService<TEntity, TInput, TView>(FemsDbContext db
         {
             throw new RuleException(RuleCodes.OutsideYourScope);
         }
+
+        await CheckSavedAsync(cancellationToken);
 
         var view = await Db.Set<TEntity>().Where(r => r.Id == record.Id).Select(ToView).SingleAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

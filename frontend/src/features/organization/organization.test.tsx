@@ -22,7 +22,7 @@ function stubApi(permissions: string[], save: () => Response = () => Response.js
       return Promise.resolve(save())
     }
     if (path.startsWith('/api/auth/session')) {
-      return Promise.resolve(Response.json({ email: 'a@example.test', idleMinutes: 30, permissions }))
+      return Promise.resolve(Response.json({ email: 'a@example.test', idleMinutes: 30, mustChangePassword: false, permissions }))
     }
     if (path.startsWith('/api/pick-lists')) return Promise.resolve(Response.json([]))
     if (path.endsWith('/bank')) return Promise.resolve(new Response(null, { status: 204 }))
