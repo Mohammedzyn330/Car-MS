@@ -2,7 +2,9 @@
 Car Management System used for company car expenses 
 
 ## Run it
-Install the tools in `docs/Dev-Environment.md` §1, then use two terminals from the project folder:
+First time only: install the tools (`docs/Dev-Environment.md` §1), set your connection strings (§3), then create the database with the command in `docs/updatedb.md`.
+
+Use two terminals from the project folder:
 
 ```
 dotnet run --project backend/src/Fems.Api

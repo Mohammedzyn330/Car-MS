@@ -1,10 +1,15 @@
 using Fems.Api.ErrorHandling;
+using Fems.Api.Services;
+using Fems.Application.Common;
 using Fems.Infrastructure.Logging;
+using Fems.Infrastructure.Persistence;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddFemsLogging(builder.Configuration, builder.Environment.ContentRootPath);
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddFemsDatabase(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddControllers();
