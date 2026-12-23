@@ -24,6 +24,7 @@ No code exists yet. Nothing here is implemented until you approve.
 | 16–18 | "No VAT" option; half-up rounding once per request; invoice required for every reimbursement. |
 | 19–20 | Resubmission restarts at step 1 only if amount, vehicle or category changed; finance review has its own status. |
 | 21–24 | Riyadh time, cookie sessions, odometer optional, language chosen at first login; records kept forever; all five payment methods; Claude checks mobile screens in the browser. |
+| 39–40 | Vendor bank details for finance only; conditional Phase 0 sign-off. |
 | 31–37 | .NET 10; own local database; peer approval on every PR; password, lockout and 30-minute idle rules; demo per task; invented data only. |
 | 25–30 | One approve permission; fines and payment adjustments by Finance Manager only; Finance Manager seeded; 30 initial permissions; approval limits come from routes, not per person; one home screen for approvers. |
 
@@ -88,6 +89,7 @@ Proposed repo layout:
 | Reports | `report.view`, `report.export`, `dashboard.management` |
 | Maintenance | `maintenance.view`, `maintenance.manage`, `vehicle.documents.manage` |
 | Audit | `audit.view` |
+| Vendors | `vendor.bank.manage` |
 
 ### 4.2 Organization
 

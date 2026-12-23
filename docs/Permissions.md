@@ -26,7 +26,7 @@ D1 = Q25, D2 = Q11, D3 = Q26, D4 = Q12, D5 = Q27, D6 = Q28.
 
 ---
 
-## 1. Permission catalog (30 keys, Phase 0 draft)
+## 1. Permission catalog (31 keys)
 
 | Module | Key | What it allows |
 |---|---|---|
@@ -36,6 +36,7 @@ D1 = Q25, D2 = Q11, D3 = Q26, D4 = Q12, D5 = Q27, D6 = Q28.
 | Admin | `admin.categories.manage` | Expense categories and subcategories |
 | Admin | `admin.workflows.manage` | Build approval routes (versioned) |
 | Admin | `admin.settings.manage` | Thresholds, VAT rate, advance limits and deadlines |
+| Vendors | `vendor.bank.manage` | See and edit vendor bank details (Q39) |
 | Vehicles | `vehicle.view` | See vehicles |
 | Vehicles | `vehicle.manage` | Create and edit vehicles, change status |
 | Vehicles | `vehicle.assign` | Create dated vehicle assignments |
@@ -99,6 +100,7 @@ D1 = Q25, D2 = Q11, D3 = Q26, D4 = Q12, D5 = Q27, D6 = Q28.
 | `finance.payment.prepare` | Yes |
 | `finance.payment.record` | Yes |
 | `finance.advance.reconcile` | Yes |
+| `vendor.bank.manage` | Yes (Q39) |
 | `expense.view.scope` | Yes |
 | `expense.approve` | **No** (Q11) |
 | `report.view`, `report.export` | Yes |
@@ -137,6 +139,7 @@ D1 = Q25, D2 = Q11, D3 = Q26, D4 = Q12, D5 = Q27, D6 = Q28.
 | `expense.approve` | Yes (finance approval step, within scope) |
 | `expense.approve.exception.invoice` | Yes (only this role, BRD §6.3, Q4) |
 | `expense.view.scope`, `report.view`, `report.export` | Yes |
+| `vendor.bank.manage` | Yes (Q39) |
 | `finance.queue.view` | Yes (needed to open the payments they adjust) |
 | `finance.payment.adjust` | Yes (D3) |
 | `finance.fine.decide` | Yes (D3) |

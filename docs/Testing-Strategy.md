@@ -1,6 +1,6 @@
 # FEMS — Test strategy (Phase 0, task 0.7)
 
-Status: **DRAFT for review (Iqra).** Design only, no code. Defaults chosen for the three open questions are marked **[default]**; the product owner or developer can change them before Phase 1 starts.
+Status: **APPROVED** by the product owner (2026-12-23); Iqra may adjust technical details. Design only, no code. Defaults chosen for the three open questions are marked **[default]**; the product owner or developer can change them before Phase 1 starts.
 
 Sources: `docs/Phase0-Design.md` (§2 architecture, §5 flows, §6 security), `docs/Permissions.md`, `docs/decisions.md`, `CLAUDE.md` guardrails ("tests required for calculations, approval routing, access control and advance settlement"; "no TypeScript `any`"), BRD §18 (test requirements).
 

@@ -31,11 +31,13 @@ each with your recommended answer:
 2. Check the tools first (`dotnet --list-sdks`, `node -v`, SQL Server version), then ask about anything missing
    or different from `docs/Dev-Environment.md` §1.
 3. Do you agree with each **[PROPOSAL]** in `docs/Dev-Environment.md`?
-4. Is anything missing or wrong in `docs/Phase1-Acceptance.md`, and who should hold vendor bank-detail permission?
+4. Is anything missing or wrong in `docs/Phase1-Acceptance.md`?
 5. Confirm you will take the Phase 1 tasks (Q38), and in which order.
 
 Record the answers in the two docs and in a `docs/TASKS.md` handoff note. Changing a decision in
 `docs/decisions.md` needs Mohammed's confirmation.
+When 0.8 and 0.9 are done and no question for Mohammed is open, Phase 0 is signed off (Q40): mark 0.10 done, set the
+Phase 1 tasks from `blocked` to `todo`, update "Current status" under Phases, and delete this section.
 
 ## Source documents
 - `FEMS_BRD_Functional_Specification_v1.0.pdf` (18 pages, v1.0) — the spec. Text extract: `pdftotext -layout` (Git Bash).

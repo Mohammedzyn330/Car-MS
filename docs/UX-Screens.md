@@ -1,6 +1,6 @@
 # FEMS — UX screen list and low-fidelity wireframes (Phase 0, task 0.5)
 
-Status: **DRAFT for review** (owner: Iqra). No code. Nothing here is implemented until the product owner signs off Phase 0.
+Status: **APPROVED** by the product owner (2026-12-23). Sketches for the accountant queue, admin users and management dashboard are drawn when their phase starts. No code. Nothing here is implemented until the product owner signs off Phase 0.
 
 Sources: BRD v1.0 §3 (roles), §6 (requests), §7 (approval), §8 (accountant/payments), §9 (advance settlement), §11 (notifications), §13 (dashboards), §15.4 (usability). Business rules are not invented here. Where the BRD is silent, the item is marked **[OPEN]**.
 

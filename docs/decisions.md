@@ -41,3 +41,5 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q36 (2026-12-23):** The product owner gets a demo after each Phase 1 task, before it is marked done.
 - **Q37 (2026-12-23):** Development, tests and demos use invented data only.
 - **Q38 (2026-12-23):** Iqra does the development and decides small matters. Only big questions (money and payment rules, access, scope, changes to decisions, cost, real data, production) go to the product owner, who checks the results.
+- **Q39 (2026-12-23):** Vendor bank details are seen and edited only by Accountant and Finance Manager (new key `vendor.bank.manage`, 31 keys in total).
+- **Q40 (2026-12-23):** Phase 0 is signed off automatically once tasks 0.8 and 0.9 are done after Iqra's review, unless a big question is open. Tasks 0.1, 0.4, 0.5 and 0.7 are approved.

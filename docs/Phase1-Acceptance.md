@@ -33,14 +33,14 @@ Each task is demonstrated to the product owner before it is marked `done` (Q36),
 ## 1.5 Roles and assignments
 - [ ] Admin creates, renames and deactivates roles, and picks their permissions.
 - [ ] Admin gives a user a role with a scope and start/end dates; an expired assignment gives no access.
-- [ ] Starter roles and the 30 permissions exist as in `docs/Permissions.md`.
+- [ ] Starter roles and the 31 permissions exist as in `docs/Permissions.md`.
 - [ ] Admin names a backup approver (Q14).
 
 ## 1.6 Branches, departments, employees, vendors
 - [ ] Admin adds, edits, deactivates and searches each one; nothing is hard-deleted.
 - [ ] Duplicate branch code, department code or employee number is refused.
 - [ ] Lists are paged and searched on the server.
-- [ ] Vendor bank details are hidden from users without the right permission. Which permission: **[OPEN]**.
+- [ ] Vendor bank details are seen and edited only with `vendor.bank.manage` (Accountant, Finance Manager); Admin cannot see them (Q39).
 
 ## 1.7 Vehicles and assignments
 - [ ] Admin adds vehicles, types and documents (Istimara, Fahas, insurance) with expiry dates.
