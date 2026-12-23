@@ -1,0 +1,25 @@
+{
+  "app": { "name": "Fleet Expenses", "language": "Language" },
+  "status": {
+    "loading": "Checking the system…",
+    "okTitle": "The system is working",
+    "okText": "You are connected.",
+    "checkAgain": "Check again",
+    "demoError": "Show a test error",
+    "reference": "Reference for support:"
+  },
+  "error": {
+    "unexpected_error": {
+      "title": "Something went wrong",
+      "text": "Press “Check again”. If it happens again, send the reference below to support."
+    },
+    "bad_request": {
+      "title": "The request was not accepted",
+      "text": "Press “Check again”. If it happens again, contact support."
+    },
+    "server_unreachable": {
+      "title": "Cannot reach the system",
+      "text": "Check your internet connection, then press “Check again”."
+    }
+  }
+}
