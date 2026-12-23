@@ -157,6 +157,7 @@ _None._
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-23 · Iqra · 0.8, 0.9 reviewed (PR docs/0.8-0.9-review). Answers recorded in Dev-Environment.md: SQL Server 2025 Express + SSMS 2022 (2022-or-later rule), Node 24, npm bundled, DB names Fems_Dev/Fems_Test, branch and commit format, seed script. Phase1-Acceptance.md: 1.8 advance limit and deadline have no default (Q2). Phase 1 order confirmed: 1.1 to 1.10 in order. Next: Mohammed approves the PR; then Phase 0 sign-off (0.10), Phase 1 tasks set to todo, and 1.1 claimed.
 - 2026-12-23 · Mohammed · 0.1, 0.4, 0.5, 0.7 done (Q39, Q40). Next: Iqra reviews 0.8 and 0.9; 0.10 then closes automatically and Phase 1 starts.
 - 2026-12-23 · Mohammed · 0.8, 0.9 drafted (docs/Dev-Environment.md, docs/Phase1-Acceptance.md, global.json; decisions Q31–Q37). Next: Iqra reviews (see CLAUDE.md "Pending for Iqra"). Open: permission for vendor bank details.
 - 2026-12-23 · Mohammed · 0.6 done: decisions Q25–Q30 settle all open design questions. Next: Iqra reviews PR #5; 0.8 and 0.9 status to confirm; then 0.1 and 0.10.
