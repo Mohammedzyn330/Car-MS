@@ -16,14 +16,21 @@ public sealed class RequirePermissionAttribute(string permissionKey)
     public IEnumerable<IAuthorizationRequirement> GetRequirements() => [this];
 }
 
-public sealed class PermissionHandler(IAccessService access) : AuthorizationHandler<RequirePermissionAttribute>
+/// <summary>
+/// Gets the access service only when it is needed. ASP.NET creates this handler for public endpoints too,
+/// and those must also work without the database.
+/// </summary>
+public sealed class PermissionHandler : AuthorizationHandler<RequirePermissionAttribute>
 {
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context, RequirePermissionAttribute requirement)
     {
-        if (context.User.Identity?.IsAuthenticated != true) return;
+        if (context.User.Identity?.IsAuthenticated != true || context.Resource is not HttpContext http) return;
 
-        var aborted = (context.Resource as HttpContext)?.RequestAborted ?? CancellationToken.None;
-        if (await access.FindScopeAsync(requirement.PermissionKey, aborted) is not null) context.Succeed(requirement);
+        var access = http.RequestServices.GetRequiredService<IAccessService>();
+        if (await access.FindScopeAsync(requirement.PermissionKey, http.RequestAborted) is not null)
+        {
+            context.Succeed(requirement);
+        }
     }
 }

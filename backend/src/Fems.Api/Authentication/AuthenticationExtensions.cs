@@ -36,7 +36,7 @@ public static class AuthenticationExtensions
 
         // Safe by default: an endpoint that does not say who may use it is refused for everyone.
         // Endpoints say it with [RequirePermission], [Authorize] (any signed-in user) or [AllowAnonymous].
-        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
         services.AddAuthorizationBuilder().SetFallbackPolicy(
             new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireAssertion(_ => false).Build());
 

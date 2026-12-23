@@ -42,8 +42,7 @@ public class ErrorHandlingTests
     [Fact]
     public async Task DemoError_OutsideDevelopment_CannotBeTriggered()
     {
-        var api = new FemsApiFactory(
-            "Production", new() { ["ConnectionStrings:Default"] = "Server=not-used" });
+        var api = new FemsApiFactory("Production");
 
         var response = await api.CreateClient().GetAsync("/api/dev/error");
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
