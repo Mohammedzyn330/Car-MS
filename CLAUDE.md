@@ -4,14 +4,20 @@ This file is read automatically by every developer's Claude Code. It is the sing
 for project context. Keep it short; put details in `docs/`.
 
 ## Team & collaboration protocol (for humans and Claude)
-- Two developers, each working with their own Claude Code, coordinating through this repo.
+- Two people, each working with their own Claude Code, coordinating through this repo.
+- **Roles (Q38):** Iqra does the development and handles all day-to-day choices. Mohammed is the product owner and checks the results.
 - Before starting work: `git pull`, then read `docs/TASKS.md` and `docs/decisions.md`.
 - Claim a task in `docs/TASKS.md` (set owner + status) and push that change BEFORE coding, so nobody duplicates work.
 - When finishing or pausing: update the task's status and add a short handoff note (what's done, what's next, open issues), then commit + push.
 - New business decision confirmed by the product owner → append to `docs/decisions.md` (dated, numbered). Never silently change a past decision; add a new entry that supersedes it.
 - Work on a feature branch, open a PR into `main`; the other developer approves it before merge. Don't push directly to `main` except docs/task-board updates.
-- Ask the user before implementing anything that the BRD or decisions log doesn't settle.
-- On every task, ask the developer relevant development and business-logic questions before/while implementing.
+- On every task, ask Iqra relevant development and business-logic questions, one at a time, with a recommended answer.
+- **Small questions** (code structure, naming, libraries, screen layout, validation messages, tests, bug fixes):
+  Iqra and their Claude decide. Don't send them to Mohammed. Follow the BRD and decisions log, and note notable choices in the handoff note.
+- **Big questions go to Mohammed** before building the affected part: money, VAT or payment rules; who may approve, pay or see data;
+  changing a logged decision; adding, dropping or postponing a feature; anything that costs money, touches real data or
+  goes to production. If the BRD and decisions log don't settle one of these, don't guess.
+  Add it, with a recommendation, under "Questions for Mohammed" in `docs/TASKS.md`, push it, tell Iqra, and continue with other work.
 - Database changes: whenever a table or column is added/changed/removed, tell the developer exactly which
   tables/columns changed, and log it in `docs/updatedb.md` in the same commit (date + developer, tables/columns
   with types and nullability, EF Core migration name + apply command, reason + TASKS.md item).
@@ -26,7 +32,7 @@ each with your recommended answer:
    or different from `docs/Dev-Environment.md` §1.
 3. Do you agree with each **[PROPOSAL]** in `docs/Dev-Environment.md`?
 4. Is anything missing or wrong in `docs/Phase1-Acceptance.md`, and who should hold vendor bank-detail permission?
-5. Which Phase 1 tasks do you want to own?
+5. Confirm you will take the Phase 1 tasks (Q38), and in which order.
 
 Record the answers in the two docs and in a `docs/TASKS.md` handoff note. Changing a decision in
 `docs/decisions.md` needs Mohammed's confirmation.

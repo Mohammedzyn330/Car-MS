@@ -40,3 +40,4 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q35 (2026-12-23):** A session ends after 30 minutes without activity.
 - **Q36 (2026-12-23):** The product owner gets a demo after each Phase 1 task, before it is marked done.
 - **Q37 (2026-12-23):** Development, tests and demos use invented data only.
+- **Q38 (2026-12-23):** Iqra does the development and decides small matters. Only big questions (money and payment rules, access, scope, changes to decisions, cost, real data, production) go to the product owner, who checks the results.

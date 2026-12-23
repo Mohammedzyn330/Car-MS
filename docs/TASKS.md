@@ -150,6 +150,11 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 
 ---
 
+## Questions for Mohammed
+Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
+
+_None._
+
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
 - 2026-12-23 · Mohammed · 0.8, 0.9 drafted (docs/Dev-Environment.md, docs/Phase1-Acceptance.md, global.json; decisions Q31–Q37). Next: Iqra reviews (see CLAUDE.md "Pending for Iqra"). Open: permission for vendor bank details.
