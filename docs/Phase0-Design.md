@@ -13,18 +13,25 @@ No code exists yet. Nothing here is implemented until you approve.
 | 2 | Advance max amount and settlement deadline: settings, no defaults, overdue restriction off. |
 | 3 | Traffic fines: separate category; liability decided case by case. |
 | 4 | VAT rate 15% configurable; employee enters VAT-inclusive total; server splits. Missing-invoice exception: Finance Manager only. |
-| 5 | Design first; code only after approval. .NET 8, SQL Server, Node installed. |
+| 5 | Design first; code only after approval. .NET 10 (Q31), SQL Server, Node. |
 | 6 | Files in protected server folder behind a storage interface. |
 | 7 | ASP.NET Identity local accounts. |
 | 8 | Monorepo `/backend` `/frontend` `/docs`. The git repository already exists. |
 | 9 | English + Arabic from day one, RTL-ready, English default. |
 | 10 | Roles, permissions, workflows admin-editable from UI. Safety rules locked in code. |
+| 11–13 | Accountant does not approve; Management approves high-value only; General Manager and Authorized Executive are seeded roles. |
+| 14–15 | Own requests go to the next level up, with a backup approver; approve-and-pay by one user is blocked by default. |
+| 16–18 | "No VAT" option; half-up rounding once per request; invoice required for every reimbursement. |
+| 19–20 | Resubmission restarts at step 1 only if amount, vehicle or category changed; finance review has its own status. |
+| 21–24 | Riyadh time, cookie sessions, odometer optional, language chosen at first login; records kept forever; all five payment methods; Claude checks mobile screens in the browser. |
+| 31–37 | .NET 10; own local database; peer approval on every PR; password, lockout and 30-minute idle rules; demo per task; invented data only. |
+| 25–30 | One approve permission; fines and payment adjustments by Finance Manager only; Finance Manager seeded; 30 initial permissions; approval limits come from routes, not per person; one home screen for approvers. |
 
 ---
 
 ## 2. Architecture
 
-- **Backend:** ASP.NET Core 8 Web API, layered: `Api` (controllers, DTOs) → `Application` (services, validation, policies) → `Domain` (entities, rules) → `Infrastructure` (EF Core, storage, notifications).
+- **Backend:** ASP.NET Core 10 Web API, layered: `Api` (controllers, DTOs) → `Application` (services, validation, policies) → `Domain` (entities, rules) → `Infrastructure` (EF Core, storage, notifications).
 - **Frontend:** React + TypeScript (strict, no `any`) + Ant Design, i18n (en/ar), RTL switch, PWA manifest.
 - **Database:** SQL Server, EF Core migrations, code-first.
 - **Rules:** thin controllers; business rules only in Application/Domain; every protected endpoint checks a permission **and** a data scope; financial changes in a DB transaction with concurrency tokens (`rowversion`).
@@ -46,7 +53,7 @@ Proposed repo layout:
 - PK: `Id` (bigint identity) internally; human-readable reference (e.g. `REQ-2026-000123`) generated from a sequence table, unique.
 - Money: `decimal(18,2)`. Rates: `decimal(9,4)`. No float.
 - Every table: `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` (concurrency).
-- Times stored UTC (`datetime2`); displayed in company time zone (setting). **[OPEN]** confirm time zone (assume Asia/Riyadh).
+- Times stored UTC (`datetime2`); displayed in company time zone (setting, default Asia/Riyadh).
 - Master data is **never hard-deleted**: `IsActive` flag. Transactions keep FKs plus a **snapshot** of names/labels needed for history (category name, policy version).
 - Financial rows (approved requests, payments, audit, approval history) are append-only; corrections via adjustment records.
 
@@ -101,7 +108,7 @@ Proposed repo layout:
 
 ### 4.4 Categories
 
-- **ExpenseCategories**: `ParentId?` (subcategory), `Code`, `Name_en`, `Name_ar`, `Description`, `RequiresInvoice`, `DefaultLimit?`, `RequiresSupplier`, `IsFine`, `ExtraApprovalRule?`, `IsActive`, `PolicyVersion` (incremented on change).
+- **ExpenseCategories**: `ParentId?` (subcategory), `Code`, `Name_en`, `Name_ar`, `Description`, `VatApplicableByDefault`, `DefaultLimit?`, `RequiresSupplier`, `IsFine`, `ExtraApprovalRule?`, `IsActive`, `PolicyVersion` (incremented on change).
 - **Snapshot on request:** category name + policy version copied at submission.
 - Traffic fine categories have `IsFine = true`, which activates the liability decision step (4.6).
 
@@ -109,9 +116,9 @@ Proposed repo layout:
 
 **ExpenseRequests** (header):
 - `RequestNo`, `RequestType` (Reimbursement/Advance), `RequesterEmployeeId` (creator), `ActualUserEmployeeId`, `VehicleId`, `CategoryId`, `SubcategoryId?`, `SupplierId?` / free-text supplier
-- `ExpenseDate` (reimbursement, not future), `ExpectedDate` (advance), `Odometer?`, `Remarks`
-- Amounts: `TotalAmount` (VAT-inclusive, entered), `TaxableAmount`, `VatRate`, `VatAmount` (**server-calculated**), `ApprovedAmount?`
-- `RequestStatus`, `PaymentStatus`, `CurrentVersion`, `SubmittedAt`, `ApprovalRouteSnapshotId?`, `PolicySnapshot`
+- `ExpenseDate` (reimbursement, not future), `ExpectedDate` (advance), `Odometer?` (optional), `Remarks`
+- Amounts: `TotalAmount` (VAT-inclusive, entered), `HasVat` (default from category), `TaxableAmount`, `VatRate`, `VatAmount` (**server-calculated**, half-up to 2 decimals once per request; 0 when `HasVat` is false), `ApprovedAmount?`
+- `RequestStatus`, `FinanceReviewStatus`, `PaymentStatus`, `CurrentVersion`, `SubmittedAt`, `ApprovalRouteSnapshotId?`, `PolicySnapshot`
 - Flags: `IsInvoiceException`, `InvoiceExceptionReason`, `DuplicateSuspected`, `VehicleAuthException`, `ExceptionReason`
 - Fine fields: `FineLiability` (CompanyCost/EmployeeLiability/UnderInvestigation/Undecided), `FineDecidedBy`, `FineDecidedAt`
 
@@ -124,7 +131,7 @@ Proposed repo layout:
 **Duplicate check:** match on supplier + invoice number + invoice date + amount (and file hash). A match sets `DuplicateSuspected` and shows approvers a warning; it never blocks silently.
 
 **Request statuses (stored separately, BRD 10):**
-- `RequestStatus`: Draft, Submitted, PendingApproval, CorrectionRequired, Resubmitted, Approved, Rejected, Cancelled. (BRD also lists Under Review, Pending Accountant, Under Finance Review.) **[OPEN]** I suggest treating the finance stages as `FinanceReviewStatus` (PendingAccountant, UnderFinanceReview, Verified) so request status stays about approval only.
+- `RequestStatus`: Draft, Submitted, PendingApproval, CorrectionRequired, Resubmitted, Approved, Rejected, Cancelled. (BRD also lists Under Review, Pending Accountant, Under Finance Review.) Finance stages are stored separately in `FinanceReviewStatus` (PendingAccountant, UnderFinanceReview, Verified), so request status stays about approval only (Q20).
 - `PaymentStatus`: NotPrepared, PaymentPrepared, ReadyForCollection, PartiallyPaid, Paid, CollectionConfirmed, PaymentFailed, PaymentDisputed.
 - `AdvanceStatus` lives on **AdvanceSettlements** (4.8), not on the request.
 
@@ -136,7 +143,7 @@ Proposed repo layout:
 
 **ApprovalWorkflowSteps**: `WorkflowId`, `StepOrder`, `Name`, `ApproverType` (Role / SpecificUser / RequesterManager / DepartmentManager / BranchManager), `RoleId?`, `UserId?`, `ScopeRule` (SameBranch / SameDepartment / Any), `MinAmount?` (step applies only above amount), `IsRequired`.
 
-Seeded default (from Q1): amount 1–500 → Dept Manager; 501–2,000 → + Finance Manager; 2,001–5,000 → + General Manager; >5,000 → + Authorized Executive. Implemented as steps with `MinAmount`, so admin changes numbers without code.
+Seeded default (from Q1): amount ≤500 → Dept Manager; >500–2,000 → + Finance Manager; >2,000–5,000 → + General Manager; >5,000 → + Authorized Executive. Implemented as steps with `MinAmount`, so admin changes numbers without code.
 
 **On submission** the engine resolves actual approvers and writes:
 - **ApprovalRouteSnapshots** + **ApprovalSteps** (per request): step order, resolved approver(s), required, state (Waiting/Active/Approved/Skipped/Rejected), workflow id + version. Later config changes do not alter in-flight requests.
@@ -144,14 +151,15 @@ Seeded default (from Q1): amount 1–500 → Dept Manager; 501–2,000 → + Fin
 **ApprovalHistory** (append-only): `RequestId`, `StepId`, `ActorUserId`, `Action` (Approve, Reject, RequestCorrection, RequestInformation, Resubmit, Cancel, Reapprove), `FromStatus`, `ToStatus`, `Remarks` (mandatory on reject/correction/info), `WorkflowVersion`, `At`.
 
 **Locked system rules (not configurable):**
-1. Requester (and actual user) can never approve their own request.
+1. Requester (and actual user) can never approve their own request. Such a step goes to the next level up; the top approver's own request goes to their backup approver (Q14).
+   - **[PROPOSAL]** `ApproverBackups`: `UserId`, `BackupUserId`, `ValidFrom`, `ValidTo?`, set by Admin; also used during leave. The backup must pass the same permission, scope and self-approval checks.
 2. Approver must hold `expense.approve` with scope covering the request.
 3. Steps are sequential; a step cannot be skipped except by admin-defined `MinAmount` logic at routing time.
 4. Reject/correction/info require remarks.
 5. Change to amount, vehicle or category after approval → re-route and fresh approval.
 6. Approval never creates payment; payment requires `Approved` status.
-7. Optional (setting, default off **[OPEN]**): same user cannot approve and pay one request.
-8. Missing-invoice exception requires `expense.approve.exception.invoice`, reason, audit entry.
+7. Same user cannot approve and pay one request (setting, default on, Q15).
+8. Every reimbursement requires an invoice (Q18). A missing-invoice exception requires `expense.approve.exception.invoice`, reason, audit entry.
 
 ### 4.7 Payments
 
@@ -192,13 +200,13 @@ Seeded default (from Q1): amount 1–500 → Dept Manager; 501–2,000 → + Fin
 
 **Reimbursement:** Draft → Submitted (validate, route snapshot) → PendingApproval (step by step) → Approved → finance review → payment prepared → paid (and employee-acknowledged for cash/employee-directed) → closed when allocations equal approved amount.
 **Advance:** same up to Approved → payment issued, employee acknowledges → expense submitted with invoices → settlement reconciliation → returned/additional resolved → FullySettled.
-**Correction:** approver returns with instructions → creator edits → Resubmitted → new version; **[OPEN]** whether resubmission restarts at step 1 or at the returning step (I suggest step 1 if amount changed, otherwise the returning step).
+**Correction:** approver returns with instructions → creator edits → Resubmitted → new version; approval restarts at step 1 if amount, vehicle or category changed, otherwise at the returning step (Q19).
 
 ---
 
 ## 6. Security design
 
-- Identity: password policy, lockout, secure cookie or JWT with short expiry + refresh (**[OPEN]** cookie vs JWT; I recommend HttpOnly cookie for a same-origin web app).
+- Identity: password policy, lockout, secure HttpOnly cookie sessions (Q21).
 - Rate limiting on login and uploads; CORS locked to the app origin; anti-forgery; security headers; HTTPS only.
 - Uploads: allowlist (PDF, JPG, PNG), size cap, content sniffing, random storage names, outside web root, no direct URLs.
 - Queries always filtered by the user's scope on the server, including exports.
@@ -218,11 +226,5 @@ Seeded default (from Q1): amount 1–500 → Dept Manager; 501–2,000 → + Fin
 7. i18n en/ar + RTL shell, layout, tests for permission/scope/assignment rules.
 Each step is demonstrated and tested before the next.
 
-## 9. Open items needing your decision
-1. Time zone (assume Asia/Riyadh).
-2. Finance review stages (PendingAccountant, UnderFinanceReview) as a separate field, as I suggested in 4.5?
-3. Resubmission restart point after correction.
-4. Setting to block the same person from approving and paying: default on or off?
-5. Cookie vs JWT sessions.
-6. Fuel/other categories needing odometer as mandatory vs recommended only.
-7. Retention period for audit logs and files.
+## 9. Open items
+None. The earlier items are decided (decisions Q15, Q19–Q22, Q29).

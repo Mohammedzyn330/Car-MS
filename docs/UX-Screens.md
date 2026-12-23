@@ -4,7 +4,7 @@ Status: **DRAFT for review** (owner: Iqra). No code. Nothing here is implemented
 
 Sources: BRD v1.0 §3 (roles), §6 (requests), §7 (approval), §8 (accountant/payments), §9 (advance settlement), §11 (notifications), §13 (dashboards), §15.4 (usability). Business rules are not invented here. Where the BRD is silent, the item is marked **[OPEN]**.
 
-Roles are **editable from the UI** (decision Q10). The five roles below are the **starter roles** that the seed data will create. Each screen is gated by a **permission** on the backend, not by the role name. Hiding a menu item is not authorization.
+Roles are **editable from the UI** (decision Q10). The roles below are **starter roles** that the seed data will create; Finance Manager, General Manager and Authorized Executive (Q13) use the approver screens in §2.3. Each screen is gated by a **permission** on the backend, not by the role name. Hiding a menu item is not authorization.
 
 ---
 
@@ -43,7 +43,7 @@ Column "BRD" gives the source section. Items marked **[OPEN]** are questions in 
 |---|---|---|
 | Home | Four big buttons: New expense, My requests, Corrections to do, Ready for collection. | §13.2 |
 | My vehicles | Vehicles I am authorized for today (only active assignments). | §4.4 |
-| New reimbursement | Camera-first receipt, vehicle, category, date (not future), amount (VAT-inclusive), remarks. Save as draft or submit. | §6.1–6.3 |
+| New reimbursement | Camera-first receipt, vehicle, category, date (not future), amount (VAT-inclusive), "no VAT" option (Q16), remarks. Invoice is required (Q18). Save as draft or submit. | §6.1–6.3 |
 | New advance | Estimated amount, expected date, purpose, quotation upload. | §6.1B |
 | Drafts | Edit or delete my own drafts. | §6.3 |
 | My requests | List with status icon + word for each request. Filter by status. | §10.1 |
@@ -54,7 +54,7 @@ Column "BRD" gives the source section. Items marked **[OPEN]** are questions in 
 | My advances | Open advances, their due dates, and **settlement submission** (actual expenses + invoices). | §9 |
 | Maintenance reminders | Read-only: reminders and document expiry for my vehicles. | §12.2–12.3, §13.2 |
 
-### 2.3 Approver (BRD: Department Manager / Approver)
+### 2.3 Approver (Department Manager, Finance Manager, General Manager, Authorized Executive)
 
 | Screen | Purpose | BRD |
 |---|---|---|
@@ -71,7 +71,7 @@ Approver can only act inside their branch, department, category and amount autho
 |---|---|---|
 | Work queue (tabs) | One tab per BRD queue: Approved reimbursements awaiting finance review · Approved advances awaiting payment · Under finance verification · Payments ready for collection · Awaiting employee acknowledgement · Partially paid · Outstanding advances and settlements. | §8.1 |
 | Request verification | Check invoice, amount and vehicle authorization, then move to next step. | §8.1 |
-| Record payment | Choose method (cash, bank transfer, direct vendor, company card, petty cash). Each method shows only its required fields and proof upload. | §8.2–8.3, §8.6 |
+| Record payment | Choose method (cash, bank transfer, direct vendor, company card, petty cash; Admin can switch off unused ones, Q23). Blocked for the person who approved the request (Q15). Each method shows only its required fields and proof upload. | §8.2–8.3, §8.6 |
 | Partial payments | Show approved amount, paid so far, outstanding. Block payments above the payable amount. | §8.4 |
 | Cash handover | Record who hands the money over and when; employee is notified. | §8.5 |
 | Exceptions | Differences between prepared and confirmed cash; duplicate flags. | §8.5, §6.3 |
@@ -82,7 +82,7 @@ Approver can only act inside their branch, department, category and amount autho
 
 | Screen | Purpose | BRD |
 |---|---|---|
-| Users | Create users, set language, assign roles with scope and dates. | §3, §4.1, Q10 |
+| Users | Create users, set language, assign roles with scope and dates, name backup approvers (Q14). | §3, §4.1, Q10 |
 | Roles and permissions | Create/rename roles, pick permissions per role. Seed roles are editable. | Q10 |
 | Approval workflows | Build amount-based routes, steps and approvers. Core safety rules shown as locked. | §7.1, Q10b |
 | Branches and departments | Master data list and edit. | §4 |
@@ -91,16 +91,16 @@ Approver can only act inside their branch, department, category and amount autho
 | Vehicles and types | Vehicle master, status (active, maintenance, unavailable, inactive, disposed). | §4.2–4.3 |
 | Vehicle assignments | Dated assignments per vehicle and employee. Old records are never overwritten. | §4.4 |
 | Vehicle documents | Istimara, Fahas, insurance: expiry dates and files. | §12.3 |
-| Expense categories | Categories and subcategories, invoice rule, active flag. | §5 |
+| Expense categories | Categories and subcategories, VAT default, active flag. | §5 |
 | System settings | Approval thresholds, VAT rate, advance limits and deadlines. All editable, none hardcoded. | Q1, Q2, Q4 |
 | Audit log (read-only) | Logins, role and permission changes, settings, master data. | §15 |
 
-### 2.6 Management (read-only by default)
+### 2.6 Management (views, plus high-value approvals)
 
 | Screen | Purpose | BRD |
 |---|---|---|
 | Management dashboard | Vehicles, total and monthly spend, pending and approved-unpaid, outstanding advances, spend by category, branch, department and vehicle, trends. | §13.1 |
-| Escalated requests | High-value or exceptional requests to approve. | §7.1, §3 |
+| High-value requests | Requests above the workflow limit, to approve (Q12). | §7.1, §3 |
 | Reports | List of the 12 BRD reports, each with filters and export (Excel/PDF, same access rules). | §13.3 |
 
 ---
@@ -228,9 +228,9 @@ Step 2 is category and amount (VAT split is shown by the server after the total 
 
 ```
 +-------------------------------------------------------------+
-|  Approval route: Amount 501 - 2,000 SAR                     |
+|  Approval route: over 500 to 2,000 SAR                      |
 +-------------------------------------------------------------+
-|  Step 1  [ Department Manager  v ]   Amount from [ 1   ]    |
+|  Step 1  [ Department Manager  v ]   Amount over [ 500 ]    |
 |  Step 2  [ Finance Manager     v ]   Amount to   [ 2000 ]   |
 |  [ + Add step ]                                             |
 |                                                             |
@@ -246,20 +246,20 @@ Note: the thresholds above are the BRD's illustrative examples. They are seeded 
 
 ---
 
-## 4. Open questions for the product owner (Mohammed)
+## 4. Questions for the product owner (Mohammed)
 
-These block a final screen list. Please answer before Phase 0 sign-off.
+Answered (decisions Q11–Q23):
 
-1. **Finance Manager, General Manager and Authorized Executive** appear in the approval route (BRD §7.1) but are not in the five roles of task 0.5. Should they each get a starter role with an approver screen? **[OPEN]**
-2. **Department Manager submits and approves.** Should one person see both the Employee home and the Approver inbox, or should they switch between them? **[OPEN]**
-3. **Management access:** read-only only, or can Management approve escalated requests on screen (§7.1 says approval is needed for high amounts)? **[OPEN]**
-4. **Payment methods on screen:** do you want all five methods visible, or only the ones the company uses? **[OPEN]**
-5. **Employee language:** confirm each user picks Arabic or English on first login (task 0.3) before I finalise the first-login screen. **[OPEN]**
+- Finance Manager, General Manager and Authorized Executive each have a starter role with approver screens.
+- Management can approve high-value requests.
+- All five payment methods are built; Admin can switch off unused ones.
+- Each user picks Arabic or English on first login.
+
+- A user who also approves has one home: the employee home plus a "To approve" button with the waiting count (Q30).
 
 ---
 
 ## 5. Next steps
 
-- Wait for answers to §4, then update this doc (this doc is a design, so decisions go to `docs/decisions.md` first).
 - Wireframes for the remaining screens (Accountant queue, Admin users, Management dashboard) after the screen list is approved.
 - Task 0.5 moves to `done` only after Mohammed reviews this file.

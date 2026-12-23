@@ -1,2 +1,7 @@
 # Personal Claude Code instructions (each developer keeps their own)
 CLAUDE.local.md
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example

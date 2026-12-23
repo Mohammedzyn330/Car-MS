@@ -13,3 +13,31 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q9 (2026-12-20):** English + Arabic from day one, RTL ready, English default.
 - **Q10 (2026-12-20):** Roles are NOT fixed. Admin can create/rename roles, assign permissions per role, grant roles to users, and build/edit approval workflows from the UI. The 7 BRD roles are seeded only as editable starter data. Backend checks are permission-based; system-protected rules remain (e.g. no self-approval).
 - **Q10b (2026-12-20):** Admin-built workflows are flexible (steps/order/amounts/conditions/approvers), but core safety rules are locked in code: no self-approval, audit trail, route snapshot, approval ≠ payment, no payment before approval.
+- **Q11 (2026-12-23):** Accountant does not approve requests; they verify, pay and reconcile. (BRD §3)
+- **Q12 (2026-12-23):** Management can approve high-value requests; the amount limit comes from the workflow settings. (Product-owner choice; BRD §3 lists Management as read-only by default.)
+- **Q13 (2026-12-23):** General Manager and Authorized Executive each get a seeded starter role with approve and view permissions.
+- **Q14 (2026-12-23):** A request from an approver (own request) goes to the next level up. Admin names a backup approver for leave and for the top approver's own requests.
+- **Q15 (2026-12-23):** The same user cannot approve and pay one request: the setting is ON by default.
+- **Q16 (2026-12-23):** Supersedes part of Q4: a "no VAT" option exists; VAT is split only when the invoice has VAT, with the default taken from the category. 15% stays the configurable rate.
+- **Q17 (2026-12-23):** VAT is rounded half-up to 2 decimals, once per request; taxable + VAT = total.
+- **Q18 (2026-12-23):** An invoice is required for every reimbursement; only the Finance Manager can approve a missing-invoice exception (Q4).
+- **Q19 (2026-12-23):** After correction, approval restarts at step 1 if amount, vehicle or category changed; otherwise at the step that returned it.
+- **Q20 (2026-12-23):** Finance review has its own status field, separate from request status.
+- **Q21 (2026-12-23):** Time zone Asia/Riyadh; secure HttpOnly cookie sessions; odometer optional; each user picks Arabic or English at first login (saved per user).
+- **Q22 (2026-12-23):** Invoices and audit logs are kept forever.
+- **Q23 (2026-12-23):** All five payment methods are built; Admin can switch off unused ones.
+- **Q24 (2026-12-23):** Claude checks mobile screens itself using a phone-sized view in the browser.
+- **Q25 (2026-12-23):** One `expense.approve` permission; the approval level comes from the workflow configuration.
+- **Q26 (2026-12-23):** Only the Finance Manager adjusts payments and decides traffic-fine liability.
+- **Q27 (2026-12-23):** A Finance Manager starter role is seeded.
+- **Q28 (2026-12-23):** The 30-key permission catalog is the initial catalog; keys can be added later.
+- **Q29 (2026-12-23):** No per-person category or amount limits; approval routes (amount, branch, department, category) decide who approves.
+- **Q30 (2026-12-23):** Users who also approve get one home screen: the employee home plus a "To approve" button with the waiting count.
+- **Q31 (2026-12-23):** Supersedes the .NET 8 tooling in Q5: use .NET 10 (LTS). .NET 8 support ended on 2026-11-10.
+- **Q32 (2026-12-23):** Each developer uses their own local SQL Server database; no shared development database.
+- **Q33 (2026-12-23):** Every pull request is approved by the other developer before merge.
+- **Q34 (2026-12-23):** Passwords have at least 8 characters with letters and numbers; 5 wrong tries lock the account for 15 minutes.
+- **Q35 (2026-12-23):** A session ends after 30 minutes without activity.
+- **Q36 (2026-12-23):** The product owner gets a demo after each Phase 1 task, before it is marked done.
+- **Q37 (2026-12-23):** Development, tests and demos use invented data only.
+- **Q38 (2026-12-23):** Iqra does the development and decides small matters. Only big questions (money and payment rules, access, scope, changes to decisions, cost, real data, production) go to the product owner, who checks the results.
