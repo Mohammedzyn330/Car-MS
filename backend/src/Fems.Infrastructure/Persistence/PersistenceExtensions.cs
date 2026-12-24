@@ -19,14 +19,20 @@ public static class PersistenceExtensions
             .AddInterceptors(provider.GetRequiredService<AuditColumnsInterceptor>()));
     }
 
-    /// <summary>SQL Server plus the permissions and starter roles, which are added with every database update.</summary>
+    /// <summary>SQL Server plus the permissions and starter records, which are added with every database update.</summary>
     public static DbContextOptionsBuilder UseFemsSqlServer(this DbContextOptionsBuilder options, string connectionString) =>
         options
             .UseSqlServer(connectionString)
-            .UseSeeding((db, _) => AccessSeeder.Seed(db))
+            .UseSeeding((db, _) => Seed(db))
             .UseAsyncSeeding((db, _, _) =>
             {
-                AccessSeeder.Seed(db);
+                Seed(db);
                 return Task.CompletedTask;
             });
+
+    private static void Seed(DbContext db)
+    {
+        AccessSeeder.Seed(db);
+        VehicleSeeder.Seed(db);
+    }
 }

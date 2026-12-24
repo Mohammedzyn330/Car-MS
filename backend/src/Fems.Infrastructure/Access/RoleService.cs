@@ -59,5 +59,6 @@ public sealed class RoleService(FemsDbContext db, IAccessService access, AdminGu
         }
     }
 
-    protected override Task CheckSavedAsync(CancellationToken cancellationToken) => guard.EnsureAsync(cancellationToken);
+    protected override Task CheckSavedAsync(Role record, CancellationToken cancellationToken) =>
+        guard.EnsureAsync(cancellationToken);
 }

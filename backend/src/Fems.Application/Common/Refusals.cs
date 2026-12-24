@@ -32,4 +32,16 @@ public static class RuleCodes
     public const string DateInPast = "date_in_past";
     public const string EndBeforeStart = "end_before_start";
     public const string AlreadyEnded = "already_ended";
+    public const string DateInFuture = "date_in_future";
+    public const string InvalidPlate = "invalid_plate";
+    public const string OdometerDateNeeded = "odometer_date_needed";
+    public const string VehicleStillAssigned = "vehicle_still_assigned";
+    public const string VehicleNotInUse = "vehicle_not_in_use";
+    public const string AlreadyAssigned = "already_assigned";
+    public const string AlreadyHasMainUser = "already_has_main_user";
+    public const string LateEntryReason = "late_entry_reason";
+    public const string OtherBranchReason = "other_branch_reason";
+    public const string LastDayNeeded = "last_day_needed";
+    public const string DocumentNameNeeded = "document_name_needed";
+    public const string RenewalNotLater = "renewal_not_later";
 }

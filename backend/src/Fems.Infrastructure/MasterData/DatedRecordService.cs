@@ -33,6 +33,21 @@ public abstract class DatedRecordService<TRecord, TInput, TView>(FemsDbContext d
     /// <summary>The records that may not hold on the same day as this one.</summary>
     protected abstract IQueryable<TRecord> Rivals(TRecord record);
 
+    /// <summary>Throws when the record may not start on this day.</summary>
+    protected virtual void CheckStart(TInput input, DateOnly from)
+    {
+        if (from < Today) throw new RuleException(RuleCodes.DateInPast, "validFrom");
+    }
+
+    /// <summary>Checks the record against the others, when it is new and when its last day changes.</summary>
+    protected virtual async Task CheckRulesAsync(TRecord record, CancellationToken cancellationToken)
+    {
+        if (await OverlapsAsync(Rivals(record), record, cancellationToken))
+        {
+            throw new RuleException(Overlap.Code, Overlap.Field);
+        }
+    }
+
     /// <summary>Saves. Override to check something before and after.</summary>
     protected virtual Task SaveAsync(CancellationToken cancellationToken) => Db.SaveOrExplainAsync(cancellationToken);
 
@@ -43,21 +58,21 @@ public abstract class DatedRecordService<TRecord, TInput, TView>(FemsDbContext d
             .Select(ToView).ToListAsync(cancellationToken);
     }
 
-    public async Task<TView> AddAsync(long ownerId, TInput input, CancellationToken cancellationToken)
+    public virtual async Task<TView> AddAsync(long ownerId, TInput input, CancellationToken cancellationToken)
     {
         await CheckOwnerAsync(ownerId, cancellationToken);
         var (from, to) = PeriodOf(input);
-        if (from < Today) throw new RuleException(RuleCodes.DateInPast, "validFrom");
+        CheckStart(input, from);
         if (to < from) throw new RuleException(RuleCodes.EndBeforeStart, "validTo");
 
         var record = await CreateAsync(ownerId, input, cancellationToken);
-        await CheckOverlapAsync(record, cancellationToken);
+        await CheckRulesAsync(record, cancellationToken);
         Db.Add(record);
         await SaveAsync(cancellationToken);
         return await ViewAsync(record, cancellationToken);
     }
 
-    public async Task<TView> ChangeEndAsync(
+    public virtual async Task<TView> ChangeEndAsync(
         long ownerId, long id, PeriodEndInput input, CancellationToken cancellationToken)
     {
         await CheckOwnerAsync(ownerId, cancellationToken);
@@ -76,20 +91,20 @@ public abstract class DatedRecordService<TRecord, TInput, TView>(FemsDbContext d
             if (input.ValidTo < Today) throw new RuleException(RuleCodes.DateInPast, "validTo");
             if (input.ValidTo < record.ValidFrom) throw new RuleException(RuleCodes.EndBeforeStart, "validTo");
             record.ValidTo = input.ValidTo;
-            await CheckOverlapAsync(record, cancellationToken);
+            await CheckRulesAsync(record, cancellationToken);
         }
 
         await SaveAsync(cancellationToken);
         return await ViewAsync(record, cancellationToken);
     }
 
-    private async Task CheckOverlapAsync(TRecord record, CancellationToken cancellationToken)
+    protected static Task<bool> OverlapsAsync(
+        IQueryable<TRecord> others, TRecord record, CancellationToken cancellationToken)
     {
         var (id, from, to) = (record.Id, record.ValidFrom, record.ValidTo ?? DateOnly.MaxValue);
-        var overlaps = await Rivals(record).AnyAsync(
+        return others.AnyAsync(
             r => r.Id != id && r.EndedAt == null && r.ValidFrom <= to && (r.ValidTo == null || r.ValidTo >= from),
             cancellationToken);
-        if (overlaps) throw new RuleException(Overlap.Code, Overlap.Field);
     }
 
     private Task<TView> ViewAsync(TRecord record, CancellationToken cancellationToken) =>

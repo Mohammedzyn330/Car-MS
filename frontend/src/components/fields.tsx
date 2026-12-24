@@ -1,4 +1,4 @@
-import { Form, Input, Switch, type FormItemProps } from 'antd'
+import { Form, Input, InputNumber, Switch, type FormItemProps } from 'antd'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -38,6 +38,15 @@ export function TextField({ maxLength, ltr, inputMode, required, rules = [], ...
   return (
     <Field {...field} required={required} rules={[...notBlank, ...rules]}>
       <Input maxLength={maxLength} dir={ltr ? 'ltr' : undefined} inputMode={inputMode} autoComplete="off" />
+    </Field>
+  )
+}
+
+/** A whole number, typed with the number keys of a phone. */
+export function NumberField({ min, max, ...field }: FieldProps & { min: number; max: number }) {
+  return (
+    <Field {...field}>
+      <InputNumber className="wide-input" min={min} max={max} precision={0} controls={false} inputMode="numeric" />
     </Field>
   )
 }

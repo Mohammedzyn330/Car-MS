@@ -130,6 +130,54 @@
     "already_ended": {
       "title": "Already ended",
       "text": "This has ended and cannot change any more. Add a new one."
+    },
+    "date_in_future": {
+      "title": "The day has not come yet",
+      "text": "Choose today or an earlier day."
+    },
+    "invalid_plate": {
+      "title": "Wrong plate number",
+      "text": "Write the letters and numbers of the plate."
+    },
+    "odometer_date_needed": {
+      "title": "Day of the reading is missing",
+      "text": "Choose the day when the odometer was read."
+    },
+    "vehicle_still_assigned": {
+      "title": "Employees still have this vehicle",
+      "text": "Open \"Drivers\" and end their assignments first. Then try again."
+    },
+    "vehicle_not_in_use": {
+      "title": "This vehicle is not in use",
+      "text": "It is inactive or disposed. Change its status first."
+    },
+    "already_assigned": {
+      "title": "The employee already has this vehicle",
+      "text": "They have this vehicle on these days. Change the existing assignment instead."
+    },
+    "already_has_main_user": {
+      "title": "There is already a main driver",
+      "text": "Another employee is the main driver on these days. Turn this off, or end the other one first."
+    },
+    "late_entry_reason": {
+      "title": "A reason is needed",
+      "text": "The first day has passed. Write why you add this late."
+    },
+    "other_branch_reason": {
+      "title": "A reason is needed",
+      "text": "The employee works in another branch. Write why they need this vehicle."
+    },
+    "last_day_needed": {
+      "title": "The last day is missing",
+      "text": "This type of assignment needs a last day. Choose one."
+    },
+    "document_name_needed": {
+      "title": "The document name is missing",
+      "text": "Write what this document is."
+    },
+    "renewal_not_later": {
+      "title": "Check the expiry day",
+      "text": "The new document must expire later than the current one. To fix a mistake, use \"Correct\"."
     }
   },
   "menu": {
@@ -140,7 +188,10 @@
     "departments": "Departments",
     "vendors": "Vendors",
     "users": "Users",
-    "roles": "Roles"
+    "roles": "Roles",
+    "vehicles": "Vehicles",
+    "vehicleTypes": "Vehicle types",
+    "assignmentTypes": "Assignment types"
   },
   "list": {
     "search": "Search",
@@ -180,7 +231,9 @@
     "bankName": "Bank",
     "accountName": "Account name",
     "iban": "IBAN",
-    "description": "Description"
+    "description": "Description",
+    "nameEn": "Name in English",
+    "nameAr": "Name in Arabic"
   },
   "status": {
     "active": "Active",
@@ -328,5 +381,93 @@
     "dashboard_management": "See the management dashboard",
     "report_view": "See reports",
     "report_export": "Export reports"
+  },
+  "vehicles": {
+    "title": "Vehicles",
+    "add": "Add vehicle",
+    "search": "Search by plate, brand or number",
+    "vehicle": "Vehicle",
+    "number": "Vehicle number",
+    "plate": "Plate number",
+    "plateHelp": "For example 1234 ABC",
+    "brand": "Brand",
+    "brandHelp": "For example Toyota",
+    "model": "Model",
+    "modelHelp": "For example Hilux",
+    "year": "Year",
+    "color": "Color",
+    "vin": "Chassis number (VIN)",
+    "vinWrong": "Only English letters and numbers, 5 to 17 characters",
+    "type": "Vehicle type",
+    "ownership": "Who owns it",
+    "odometer": "Odometer (km)",
+    "odometerDate": "Day of the reading",
+    "documentExpired": "Document expired"
+  },
+  "vehicleStatus": {
+    "Active": "In use",
+    "UnderMaintenance": "In maintenance",
+    "Unavailable": "Not available",
+    "Inactive": "Inactive",
+    "Disposed": "Sold or scrapped"
+  },
+  "ownership": {
+    "Company": "The company",
+    "Leased": "Leased",
+    "Other": "Other"
+  },
+  "vehicleTypes": {
+    "title": "Vehicle types",
+    "add": "Add vehicle type"
+  },
+  "assignmentTypes": {
+    "title": "Assignment types",
+    "add": "Add assignment type",
+    "lastDay": "Needs a last day",
+    "lastDayHelp": "Turn on for types that always end, such as temporary",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "assignments": {
+    "title": "Drivers",
+    "help": "Who may use this vehicle, and on which days",
+    "add": "Add driver",
+    "empty": "Nobody has this vehicle yet",
+    "employee": "Employee",
+    "type": "Type of assignment",
+    "main": "Main driver",
+    "mainHelp": "The person responsible for the vehicle. Only one at a time.",
+    "remarks": "Remarks",
+    "otherBranch": "Other branch",
+    "otherBranchTitle": "This employee works in another branch",
+    "otherBranchText": "You can continue. Write the reason in the remarks.",
+    "lateHelp": "The first day has passed. Write why you add this late."
+  },
+  "documents": {
+    "title": "Documents",
+    "add": "Add document",
+    "empty": "No documents yet",
+    "renew": "Renew",
+    "correct": "Correct",
+    "type": "Document",
+    "name": "What is it",
+    "provider": "Issued by",
+    "reference": "Document number",
+    "issueDate": "Issue day",
+    "expiryDate": "Expiry day",
+    "responsible": "Who renews it",
+    "expires": "Expires on",
+    "keepsOld": "If there is already one of this kind, the new one replaces it. The old one stays in the list."
+  },
+  "documentType": {
+    "Istimara": "Istimara (registration)",
+    "Fahas": "Fahas (inspection)",
+    "Insurance": "Insurance",
+    "Other": "Other"
+  },
+  "documentStatus": {
+    "Valid": "Valid",
+    "Expired": "Expired",
+    "Replaced": "Replaced"
   }
 }

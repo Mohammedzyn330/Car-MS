@@ -2,14 +2,14 @@ import { CalendarOutlined, PlusOutlined, StopOutlined } from '@ant-design/icons'
 import { App, Button, Popconfirm, Spin, Typography } from 'antd'
 import { useCallback, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DateField } from '../../components/DateField'
-import { companyToday, formatDate } from '../../components/dates'
-import { ErrorResult } from '../../components/ErrorResult'
-import { FormDrawer } from '../../components/FormDrawer'
-import { StatusTag } from '../../components/StatusTag'
-import { useLoad } from '../../hooks/useLoad'
-import type { DatedResource, DatedRow, PeriodInput } from '../../services/access'
-import { toApiError } from '../../services/apiClient'
+import { DateField } from './DateField'
+import { companyToday, formatDate } from './dates'
+import { ErrorResult } from './ErrorResult'
+import { FormDrawer } from './FormDrawer'
+import { StatusTag } from './StatusTag'
+import { useLoad } from '../hooks/useLoad'
+import { toApiError } from '../services/apiClient'
+import type { DatedResource, DatedRow, PeriodInput } from '../services/dated'
 
 interface DatedListProps<View extends DatedRow, Input extends PeriodInput> {
   resource: DatedResource<View, Input>
@@ -19,23 +19,32 @@ interface DatedListProps<View extends DatedRow, Input extends PeriodInput> {
   addLabel: string
   empty: string
   name: (record: View) => string
-  detail?: (record: View) => string
+  detail?: (record: View) => ReactNode
   newInput: Partial<Input>
-  /** The form fields above the two dates. */
-  fields: ReactNode
+  /** The form fields above the two dates, or a function that places the dates itself. */
+  fields: ReactNode | ((dates: ReactNode) => ReactNode)
+  /** The first day may be before today. */
+  allowPast?: boolean
 }
 
 const looks = { Active: 'good', Upcoming: 'waiting', Ended: 'off' } as const
 
 /** Records with dates. They can be added and ended; ended ones stay visible as history. */
 export function DatedList<View extends DatedRow, Input extends PeriodInput>(props: DatedListProps<View, Input>) {
-  const { resource, ownerId, title, help, addLabel, empty, name, detail, newInput, fields } = props
+  const { resource, ownerId, title, help, addLabel, empty, name, detail, newInput, fields, allowPast } = props
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [adding, setAdding] = useState(false)
   const [changing, setChanging] = useState<View>()
   const { data, error, loading, reload } = useLoad(useCallback(() => resource.list(ownerId), [resource, ownerId]))
   const today = companyToday()
+  const min = allowPast ? undefined : today
+  const dates = (
+    <>
+      <DateField name="validFrom" label={t('period.firstDay')} required min={min} />
+      <DateField name="validTo" label={t('period.lastDay')} help={t('period.lastDayHelp')} min={min} />
+    </>
+  )
 
   const endNow = async (record: View) => {
     try {
@@ -112,9 +121,14 @@ export function DatedList<View extends DatedRow, Input extends PeriodInput>(prop
             if (saved) reload()
           }}
         >
-          {fields}
-          <DateField name="validFrom" label={t('period.firstDay')} required min={today} />
-          <DateField name="validTo" label={t('period.lastDay')} help={t('period.lastDayHelp')} min={today} />
+          {typeof fields === 'function' ? (
+            fields(dates)
+          ) : (
+            <>
+              {fields}
+              {dates}
+            </>
+          )}
         </FormDrawer>
       )}
       {changing && (

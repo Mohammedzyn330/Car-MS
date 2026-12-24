@@ -25,6 +25,49 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-24 · Iqra · AddVehicles
+- **Task:** TASKS.md #1.7 — vehicles, their types, documents and assignments
+- **Apply:** the command above. It also adds the first vehicle types (Car, Van, Truck) and assignment types (Permanent, Temporary, Pool) when these tables are empty.
+- **Added tables** (each also has `Id` and the usual `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion`):
+  - `VehicleTypes` — list the admin manages
+    - `NameEn` nvarchar(100), NOT NULL, unique; `NameAr` nvarchar(100), NOT NULL, unique
+    - `IsActive` bit, NOT NULL
+  - `VehicleAssignmentTypes` — list the admin manages
+    - `NameEn`, `NameAr`, `IsActive` — as in `VehicleTypes`
+    - `RequiresLastDay` bit, NOT NULL — an assignment of this type must have a last day
+  - `Vehicles`
+    - `VehicleNo` nvarchar(30), computed from `Id`, for example `VEH-000012`
+    - `PlateNumber` nvarchar(20), NOT NULL — as the user wrote it
+    - `PlateKey` nvarchar(20), NOT NULL — only letters and digits, in capitals; unique among vehicles that are not `Disposed`
+    - `Brand` nvarchar(50), `Model` nvarchar(50), `Year` int — NOT NULL
+    - `Color` nvarchar(30), NULL
+    - `Vin` nvarchar(17), NULL, unique when filled
+    - `VehicleTypeId` bigint, NOT NULL, FK `VehicleTypes`
+    - `BranchId` bigint, NOT NULL, FK `Branches`; `DepartmentId` bigint, NOT NULL, FK `Departments`
+    - `Ownership` nvarchar(20), NOT NULL — `Company`, `Leased` or `Other`
+    - `Status` nvarchar(20), NOT NULL — `Active`, `UnderMaintenance`, `Unavailable`, `Inactive` or `Disposed`
+    - `LatestOdometer` int, NULL — km; `LatestOdometerDate` date, NULL — both filled or both empty
+    - No purchase date and price (Q44)
+  - `VehicleAssignments` — which employee may use a vehicle, and when; ended ones stay
+    - `VehicleId` bigint, NOT NULL, FK `Vehicles`; `EmployeeId` bigint, NOT NULL, FK `Employees`
+    - `AssignmentTypeId` bigint, NOT NULL, FK `VehicleAssignmentTypes`
+    - `IsPrimary` bit, NOT NULL — main driver
+    - `Remarks` nvarchar(500), NULL
+    - `ValidFrom` date, NOT NULL; `ValidTo` date, NULL — first and last day, Riyadh time
+    - `EndedAt` datetime2, NULL — UTC; set when an admin stopped it by hand
+    - The design's `AssignedBy` is `CreatedBy`; its `Status` follows from the dates and `EndedAt`
+  - `VehicleDocuments` — a renewal is a new row
+    - `VehicleId` bigint, NOT NULL, FK `Vehicles`
+    - `Type` nvarchar(20), NOT NULL — `Istimara`, `Fahas`, `Insurance` or `Other`
+    - `Name` nvarchar(100), NULL — only for `Other`
+    - `Provider` nvarchar(150), NULL; `Reference` nvarchar(100), NULL
+    - `IssueDate` date, NULL; `ExpiryDate` date, NOT NULL
+    - `ResponsibleEmployeeId` bigint, NULL, FK `Employees`
+    - `IsCurrent` bit, NOT NULL — 0 when a newer one replaced it; one current row per vehicle, type and name
+    - `FileId` comes with the file storage (2.1)
+- **Added / changed columns on existing tables:** none
+- **Removed:** none
+
 ### 2026-12-24 · Iqra · AddUserAdministration
 - **Task:** TASKS.md #1.5 — users, their roles and their backup approvers
 - **Apply:** the command above

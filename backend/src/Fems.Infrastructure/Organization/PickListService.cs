@@ -1,5 +1,7 @@
 using Fems.Application.Organization;
+using Fems.Application.Vehicles;
 using Fems.Domain.Organization;
+using Fems.Domain.Vehicles;
 using Fems.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,12 +26,12 @@ public sealed class PickListService(FemsDbContext db) : IPickListService
                 .OrderBy(d => d.Name).Select(d => new Reference(d.Id, d.Name)),
             cancellationToken);
 
-    public Task<IReadOnlyList<Reference>> EmployeesAsync(string? search, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<EmployeeReference>> EmployeesAsync(string? search, CancellationToken cancellationToken) =>
         TakeAsync(
             db.Set<Employee>()
                 .Where(e => e.EmploymentStatus != EmploymentStatus.Left
                     && (search == null || e.Name.Contains(search) || e.EmployeeNo.Contains(search)))
-                .OrderBy(e => e.Name).Select(e => new Reference(e.Id, e.Name + " (" + e.EmployeeNo + ")")),
+                .OrderBy(e => e.Name).Select(e => new EmployeeReference(e.Id, e.Name + " (" + e.EmployeeNo + ")", e.BranchId)),
             cancellationToken);
 
     public Task<IReadOnlyList<Reference>> RolesAsync(string? search, CancellationToken cancellationToken) =>
@@ -47,7 +49,21 @@ public sealed class PickListService(FemsDbContext db) : IPickListService
                 .Select(u => new Reference(u.Id, u.Employee == null ? u.Email : u.Employee.Name + " (" + u.Email + ")")),
             cancellationToken);
 
-    private static async Task<IReadOnlyList<Reference>> TakeAsync(
-        IQueryable<Reference> items, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<LookupReference>> VehicleTypesAsync(string? search, CancellationToken cancellationToken) =>
+        LookupsAsync<VehicleType>(search, cancellationToken);
+
+    public Task<IReadOnlyList<LookupReference>> VehicleAssignmentTypesAsync(
+        string? search, CancellationToken cancellationToken) =>
+        LookupsAsync<VehicleAssignmentType>(search, cancellationToken);
+
+    private Task<IReadOnlyList<LookupReference>> LookupsAsync<T>(string? search, CancellationToken cancellationToken)
+        where T : Lookup =>
+        TakeAsync(
+            db.Set<T>().Where(l => l.IsActive && (search == null || l.NameEn.Contains(search) || l.NameAr.Contains(search)))
+                .OrderBy(l => l.NameEn).Select(l => new LookupReference(l.Id, l.NameEn, l.NameAr)),
+            cancellationToken);
+
+    private static async Task<IReadOnlyList<T>> TakeAsync<T>(
+        IQueryable<T> items, CancellationToken cancellationToken) =>
         await items.Take(MaxItems).ToListAsync(cancellationToken);
 }

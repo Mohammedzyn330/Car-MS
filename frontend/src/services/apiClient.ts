@@ -1,34 +1,13 @@
-const errorCodes = [
-  'unexpected_error',
-  'bad_request',
-  'server_unreachable',
-  'unauthorized',
-  'forbidden',
-  'invalid_credentials',
-  'account_locked',
-  'account_deactivated',
-  'too_many_requests',
-  'not_found',
-  'duplicate',
-  'changed_by_someone_else',
-  'unknown_reference',
-  'outside_your_scope',
-  'department_not_in_branch',
-  'own_manager',
-  'invalid_iban',
-  'wrong_password',
-  'weak_password',
-  'same_password',
-  'last_admin',
-  'already_has_role',
-  'own_backup',
-  'backup_overlaps',
-  'date_in_past',
-  'end_before_start',
-  'already_ended',
-] as const
+import en from '../i18n/en.json'
 
-export type ApiErrorCode = (typeof errorCodes)[number]
+type ErrorTexts = typeof en.error
+
+/** Every error that has a title and a text in the translations. */
+export type ApiErrorCode = { [K in keyof ErrorTexts]: ErrorTexts[K] extends string ? never : K }[keyof ErrorTexts]
+
+const errorCodes = Object.entries(en.error)
+  .filter(([, text]) => typeof text !== 'string')
+  .map(([code]) => code as ApiErrorCode)
 
 interface ApiErrorDetails {
   /** Finds the matching entry in the server log. */

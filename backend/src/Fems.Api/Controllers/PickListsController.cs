@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Fems.Api.Authentication;
 using Fems.Application.Access;
 using Fems.Application.Organization;
+using Fems.Application.Vehicles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,7 +29,7 @@ public sealed class PickListsController(IPickListService lists) : ControllerBase
     [RequirePermission(
         PermissionKeys.AdminMastersManage, PermissionKeys.AdminUsersManage,
         PermissionKeys.VehicleAssign, PermissionKeys.VehicleDocumentsManage)]
-    public async Task<ActionResult<IReadOnlyList<Reference>>> Employees(
+    public async Task<ActionResult<IReadOnlyList<EmployeeReference>>> Employees(
         [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
         Ok(await lists.EmployeesAsync(search, cancellationToken));
 
@@ -43,4 +44,16 @@ public sealed class PickListsController(IPickListService lists) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<Reference>>> Users(
         [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
         Ok(await lists.UsersAsync(search, cancellationToken));
+
+    [HttpGet("vehicle-types")]
+    [RequirePermission(PermissionKeys.VehicleManage)]
+    public async Task<ActionResult<IReadOnlyList<LookupReference>>> VehicleTypes(
+        [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
+        Ok(await lists.VehicleTypesAsync(search, cancellationToken));
+
+    [HttpGet("vehicle-assignment-types")]
+    [RequirePermission(PermissionKeys.VehicleAssign)]
+    public async Task<ActionResult<IReadOnlyList<LookupReference>>> VehicleAssignmentTypes(
+        [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
+        Ok(await lists.VehicleAssignmentTypesAsync(search, cancellationToken));
 }

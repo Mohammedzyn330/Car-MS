@@ -1,11 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using Fems.Application.Common;
+using Fems.Application.Vehicles;
 using Fems.Domain.Organization;
 
 namespace Fems.Application.Organization;
 
 /// <summary>Another record, shown by its name.</summary>
 public sealed record Reference(long Id, string Name);
+
+public sealed record EmployeeReference(long Id, string Name, long BranchId);
 
 public static class Formats
 {
@@ -97,9 +100,13 @@ public interface IPickListService
     /// <param name="branchId">Only departments that work for this branch.</param>
     Task<IReadOnlyList<Reference>> DepartmentsAsync(string? search, long? branchId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Reference>> EmployeesAsync(string? search, CancellationToken cancellationToken);
+    Task<IReadOnlyList<EmployeeReference>> EmployeesAsync(string? search, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Reference>> RolesAsync(string? search, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Reference>> UsersAsync(string? search, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<LookupReference>> VehicleTypesAsync(string? search, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<LookupReference>> VehicleAssignmentTypesAsync(string? search, CancellationToken cancellationToken);
 }

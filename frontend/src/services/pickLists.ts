@@ -6,10 +6,25 @@ import { toQuery } from './resource'
 export const referenceSchema = z.object({ id: z.number(), name: z.string() })
 export type Reference = z.infer<typeof referenceSchema>
 
-export type PickListKind = 'branches' | 'departments' | 'employees' | 'roles' | 'users'
+/** A choice the admin made, with a name in both languages. */
+export const lookupSchema = z.object({ id: z.number(), nameEn: z.string(), nameAr: z.string() })
+export type Lookup = z.infer<typeof lookupSchema>
 
-export function loadPickList(kind: PickListKind, search: string, branchId?: number): Promise<Reference[]> {
+export function toReference({ id, nameEn, nameAr }: Lookup, language: string): Reference {
+  return { id, name: language === 'ar' ? nameAr : nameEn }
+}
+
+const pickItemSchema = referenceSchema.extend({ branchId: z.number().optional() }) // Employees have a branch.
+export type PickItem = z.infer<typeof pickItemSchema>
+
+export type PickListKind =
+  | 'branches' | 'departments' | 'employees' | 'roles' | 'users' | 'vehicle-types' | 'vehicle-assignment-types'
+
+export function loadPickList(
+  kind: PickListKind, search: string, language: string, branchId?: number,
+): Promise<PickItem[]> {
+  const item = z.union([pickItemSchema, lookupSchema.transform((lookup) => toReference(lookup, language))])
   return request(`/api/pick-lists/${kind}?${toQuery({ search, branchId })}`, {
-    parse: (body) => z.array(referenceSchema).parse(body),
+    parse: (body) => z.array(item).parse(body),
   })
 }

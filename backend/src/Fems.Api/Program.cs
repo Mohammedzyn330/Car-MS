@@ -9,6 +9,7 @@ using Fems.Infrastructure.Logging;
 using Fems.Infrastructure.Organization;
 using Fems.Infrastructure.Persistence;
 using Fems.Infrastructure.Users;
+using Fems.Infrastructure.Vehicles;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +21,7 @@ builder.Services.AddFemsDatabase(builder.Configuration);
 builder.Services.AddFemsUsers();
 builder.Services.AddFemsAccess(builder.Configuration);
 builder.Services.AddFemsOrganization();
+builder.Services.AddFemsVehicles();
 builder.Services.AddFemsAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDelayed } from '../hooks/useDelayed'
 import { useLoad } from '../hooks/useLoad'
-import { loadPickList, type PickListKind, type Reference } from '../services/pickLists'
+import { loadPickList, type PickItem, type PickListKind, type Reference } from '../services/pickLists'
 
 interface PickListProps {
   kind: PickListKind
@@ -15,16 +15,22 @@ interface PickListProps {
   id?: string
   value?: number | null
   onChange?: (value: number | null) => void
+  /** The whole choice, for a form that needs more than the id. */
+  onPick?: (item: PickItem | undefined) => void
 }
 
 /** Chooses another record by name, and searches on the server. */
-export function PickList({ kind, current, branchId, id, value, onChange }: PickListProps) {
-  const { t } = useTranslation()
+export function PickList({ kind, current, branchId, id, value, onChange, onPick }: PickListProps) {
+  const { t, i18n } = useTranslation()
+  const { language } = i18n
   const [search, setSearch] = useState('')
   const delayedSearch = useDelayed(search)
   const [chosen, setChosen] = useState(current)
   const { data, loading, error } = useLoad(
-    useCallback(() => loadPickList(kind, delayedSearch, branchId), [kind, delayedSearch, branchId]),
+    useCallback(
+      () => loadPickList(kind, delayedSearch, language, branchId),
+      [kind, delayedSearch, language, branchId],
+    ),
   )
 
   const items = data ?? []
@@ -35,7 +41,9 @@ export function PickList({ kind, current, branchId, id, value, onChange }: PickL
       id={id}
       value={value ?? undefined}
       onChange={(next: number | undefined) => {
-        setChosen(items.find((item) => item.id === next))
+        const item = items.find(({ id }) => id === next)
+        setChosen(item)
+        onPick?.(item)
         setSearch('')
         onChange?.(next ?? null)
       }}

@@ -103,7 +103,8 @@ body {
   margin-block-end: 24px;
 }
 
-.date-input {
+.date-input,
+.ant-form .wide-input {
   width: 100%;
 }
 

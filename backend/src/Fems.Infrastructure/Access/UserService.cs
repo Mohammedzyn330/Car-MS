@@ -76,5 +76,6 @@ public sealed class UserService(
         }
     }
 
-    protected override Task CheckSavedAsync(CancellationToken cancellationToken) => guard.EnsureAsync(cancellationToken);
+    protected override Task CheckSavedAsync(User record, CancellationToken cancellationToken) =>
+        guard.EnsureAsync(cancellationToken);
 }
