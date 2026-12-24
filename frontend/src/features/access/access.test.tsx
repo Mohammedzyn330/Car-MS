@@ -88,6 +88,15 @@ describe('users and roles', () => {
     expect(saved).toHaveLength(1)
   })
 
+  it('tells an admin that another one must give them a role', async () => {
+    stubApi(() => Response.json(grant), { ...session, email: user.email, permissions })
+    open('/users')
+    await userEvent.click(await screen.findByRole('button', { name: /access/i }))
+    expect(await screen.findByText(/Another administrator must do it/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /give a role/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /end now/i })).toBeInTheDocument()
+  })
+
   it('gives a role from today, and ends one after a question', async () => {
     const saved = stubApi((path) =>
       path.endsWith('/end') ? Response.json({ code: 'last_admin' }, { status: 409 }) : Response.json(grant),

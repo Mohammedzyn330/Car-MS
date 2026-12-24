@@ -10,7 +10,7 @@ Then create an account to sign in with (it asks for a password of at least 8 cha
 dotnet run --project backend/src/Fems.Api -- create-user you@example.com
 ```
 
-Make it an admin (only needed for the first one):
+Make it an admin. Do this for two accounts: an admin cannot give roles to themselves, so another admin must do it (Q41).
 
 ```
 dotnet run --project backend/src/Fems.Api -- make-admin you@example.com

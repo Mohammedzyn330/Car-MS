@@ -4,10 +4,12 @@ import { DatedList } from '../../components/DatedList'
 import { Field } from '../../components/fields'
 import { PickList } from '../../components/PickList'
 import { backups, scopeTypes, userRoles, type Backup, type BackupInput, type User, type UserRole, type UserRoleInput } from '../../services/access'
+import { useCurrentSession } from '../session/SessionContext'
 
 /** What one user may do, for which data and until when, and who stands in for them. */
 export function UserAccess({ user, onClose }: { user: User; onClose: () => void }) {
   const { t } = useTranslation()
+  const { email } = useCurrentSession()
 
   const area = ({ scopeType, branch, department }: UserRole) =>
     branch?.name ?? department?.name ?? t(`scope.${scopeType}`)
@@ -19,6 +21,7 @@ export function UserAccess({ user, onClose }: { user: User; onClose: () => void 
         ownerId={user.id}
         title={t('users.roles')}
         addLabel={t('users.addRole')}
+        cannotAdd={user.email === email ? t('error.own_role.text') : undefined}
         empty={t('users.noRoles')}
         name={(role) => role.role.name}
         detail={area}

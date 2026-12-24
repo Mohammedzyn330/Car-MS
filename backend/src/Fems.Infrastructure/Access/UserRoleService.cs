@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Fems.Infrastructure.Access;
 
-public sealed class UserRoleService(FemsDbContext db, CompanyClock clock, IAccessService access, AdminGuard guard)
+public sealed class UserRoleService(
+    FemsDbContext db, CompanyClock clock, IAccessService access, AdminGuard guard, ICurrentUser currentUser)
     : UserDatedRecordService<UserRoleAssignment, UserRoleInput, UserRoleView>(db, clock, access)
 {
     protected override (string Code, string Field) Overlap => (RuleCodes.AlreadyHasRole, "roleId");
@@ -41,6 +42,7 @@ public sealed class UserRoleService(FemsDbContext db, CompanyClock clock, IAcces
     protected override async Task<UserRoleAssignment> CreateAsync(
         long ownerId, UserRoleInput input, CancellationToken cancellationToken)
     {
+        if (ownerId == currentUser.UserId) throw new RuleException(RuleCodes.OwnRole, "roleId"); // Decision Q41.
         if (!await Db.Roles.AnyAsync(r => r.Id == input.RoleId && r.IsActive, cancellationToken))
         {
             throw new RuleException(RuleCodes.UnknownReference, "roleId");
@@ -77,10 +79,25 @@ public sealed class UserRoleService(FemsDbContext db, CompanyClock clock, IAcces
 
     protected override async Task SaveAsync(CancellationToken cancellationToken)
     {
+        RefuseLongerOwnRole();
         await using var transaction = await Db.Database.BeginTransactionAsync(cancellationToken);
         await guard.RememberAsync(cancellationToken);
         await base.SaveAsync(cancellationToken);
         await guard.EnsureAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>A later last day gives the role again, so it needs another admin too (decision Q41).</summary>
+    private void RefuseLongerOwnRole()
+    {
+        foreach (var record in Db.ChangeTracker.Entries<UserRoleAssignment>())
+        {
+            var lastDay = record.Property(r => r.ValidTo);
+            if (record.State == EntityState.Modified && record.Entity.UserId == currentUser.UserId
+                && lastDay.OriginalValue is { } before && !(lastDay.CurrentValue <= before))
+            {
+                throw new RuleException(RuleCodes.OwnRole, "validTo");
+            }
+        }
     }
 }

@@ -8,7 +8,11 @@ function Invoke-Step([string]$Name, [scriptblock]$Command) {
 Set-Location $PSScriptRoot
 Invoke-Step 'Backend build and tests' { dotnet test backend }
 Set-Location frontend
-if (-not (Test-Path node_modules)) { Invoke-Step 'Frontend packages' { npm ci } }
+# After a pull or a branch switch the installed packages can be older than the list.
+$installed = Get-Item node_modules/.package-lock.json -Force -ErrorAction SilentlyContinue
+if (-not $installed -or $installed.LastWriteTime -lt (Get-Item package-lock.json).LastWriteTime) {
+    Invoke-Step 'Frontend packages' { npm ci }
+}
 Invoke-Step 'Frontend lint' { npm run lint }
 Invoke-Step 'Frontend build (strict TypeScript)' { npm run build }
 Invoke-Step 'Frontend tests' { npm test }
