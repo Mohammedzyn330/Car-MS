@@ -543,3 +543,57 @@ input[dir='auto'] {
   border-radius: 12px;
   object-fit: contain;
 }
+
+/* Reimbursement requests */
+.request-list .list-head {
+  margin-block-end: 12px;
+}
+
+h2.ant-typography.receipt-title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.request-amount {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.attachments {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.attachments li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+
+.attachments .ant-btn {
+  max-width: 100%;
+}
+
+.attachments .ant-btn bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.receipt-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 24px;
+}
+
+.request-actions {
+  flex-wrap: wrap;
+}
+
+.request-details dd {
+  margin: 0 0 12px;
+  font-size: 16px;
+}

@@ -1,0 +1,96 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../../App'
+import i18n from '../../i18n'
+import { clickButton } from '../../test/clickButton'
+
+const draft = {
+  id: 3, status: 'Draft', vehicle: null, category: null, expenseDate: null, totalAmount: null, hasVat: false, odometer: null,
+  supplier: null, supplierName: null, remarks: null, attachments: [], createdAt: '2026-01-02T10:00:00Z',
+  submittedAt: null, rowVersion: 'AAE=',
+}
+const sent = {
+  ...draft, id: 4, status: 'Submitted', category: { id: 1, nameEn: 'Diesel', nameAr: 'ديزل' }, totalAmount: 230.5,
+  expenseDate: '2026-01-02', remarks: 'Trip to the site', attachments: [{ id: 9, kind: 'Invoice', fileName: 'bill.pdf' }],
+}
+
+/** Answers by address, and remembers what was saved. */
+function stubApi(requests: object[]) {
+  const saved: { path: string; method: string; body: unknown }[] = []
+  const lists: Record<string, unknown> = {
+    '/api/auth/session': {
+      email: 'a@example.test', name: null, roles: [], idleMinutes: 30, language: i18n.language, mustChangePassword: false,
+      permissions: ['expense.create', 'expense.view.own'],
+    },
+    '/api/expense-requests': requests,
+    '/api/expense-requests/choices': { vehicles: [{ id: 2, name: '1234 ABC · Toyota Hilux' }], categories: [], suppliers: [] },
+  }
+  vi.stubGlobal('fetch', (address: string, init: RequestInit) => {
+    const path = address.split('?')[0]
+    if (init.method !== 'GET') {
+      const body = init.body instanceof FormData ? init.body : (JSON.parse(String(init.body)) as unknown)
+      saved.push({ path, method: init.method ?? '', body })
+      return Promise.resolve(Response.json(draft))
+    }
+    return Promise.resolve(Response.json(lists[path] ?? []))
+  })
+  return saved
+}
+
+const open = () => {
+  window.history.replaceState(null, '', '/my-requests')
+  render(<App />)
+}
+
+describe('my requests', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+  })
+
+  it('shows each request with its status in words and its amount', async () => {
+    stubApi([draft, sent])
+    open()
+
+    expect(await screen.findByText('Not sent yet')).toBeInTheDocument()
+    expect(screen.getByText('Sent')).toBeInTheDocument()
+    expect(screen.getByText('SAR 230.50')).toBeInTheDocument()
+    expect(screen.getByText('No amount yet')).toBeInTheDocument()
+  })
+
+  it('shows a sent request without anything to change', async () => {
+    stubApi([sent])
+    open()
+
+    fireEvent.click(await screen.findByRole('button', { name: /View/ }))
+
+    const drawer = await screen.findByRole('dialog')
+    expect(within(drawer).getByText('Trip to the site')).toBeInTheDocument()
+    expect(within(drawer).getByRole('link', { name: /bill\.pdf/ })).toHaveAttribute('href', '/api/expense-requests/4/attachments/9')
+    expect(within(drawer).queryByRole('button', { name: /Save for later|Remove|Delete/ })).not.toBeInTheDocument()
+  })
+
+  it('saves a draft with nothing filled in', async () => {
+    const saved = stubApi([])
+    open()
+    await clickButton(/New expense/)
+    await screen.findByLabelText('What was it for?')
+
+    await clickButton(/Save for later/)
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]).toMatchObject({ path: '/api/expense-requests', method: 'POST', body: { hasVat: false } })
+  })
+
+  it('saves the draft first when a receipt is chosen', async () => {
+    const saved = stubApi([])
+    open()
+    await clickButton(/New expense/)
+
+    fireEvent.change(await screen.findByLabelText('Add receipt', { selector: 'input' }), {
+      target: { files: [new File(['%PDF-'], 'bill.pdf', { type: 'application/pdf' })] },
+    })
+
+    await waitFor(() => expect(saved).toHaveLength(2))
+    expect(saved.map((call) => call.path)).toEqual(['/api/expense-requests', '/api/expense-requests/3/attachments'])
+  })
+})

@@ -206,6 +206,34 @@
     "file_type": {
       "title": "هذا النوع من الملفات غير مسموح",
       "text": "اختر ملف PDF أو JPG أو PNG. يجب أن تكون الصورة JPG أو PNG."
+    },
+    "no_employee": {
+      "title": "حسابك غير مرتبط بموظف",
+      "text": "اطلب من المسؤول ربطه من «المستخدمين»."
+    },
+    "not_draft": {
+      "title": "تم إرسال هذا الطلب من قبل",
+      "text": "لا يمكن تغييره. أغلق وانظر إلى قائمتك مرة أخرى."
+    },
+    "amount_wrong": {
+      "title": "هذا المبلغ غير صحيح",
+      "text": "اكتب رقمًا أكبر من 0 وبرقمين بعد الفاصلة على الأكثر."
+    },
+    "needed_to_submit": {
+      "title": "هناك معلومة ناقصة",
+      "text": "أكمل هذا الحقل قبل الإرسال."
+    },
+    "invoice_needed": {
+      "title": "الإيصال غير مرفق",
+      "text": "اضغط «إضافة الإيصال» ثم أرسل مرة أخرى."
+    },
+    "vehicle_not_active": {
+      "title": "هذه المركبة غير مستخدمة",
+      "text": "حالتها لا تسمح بمصروف جديد. اسأل المسؤول."
+    },
+    "vehicle_not_authorized": {
+      "title": "لم تكن هذه المركبة مسندة إليك في ذلك اليوم",
+      "text": "تأكد من المركبة والتاريخ، أو اسأل المسؤول."
     }
   },
   "menu": {
@@ -223,7 +251,8 @@
     "categories": "فئات المصروفات",
     "settings": "الإعدادات",
     "auditLog": "سجل النشاط",
-    "profile": "ملفي الشخصي"
+    "profile": "ملفي الشخصي",
+    "myRequests": "طلباتي"
   },
   "list": {
     "search": "بحث",
@@ -596,7 +625,9 @@
       "VehicleType": "نوع مركبة",
       "VehicleAssignmentType": "نوع تخصيص",
       "ExpenseCategory": "فئة مصروفات",
-      "StoredFile": "ملف"
+      "StoredFile": "ملف",
+      "ExpenseRequest": "طلب مصروف",
+      "ExpenseAttachment": "ملف الطلب"
     },
     "reason": {
       "UnknownEmail": "لا يوجد حساب بهذا البريد",
@@ -683,13 +714,30 @@
       "Size": "الحجم بالبايت",
       "ScanStatus": "فحص الفيروسات",
       "FileId": "الملف",
-      "PhotoFileId": "الصورة"
+      "PhotoFileId": "الصورة",
+      "RequestType": "نوع الطلب",
+      "RequestStatus": "حالة الطلب",
+      "RequesterEmployeeId": "مقدم الطلب",
+      "ActualUserEmployeeId": "المستخدم الفعلي",
+      "CategoryId": "الفئة",
+      "ExpenseDate": "تاريخ الدفع",
+      "TotalAmount": "المبلغ الإجمالي",
+      "HasVat": "مع الضريبة",
+      "Odometer": "قراءة العداد",
+      "SupplierId": "المورد",
+      "SupplierName": "اسم المورد",
+      "SubmittedAt": "وقت الإرسال",
+      "DeletedAt": "وقت الحذف",
+      "RequestId": "الطلب",
+      "Kind": "نوع الملف",
+      "RemovedAt": "وقت الإزالة"
     }
   },
   "menuGroup": {
     "fleet": "الأسطول",
     "company": "الشركة",
-    "admin": "الإدارة"
+    "admin": "الإدارة",
+    "expenses": "المصروفات"
   },
   "profile": {
     "name": "الاسم",
@@ -704,5 +752,53 @@
   },
   "fileScan": {
     "NotScanned": "لم يُفحص"
+  },
+  "expenses": {
+    "title": "طلباتي",
+    "add": "مصروف جديد",
+    "empty": "لا توجد طلبات بعد. اضغط «مصروف جديد» بعد أن تدفع مقابل مركبة.",
+    "continue": "متابعة",
+    "view": "عرض",
+    "request": "طلب مصروف",
+    "noCategory": "لم يتم اختيار الفئة",
+    "noAmount": "لا يوجد مبلغ بعد",
+    "receipt": "الإيصال",
+    "receiptHelp": "التقط صورة للإيصال، أو اختر ملف PDF أو JPG أو PNG. يلزم الإيصال قبل الإرسال.",
+    "addReceipt": "إضافة الإيصال",
+    "addOther": "إضافة ملف آخر",
+    "removeFile": "إزالة",
+    "noVehicle": "لا توجد مركبة مسندة إليك. اسأل المسؤول.",
+    "vehicle": "المركبة",
+    "category": "الفئة",
+    "date": "تاريخ الدفع",
+    "amount": "المبلغ الإجمالي (ريال)",
+    "amountHelp": "الإجمالي المكتوب في الإيصال، شاملًا الضريبة.",
+    "hasVat": "الإيصال فيه ضريبة قيمة مضافة",
+    "hasVatHelp": "أوقف الخيار إذا لم تكن الضريبة مكتوبة فيه.",
+    "supplier": "المورد أو الورشة",
+    "supplierNeeded": "المورد أو الورشة (مطلوب لهذه الفئة)",
+    "supplierName": "أو اكتب الاسم",
+    "odometer": "قراءة العداد (كم)",
+    "remarks": "لأي غرض كان؟",
+    "remarksHelp": "مثال: تعبئة وقود في الطريق إلى موقع جدة.",
+    "saveDraft": "حفظ لوقت لاحق",
+    "send": "إرسال",
+    "sendTitle": "إرسال هذا الطلب؟",
+    "sendText": "لا يمكنك تغييره بعد الإرسال.",
+    "sent": "تم إرسال طلبك",
+    "delete": "حذف المسودة",
+    "deleteTitle": "حذف هذه المسودة؟",
+    "deleteText": "ستختفي من قائمتك."
+  },
+  "requestStatus": {
+    "Draft": "لم يُرسل بعد",
+    "Submitted": "تم الإرسال"
+  },
+  "requestType": {
+    "Reimbursement": "تعويض"
+  },
+  "attachmentKind": {
+    "Invoice": "إيصال",
+    "Support": "ملف آخر"
   }
 }

@@ -1,0 +1,269 @@
+using System.Linq.Expressions;
+using Fems.Application.Common;
+using Fems.Application.Expenses;
+using Fems.Application.Files;
+using Fems.Application.Organization;
+using Fems.Domain.Expenses;
+using Fems.Domain.Organization;
+using Fems.Domain.Vehicles;
+using Fems.Infrastructure.MasterData;
+using Fems.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Fems.Infrastructure.Expenses;
+
+public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser currentUser, CompanyClock clock, IFileStore files)
+    : IExpenseRequestService
+{
+    private const decimal LargestAmount = 999_999_999.99m;
+
+    public async Task<IReadOnlyList<ExpenseRequestView>> ListAsync(CancellationToken cancellationToken)
+    {
+        var employeeId = await EmployeeIdAsync(cancellationToken);
+        return await Own(employeeId).OrderByDescending(r => r.Id).Select(ToView()).ToListAsync(cancellationToken);
+    }
+
+    public async Task<ExpenseRequestView> GetAsync(long id, CancellationToken cancellationToken) =>
+        await Own(await EmployeeIdAsync(cancellationToken)).Where(r => r.Id == id).Select(ToView())
+            .SingleOrDefaultAsync(cancellationToken)
+        ?? throw new NotFoundException();
+
+    public async Task<ExpenseChoices> ChoicesAsync(CancellationToken cancellationToken)
+    {
+        var employeeId = await EmployeeIdAsync(cancellationToken);
+        var vehicles = await MyVehicles(employeeId).OrderBy(v => v.PlateNumber)
+            .Select(v => new Reference(v.Id, v.PlateNumber + " · " + v.Brand + " " + v.Model))
+            .ToListAsync(cancellationToken);
+        var categories = await SelectableCategories()
+            .OrderBy(c => c.Parent == null ? c.NameEn : c.Parent.NameEn).ThenBy(c => c.NameEn)
+            .Select(c => new CategoryChoice(
+                c.Id, c.NameEn, c.NameAr, c.Parent == null ? null : c.Parent.NameEn,
+                c.Parent == null ? null : c.Parent.NameAr, c.VatApplicableByDefault, c.RequiresSupplier))
+            .ToListAsync(cancellationToken);
+        var suppliers = await db.Set<Vendor>().Where(v => v.IsActive).OrderBy(v => v.Name)
+            .Select(v => new Reference(v.Id, v.Name)).ToListAsync(cancellationToken);
+        return new ExpenseChoices(vehicles, categories, suppliers);
+    }
+
+    public async Task<ExpenseRequestView> CreateAsync(ExpenseRequestInput input, CancellationToken cancellationToken)
+    {
+        var employeeId = await EmployeeIdAsync(cancellationToken);
+        var request = new ExpenseRequest
+        {
+            RequestType = ExpenseRequestType.Reimbursement,
+            RequesterEmployeeId = employeeId,
+            ActualUserEmployeeId = employeeId,
+        };
+        await ApplyAsync(request, input, cancellationToken);
+        db.Add(request);
+        await db.SaveOrExplainAsync(cancellationToken);
+        return await GetAsync(request.Id, cancellationToken);
+    }
+
+    public Task<ExpenseRequestView> UpdateAsync(long id, ExpenseRequestInput input, CancellationToken cancellationToken) =>
+        ChangeDraftAsync(id, async request =>
+        {
+            Expect(request, input.RowVersion);
+            await ApplyAsync(request, input, cancellationToken);
+        }, cancellationToken);
+
+    public Task<ExpenseRequestView> SubmitAsync(long id, byte[] rowVersion, CancellationToken cancellationToken) =>
+        ChangeDraftAsync(id, async request =>
+        {
+            Expect(request, rowVersion);
+            await CheckCompleteAsync(request, cancellationToken);
+            request.RequestStatus = RequestStatus.Submitted;
+            request.SubmittedAt = clock.UtcNow;
+        }, cancellationToken);
+
+    public async Task DeleteAsync(long id, byte[] rowVersion, CancellationToken cancellationToken)
+    {
+        var employeeId = await EmployeeIdAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await LockDraftAsync(id, employeeId, cancellationToken);
+        Expect(request, rowVersion);
+        request.DeletedAt = clock.UtcNow;
+        await db.SaveOrExplainAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public Task<ExpenseRequestView> AttachAsync(
+        long id, AttachmentKind kind, FileUpload upload, CancellationToken cancellationToken) =>
+        ChangeDraftAsync(id, async request =>
+        {
+            var file = await files.AddAsync(upload, FileType.Documents, cancellationToken);
+            db.Add(new ExpenseAttachment { RequestId = request.Id, Kind = kind, FileId = file.Id });
+        }, cancellationToken);
+
+    public Task<ExpenseRequestView> RemoveAttachmentAsync(
+        long id, long attachmentId, CancellationToken cancellationToken) =>
+        ChangeDraftAsync(id, async request =>
+        {
+            var attachment = await FindAttachmentAsync(request.Id, attachmentId, cancellationToken);
+            attachment.RemovedAt = clock.UtcNow;
+        }, cancellationToken);
+
+    public async Task<FileDownload> OpenAttachmentAsync(
+        long id, long attachmentId, CancellationToken cancellationToken)
+    {
+        var employeeId = await EmployeeIdAsync(cancellationToken);
+        if (!await Own(employeeId).AnyAsync(r => r.Id == id, cancellationToken)) throw new NotFoundException();
+        var attachment = await FindAttachmentAsync(id, attachmentId, cancellationToken);
+        return await files.OpenAsync(attachment.FileId, cancellationToken);
+    }
+
+    private async Task<ExpenseRequestView> ChangeDraftAsync(
+        long id, Func<ExpenseRequest, Task> change, CancellationToken cancellationToken)
+    {
+        var employeeId = await EmployeeIdAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await LockDraftAsync(id, employeeId, cancellationToken);
+        await change(request);
+        await db.SaveOrExplainAsync(cancellationToken);
+        var view = await GetAsync(id, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return view;
+    }
+
+    /// <summary>Holds the row until the transaction ends, so a draft cannot change while it is being submitted.</summary>
+    private async Task<ExpenseRequest> LockDraftAsync(long id, long employeeId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT Id FROM ExpenseRequests WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}", cancellationToken);
+        var request = await Own(employeeId).SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
+            ?? throw new NotFoundException();
+        return request.RequestStatus == RequestStatus.Draft ? request : throw new RuleException(RuleCodes.NotDraft);
+    }
+
+    private void Expect(ExpenseRequest request, byte[]? rowVersion) =>
+        db.Entry(request).Property(r => r.RowVersion).OriginalValue =
+            rowVersion is not null && rowVersion.SequenceEqual(request.RowVersion)
+                ? rowVersion
+                : throw new RuleException(RuleCodes.ChangedBySomeoneElse);
+
+    /// <summary>What must be right even in a draft.</summary>
+    private async Task ApplyAsync(ExpenseRequest request, ExpenseRequestInput input, CancellationToken cancellationToken)
+    {
+        if (input.TotalAmount is { } amount
+            && (amount <= 0 || amount > LargestAmount || decimal.Round(amount, 2) != amount))
+        {
+            throw new RuleException(RuleCodes.AmountWrong, "totalAmount");
+        }
+
+        if (input.ExpenseDate > clock.Today) throw new RuleException(RuleCodes.DateInFuture, "expenseDate");
+        if (input.VehicleId is { } vehicleId && vehicleId != request.VehicleId
+            && !await MyVehicles(request.RequesterEmployeeId).AnyAsync(v => v.Id == vehicleId, cancellationToken))
+        {
+            throw new RuleException(RuleCodes.VehicleNotAuthorized, "vehicleId");
+        }
+
+        if (input.CategoryId is { } categoryId && categoryId != request.CategoryId
+            && !await SelectableCategories().AnyAsync(c => c.Id == categoryId, cancellationToken))
+        {
+            throw new RuleException(RuleCodes.UnknownReference, "categoryId");
+        }
+
+        if (input.SupplierId is { } supplierId && supplierId != request.SupplierId
+            && !await db.Set<Vendor>().AnyAsync(v => v.Id == supplierId && v.IsActive, cancellationToken))
+        {
+            throw new RuleException(RuleCodes.UnknownReference, "supplierId");
+        }
+
+        request.VehicleId = input.VehicleId;
+        request.CategoryId = input.CategoryId;
+        request.ExpenseDate = input.ExpenseDate;
+        request.TotalAmount = input.TotalAmount;
+        request.HasVat = input.HasVat;
+        request.Odometer = input.Odometer;
+        request.SupplierId = input.SupplierId;
+        request.SupplierName = input.SupplierId is null ? Text.Clean(input.SupplierName) : null;
+        request.Remarks = Text.Clean(input.Remarks);
+    }
+
+    /// <summary>Everything a request needs before others have to look at it (BRD 6.2 and 6.3).</summary>
+    private async Task CheckCompleteAsync(ExpenseRequest request, CancellationToken cancellationToken)
+    {
+        var vehicleId = request.VehicleId ?? throw Missing("vehicleId");
+        var categoryId = request.CategoryId ?? throw Missing("categoryId");
+        var date = request.ExpenseDate ?? throw Missing("expenseDate");
+        if (request.TotalAmount is null) throw Missing("totalAmount");
+        if (request.Remarks is null) throw Missing("remarks");
+        if (date > clock.Today) throw new RuleException(RuleCodes.DateInFuture, "expenseDate");
+
+        var category = await SelectableCategories().SingleOrDefaultAsync(c => c.Id == categoryId, cancellationToken)
+            ?? throw new RuleException(RuleCodes.UnknownReference, "categoryId");
+        if (category.RequiresSupplier && request.SupplierId is null && request.SupplierName is null)
+        {
+            throw Missing("supplierId");
+        }
+
+        if (!await db.Set<Vehicle>().AnyAsync(
+            v => v.Id == vehicleId && v.Status == VehicleStatus.Active, cancellationToken))
+        {
+            throw new RuleException(RuleCodes.VehicleNotActive, "vehicleId");
+        }
+
+        if (!await WasAssignedAsync(vehicleId, request.ActualUserEmployeeId, date, cancellationToken))
+        {
+            throw new RuleException(RuleCodes.VehicleNotAuthorized, "vehicleId");
+        }
+
+        // A missing invoice needs the Finance Manager (decision Q18); that exception comes with approval.
+        if (!await db.Set<ExpenseAttachment>().AnyAsync(
+            a => a.RequestId == request.Id && a.Kind == AttachmentKind.Invoice && a.RemovedAt == null, cancellationToken))
+        {
+            throw new RuleException(RuleCodes.InvoiceNeeded, "invoice");
+        }
+    }
+
+    private static RuleException Missing(string field) => new(RuleCodes.NeededToSubmit, field);
+
+    /// <summary>On the day of the expense, not today. An assignment that was stopped counts up to that day.</summary>
+    private async Task<bool> WasAssignedAsync(
+        long vehicleId, long employeeId, DateOnly date, CancellationToken cancellationToken)
+    {
+        var ends = await db.Set<VehicleAssignment>()
+            .Where(a => a.VehicleId == vehicleId && a.EmployeeId == employeeId
+                && a.ValidFrom <= date && (a.ValidTo == null || a.ValidTo >= date))
+            .Select(a => a.EndedAt).ToListAsync(cancellationToken);
+        return ends.Any(ended => ended is null || date <= clock.DateOf(ended.Value));
+    }
+
+    /// <summary>The employee of the signed-in user. Without one there is nobody to pay.</summary>
+    private async Task<long> EmployeeIdAsync(CancellationToken cancellationToken) =>
+        await db.Users.Where(u => u.Id == currentUser.UserId && db.Set<Employee>().Any(
+                e => e.Id == u.EmployeeId && e.EmploymentStatus != EmploymentStatus.Left))
+            .Select(u => u.EmployeeId).SingleOrDefaultAsync(cancellationToken)
+        ?? throw new RuleException(RuleCodes.NoEmployee);
+
+    private IQueryable<ExpenseRequest> Own(long employeeId) =>
+        db.Set<ExpenseRequest>().Where(r => r.RequesterEmployeeId == employeeId && r.DeletedAt == null);
+
+    /// <summary>Every vehicle that was ever assigned to the employee: the expense may be from last month.</summary>
+    private IQueryable<Vehicle> MyVehicles(long employeeId) => db.Set<Vehicle>().Where(v =>
+        db.Set<VehicleAssignment>().Any(a => a.VehicleId == v.Id && a.EmployeeId == employeeId));
+
+    /// <summary>Switched on, in a group that is switched on, and with nothing to choose below it.</summary>
+    private IQueryable<ExpenseCategory> SelectableCategories() => db.Set<ExpenseCategory>().Where(c =>
+        c.IsActive && (c.Parent == null || c.Parent.IsActive)
+        && !db.Set<ExpenseCategory>().Any(child => child.ParentId == c.Id && child.IsActive));
+
+    private Task<ExpenseAttachment> FindAttachmentAsync(long requestId, long id, CancellationToken cancellationToken) =>
+        FindAsync(db.Set<ExpenseAttachment>().Where(a => a.Id == id && a.RequestId == requestId && a.RemovedAt == null),
+            cancellationToken);
+
+    private static async Task<T> FindAsync<T>(IQueryable<T> records, CancellationToken cancellationToken) =>
+        await records.SingleOrDefaultAsync(cancellationToken) ?? throw new NotFoundException();
+
+    private Expression<Func<ExpenseRequest, ExpenseRequestView>> ToView() => r => new ExpenseRequestView(
+        r.Id, r.RequestStatus,
+        r.Vehicle == null ? null
+            : new Reference(r.Vehicle.Id, r.Vehicle.PlateNumber + " · " + r.Vehicle.Brand + " " + r.Vehicle.Model),
+        r.Category == null ? null : new LookupReference(r.Category.Id, r.Category.NameEn, r.Category.NameAr),
+        r.ExpenseDate, r.TotalAmount, r.HasVat, r.Odometer,
+        r.Supplier == null ? null : new Reference(r.Supplier.Id, r.Supplier.Name),
+        r.SupplierName, r.Remarks,
+        db.Set<ExpenseAttachment>().Where(a => a.RequestId == r.Id && a.RemovedAt == null).OrderBy(a => a.Id)
+            .Select(a => new AttachmentView(a.Id, a.Kind, a.File!.OriginalName)).ToList(),
+        r.CreatedAt, r.SubmittedAt, r.RowVersion);
+}

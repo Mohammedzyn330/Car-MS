@@ -34,6 +34,8 @@ public static class AuditCatalog
         [typeof(VehicleAssignment)] = [nameof(VehicleAssignment.VehicleId), nameof(VehicleAssignment.EmployeeId)],
         [typeof(VehicleDocument)] = [nameof(VehicleDocument.VehicleId), nameof(VehicleDocument.Type)],
         [typeof(StoredFile)] = [nameof(StoredFile.OriginalName)],
+        [typeof(ExpenseRequest)] = [nameof(ExpenseRequest.RequesterEmployeeId), nameof(ExpenseRequest.CategoryId)],
+        [typeof(ExpenseAttachment)] = [nameof(ExpenseAttachment.FileId)],
     };
 
     /// <summary>The list of permissions comes from the program. The permissions of a role are logged with the role.</summary>

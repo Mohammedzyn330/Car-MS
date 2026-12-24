@@ -1,0 +1,323 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Fems.Application.Access;
+using Fems.Domain.Access;
+using Fems.Domain.Expenses;
+using Fems.Domain.Organization;
+using Fems.Domain.Vehicles;
+using Fems.IntegrationTests.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace Fems.IntegrationTests;
+
+/// <summary>Reimbursement drafts and their submission (task 2.2).</summary>
+[Collection(DatabaseCollection.Name)]
+public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared) : IClassFixture<SharedApi>
+{
+    private const string Url = "/api/expense-requests";
+    private static readonly byte[] Pdf = [.. "%PDF-1.7 a receipt"u8];
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+
+    private sealed record Person(HttpClient Client, long EmployeeId, long VehicleId, long CategoryId);
+
+    [Fact]
+    public async Task Draft_IsSavedWithAlmostNothing_AndOnlySubmittedWhenComplete()
+    {
+        var person = await CreatePersonAsync();
+        var draft = await CreateAsync(person, new { hasVat = false });
+        var id = draft.GetProperty("id").GetInt64();
+        draft.GetProperty("status").GetString().Should().Be("Draft");
+
+        (await RefusedAsync(await SubmitAsync(person, id, draft))).Should().Be(("needed_to_submit", "vehicleId"));
+
+        draft = await UpdateAsync(person, id, Input(person, draft));
+        (await RefusedAsync(await SubmitAsync(person, id, draft))).Should().Be(("invoice_needed", "invoice"));
+
+        draft = await AttachAsync(person, id, "Invoice");
+        var submitted = await SubmitAsync(person, id, draft);
+        submitted.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await submitted.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("status").GetString().Should().Be("Submitted");
+        body.GetProperty("totalAmount").GetDecimal().Should().Be(230.50m);
+        body.GetProperty("submittedAt").ValueKind.Should().Be(JsonValueKind.String);
+    }
+
+    [Fact]
+    public async Task SubmittedRequest_CannotBeChanged()
+    {
+        var person = await CreatePersonAsync();
+        var (id, draft) = await CompleteDraftAsync(person);
+        var submitted = await (await SubmitAsync(person, id, draft)).Content.ReadFromJsonAsync<JsonElement>();
+        var attachment = submitted.GetProperty("attachments")[0].GetProperty("id").GetInt64();
+
+        foreach (var response in new[]
+        {
+            await person.Client.PutAsJsonAsync($"{Url}/{id}", Input(person, submitted)),
+            await SubmitAsync(person, id, submitted),
+            await person.Client.PostAsJsonAsync($"{Url}/{id}/delete", new { rowVersion = Version(submitted) }),
+            await UploadAsync(person.Client, $"{Url}/{id}/attachments?kind=Support"),
+            await person.Client.PostAsync($"{Url}/{id}/attachments/{attachment}/remove", null),
+        })
+        {
+            (await RefusedAsync(response)).Code.Should().Be("not_draft");
+        }
+
+        (await person.Client.GetAsync($"{Url}/{id}/attachments/{attachment}")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData("totalAmount", 0, "amount_wrong")]
+    [InlineData("totalAmount", -5, "amount_wrong")]
+    [InlineData("totalAmount", 1.005, "amount_wrong")]
+    [InlineData("expenseDate", 1, "date_in_future")]
+    public async Task Draft_RefusesAWrongValue(string field, double value, string code)
+    {
+        var person = await CreatePersonAsync();
+        var input = Input(person);
+        input[field] = field == "expenseDate" ? Today.AddDays((int)value) : (decimal)value;
+
+        var response = await person.Client.PostAsJsonAsync(Url, input);
+
+        (await RefusedAsync(response)).Should().Be((code, field));
+    }
+
+    [Fact]
+    public async Task Vehicle_MustHaveBeenAssignedOnTheDayOfTheExpense()
+    {
+        var person = await CreatePersonAsync(from: Today.AddDays(-10), to: Today.AddDays(-5));
+        var (id, draft) = await CompleteDraftAsync(person);
+        (await RefusedAsync(await SubmitAsync(person, id, draft))).Should().Be(("vehicle_not_authorized", "vehicleId"));
+
+        var input = Input(person, draft);
+        input["expenseDate"] = Today.AddDays(-7);
+        draft = await UpdateAsync(person, id, input);
+        (await SubmitAsync(person, id, draft)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Vehicle_OfSomeoneElseCannotEvenBeSaved_AndAnInactiveOneNotSubmitted()
+    {
+        var person = await CreatePersonAsync();
+        var other = await CreatePersonAsync();
+        var input = Input(person);
+        input["vehicleId"] = other.VehicleId;
+        (await RefusedAsync(await person.Client.PostAsJsonAsync(Url, input))).Code.Should().Be("vehicle_not_authorized");
+
+        var (id, draft) = await CompleteDraftAsync(person);
+        await using var db = database.CreateContext();
+        await db.Set<Vehicle>().Where(v => v.Id == person.VehicleId)
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.Status, VehicleStatus.Inactive));
+        (await RefusedAsync(await SubmitAsync(person, id, draft))).Code.Should().Be("vehicle_not_active");
+    }
+
+    [Fact]
+    public async Task Supplier_IsNeededWhenTheCategorySaysSo()
+    {
+        var person = await CreatePersonAsync();
+        await SetRequiresSupplierAsync(person.CategoryId, true);
+        try
+        {
+            await CheckSupplierAsync(person);
+        }
+        finally
+        {
+            await SetRequiresSupplierAsync(person.CategoryId, false); // The other tests share the categories.
+        }
+    }
+
+    private async Task CheckSupplierAsync(Person person)
+    {
+        var (id, draft) = await CompleteDraftAsync(person);
+        (await RefusedAsync(await SubmitAsync(person, id, draft))).Should().Be(("needed_to_submit", "supplierId"));
+
+        var input = Input(person, draft);
+        input["supplierName"] = "  Roadside workshop ";
+        draft = await UpdateAsync(person, id, input);
+        draft.GetProperty("supplierName").GetString().Should().Be("Roadside workshop");
+        (await SubmitAsync(person, id, draft)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Request_BelongsToItsEmployeeOnly()
+    {
+        var person = await CreatePersonAsync();
+        var other = await CreatePersonAsync();
+        var (id, draft) = await CompleteDraftAsync(person);
+        var attachment = draft.GetProperty("attachments")[0].GetProperty("id").GetInt64();
+
+        (await other.Client.GetFromJsonAsync<JsonElement>(Url)).GetArrayLength().Should().Be(0);
+        foreach (var response in new[]
+        {
+            await other.Client.GetAsync($"{Url}/{id}"),
+            await other.Client.PutAsJsonAsync($"{Url}/{id}", Input(other, draft)),
+            await SubmitAsync(other, id, draft),
+            await other.Client.PostAsJsonAsync($"{Url}/{id}/delete", new { rowVersion = Version(draft) }),
+            await UploadAsync(other.Client, $"{Url}/{id}/attachments?kind=Invoice"),
+            await other.Client.PostAsync($"{Url}/{id}/attachments/{attachment}/remove", null),
+            await other.Client.GetAsync($"{Url}/{id}/attachments/{attachment}"),
+        })
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        }
+
+        (await shared.CreateClient().GetAsync(Url)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var (stranger, _, _) = await shared.SignInWithUserAsync(
+            [PermissionKeys.VehicleView], ScopeType.All, null, SharedApi.LongAgo);
+        (await stranger.GetAsync(Url)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task UserWithoutAnEmployee_CannotMakeARequest()
+    {
+        var (client, _, _) = await shared.SignInWithUserAsync(
+            [PermissionKeys.ExpenseCreate], ScopeType.Own, null, SharedApi.LongAgo);
+
+        (await RefusedAsync(await client.PostAsJsonAsync(Url, new { hasVat = false }))).Code.Should().Be("no_employee");
+    }
+
+    [Fact]
+    public async Task DeletedDraft_AndRemovedReceipt_AreHiddenButKept()
+    {
+        var person = await CreatePersonAsync();
+        var (id, draft) = await CompleteDraftAsync(person);
+        var attachment = draft.GetProperty("attachments")[0].GetProperty("id").GetInt64();
+        var removed = await person.Client.PostAsync($"{Url}/{id}/attachments/{attachment}/remove", null);
+        draft = await removed.Content.ReadFromJsonAsync<JsonElement>();
+        draft.GetProperty("attachments").GetArrayLength().Should().Be(0);
+
+        var response = await person.Client.PostAsJsonAsync($"{Url}/{id}/delete", new { rowVersion = Version(draft) });
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await person.Client.GetAsync($"{Url}/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await using var db = database.CreateContext();
+        (await db.Set<ExpenseRequest>().SingleAsync(r => r.Id == id)).DeletedAt.Should().NotBeNull();
+        (await db.Set<ExpenseAttachment>().SingleAsync(a => a.Id == attachment)).RemovedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task OldVersion_DoesNotOverwriteANewerOne()
+    {
+        var person = await CreatePersonAsync();
+        var (id, first) = await CompleteDraftAsync(person);
+        var newer = Input(person, first);
+        newer["remarks"] = "Changed on another device";
+        await UpdateAsync(person, id, newer);
+
+        (await RefusedAsync(await person.Client.PutAsJsonAsync($"{Url}/{id}", Input(person, first)))).Code
+            .Should().Be("changed_by_someone_else");
+        (await RefusedAsync(await SubmitAsync(person, id, first))).Code.Should().Be("changed_by_someone_else");
+    }
+
+    [Fact]
+    public async Task Choices_OfferOnlyTheOwnVehicles()
+    {
+        var person = await CreatePersonAsync();
+        await CreatePersonAsync();
+
+        var choices = await person.Client.GetFromJsonAsync<JsonElement>($"{Url}/choices");
+
+        choices.GetProperty("vehicles").EnumerateArray().Select(v => v.GetProperty("id").GetInt64())
+            .Should().Equal(person.VehicleId);
+        choices.GetProperty("categories").EnumerateArray().Select(c => c.GetProperty("id").GetInt64())
+            .Should().Contain(person.CategoryId);
+    }
+
+    private async Task SetRequiresSupplierAsync(long categoryId, bool value)
+    {
+        await using var db = database.CreateContext();
+        await db.Set<ExpenseCategory>().Where(c => c.Id == categoryId)
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresSupplier, value));
+    }
+
+    private static Dictionary<string, object?> Input(Person person, JsonElement? saved = null) => new()
+    {
+        ["vehicleId"] = person.VehicleId, ["categoryId"] = person.CategoryId, ["expenseDate"] = Today,
+        ["totalAmount"] = 230.50m, ["hasVat"] = true, ["remarks"] = "Filled up on the way to the site",
+        ["rowVersion"] = saved is { } record ? Version(record) : null,
+    };
+
+    private static string Version(JsonElement record) => record.GetProperty("rowVersion").GetString()!;
+
+    private static async Task<JsonElement> CreateAsync(Person person, object input)
+    {
+        var response = await person.Client.PostAsJsonAsync(Url, input);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static async Task<JsonElement> UpdateAsync(Person person, long id, object input)
+    {
+        var response = await person.Client.PutAsJsonAsync($"{Url}/{id}", input);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static Task<HttpResponseMessage> UploadAsync(HttpClient client, string url) =>
+        client.PostAsync(url, new MultipartFormDataContent { { new ByteArrayContent(Pdf), "file", "receipt.pdf" } });
+
+    private static async Task<JsonElement> AttachAsync(Person person, long id, string kind)
+    {
+        var response = await UploadAsync(person.Client, $"{Url}/{id}/attachments?kind={kind}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    private static async Task<(long Id, JsonElement Draft)> CompleteDraftAsync(Person person)
+    {
+        var id = (await CreateAsync(person, Input(person))).GetProperty("id").GetInt64();
+        return (id, await AttachAsync(person, id, "Invoice"));
+    }
+
+    private static Task<HttpResponseMessage> SubmitAsync(Person person, long id, JsonElement record) =>
+        person.Client.PostAsJsonAsync($"{Url}/{id}/submit", new { rowVersion = Version(record) });
+
+    private static async Task<(string Code, string? Field)> RefusedAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return (body.GetProperty("code").GetString()!,
+            body.TryGetProperty("field", out var field) ? field.GetString() : null);
+    }
+
+    /// <summary>An employee with a sign-in, a vehicle assigned for the given days, and a category.</summary>
+    private async Task<Person> CreatePersonAsync(
+        DateOnly? from = null, DateOnly? to = null)
+    {
+        var (client, _, userId) = await shared.SignInWithUserAsync(
+            [PermissionKeys.ExpenseCreate, PermissionKeys.ExpenseViewOwn], ScopeType.Own, null, SharedApi.LongAgo);
+        await using var db = database.CreateContext();
+        var branch = new Branch { Code = SharedApi.NewCode(), Name = "Branch" };
+        db.Add(branch);
+        await db.SaveChangesAsync();
+        var department = new Department { Code = SharedApi.NewCode(), Name = "Department", BranchId = branch.Id };
+        db.Add(department);
+        await db.SaveChangesAsync();
+        var employee = new Employee
+        {
+            EmployeeNo = SharedApi.NewCode(), Name = "Driver", BranchId = branch.Id, DepartmentId = department.Id,
+            JobTitle = "Driver", Mobile = "+966500000000",
+        };
+        var vehicle = new Vehicle
+        {
+            Brand = "Toyota", Model = "Hilux", Year = 2024, BranchId = branch.Id, DepartmentId = department.Id,
+            VehicleTypeId = await db.Set<VehicleType>().Where(t => t.NameEn == "Car").Select(t => t.Id).SingleAsync(),
+        };
+        vehicle.SetPlate(SharedApi.NewCode());
+        // One of the categories of a new database: adding one would disturb the tests of that list.
+        var category = await db.Set<ExpenseCategory>().FirstAsync(c => !c.RequiresSupplier
+            && c.IsActive && !db.Set<ExpenseCategory>().Any(child => child.ParentId == c.Id));
+        db.AddRange(employee, vehicle);
+        await db.SaveChangesAsync();
+        db.Add(new VehicleAssignment
+        {
+            VehicleId = vehicle.Id, EmployeeId = employee.Id, IsPrimary = false,
+            AssignmentTypeId = await db.Set<VehicleAssignmentType>().Select(t => t.Id).FirstAsync(),
+            ValidFrom = from ?? Today.AddDays(-30), ValidTo = to,
+        });
+        await db.SaveChangesAsync();
+        await db.Users.Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.EmployeeId, employee.Id));
+        return new Person(client, employee.Id, vehicle.Id, category.Id);
+    }
+}

@@ -206,6 +206,34 @@
     "file_type": {
       "title": "This kind of file is not allowed",
       "text": "Choose a PDF, JPG or PNG file. A photo must be JPG or PNG."
+    },
+    "no_employee": {
+      "title": "Your sign-in is not linked to an employee",
+      "text": "Ask your administrator to link it in “Users”."
+    },
+    "not_draft": {
+      "title": "This request was already sent",
+      "text": "It cannot be changed. Close and look at your list again."
+    },
+    "amount_wrong": {
+      "title": "This amount is not right",
+      "text": "Write a number above 0 with at most 2 digits after the point."
+    },
+    "needed_to_submit": {
+      "title": "Something is missing",
+      "text": "Fill this in before you send."
+    },
+    "invoice_needed": {
+      "title": "The receipt is missing",
+      "text": "Press “Add receipt”, then send again."
+    },
+    "vehicle_not_active": {
+      "title": "This vehicle is not in use",
+      "text": "Its status does not allow a new expense. Ask your administrator."
+    },
+    "vehicle_not_authorized": {
+      "title": "This vehicle was not assigned to you on that day",
+      "text": "Check the vehicle and the date, or ask your administrator."
     }
   },
   "menu": {
@@ -223,7 +251,8 @@
     "categories": "Expense categories",
     "settings": "Settings",
     "auditLog": "Activity log",
-    "profile": "My profile"
+    "profile": "My profile",
+    "myRequests": "My requests"
   },
   "list": {
     "search": "Search",
@@ -596,7 +625,9 @@
       "VehicleType": "Vehicle type",
       "VehicleAssignmentType": "Assignment type",
       "ExpenseCategory": "Expense category",
-      "StoredFile": "File"
+      "StoredFile": "File",
+      "ExpenseRequest": "Expense request",
+      "ExpenseAttachment": "Request file"
     },
     "reason": {
       "UnknownEmail": "No account has this email",
@@ -683,13 +714,30 @@
       "Size": "Size in bytes",
       "ScanStatus": "Virus check",
       "FileId": "File",
-      "PhotoFileId": "Photo"
+      "PhotoFileId": "Photo",
+      "RequestType": "Kind of request",
+      "RequestStatus": "Status of the request",
+      "RequesterEmployeeId": "Requested by",
+      "ActualUserEmployeeId": "Used by",
+      "CategoryId": "Category",
+      "ExpenseDate": "Date paid",
+      "TotalAmount": "Total amount",
+      "HasVat": "With VAT",
+      "Odometer": "Odometer",
+      "SupplierId": "Supplier",
+      "SupplierName": "Supplier name",
+      "SubmittedAt": "Sent at",
+      "DeletedAt": "Deleted at",
+      "RequestId": "Request",
+      "Kind": "Kind of file",
+      "RemovedAt": "Removed at"
     }
   },
   "menuGroup": {
     "fleet": "Fleet",
     "company": "Company",
-    "admin": "Administration"
+    "admin": "Administration",
+    "expenses": "Expenses"
   },
   "profile": {
     "name": "Name",
@@ -704,5 +752,53 @@
   },
   "fileScan": {
     "NotScanned": "Not checked"
+  },
+  "expenses": {
+    "title": "My requests",
+    "add": "New expense",
+    "empty": "You have no requests yet. Press “New expense” after you paid for a vehicle.",
+    "continue": "Continue",
+    "view": "View",
+    "request": "Expense request",
+    "noCategory": "Category not chosen",
+    "noAmount": "No amount yet",
+    "receipt": "Receipt",
+    "receiptHelp": "Take a photo of the receipt, or choose a PDF, JPG or PNG file. It is needed before you send.",
+    "addReceipt": "Add receipt",
+    "addOther": "Add another file",
+    "removeFile": "Remove",
+    "noVehicle": "No vehicle is assigned to you. Ask your administrator.",
+    "vehicle": "Vehicle",
+    "category": "Category",
+    "date": "Date you paid",
+    "amount": "Total amount (SAR)",
+    "amountHelp": "The total on the receipt, with VAT.",
+    "hasVat": "The receipt has VAT",
+    "hasVatHelp": "Switch off if no VAT is written on it.",
+    "supplier": "Supplier or workshop",
+    "supplierNeeded": "Supplier or workshop (needed for this category)",
+    "supplierName": "Or write its name",
+    "odometer": "Odometer (km)",
+    "remarks": "What was it for?",
+    "remarksHelp": "For example: filled up on the way to the Jeddah site.",
+    "saveDraft": "Save for later",
+    "send": "Send",
+    "sendTitle": "Send this request?",
+    "sendText": "After sending you cannot change it.",
+    "sent": "Your request was sent",
+    "delete": "Delete draft",
+    "deleteTitle": "Delete this draft?",
+    "deleteText": "It disappears from your list."
+  },
+  "requestStatus": {
+    "Draft": "Not sent yet",
+    "Submitted": "Sent"
+  },
+  "requestType": {
+    "Reimbursement": "Reimbursement"
+  },
+  "attachmentKind": {
+    "Invoice": "Receipt",
+    "Support": "Other file"
   }
 }

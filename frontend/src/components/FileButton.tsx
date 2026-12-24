@@ -38,7 +38,8 @@ export function FileButton({ label, icon, accept, type, onFile }: FileButtonProp
         {label}
       </Button>
       <input
-        ref={input} type="file" accept={accept} hidden aria-label={label}
+        // Not `hidden`: the form styles of Ant Design show file inputs again.
+        ref={input} type="file" accept={accept} style={{ display: 'none' }} aria-label={label}
         onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = '' // The same file can be chosen again after a mistake.

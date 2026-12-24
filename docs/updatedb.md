@@ -25,6 +25,26 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddExpenseRequests
+- **Task:** TASKS.md #2.2 — reimbursement requests with drafts
+- **Apply:** the command above
+- **Added tables** (both also have `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` as usual):
+  - `ExpenseRequests` — one claim
+    - `Id` bigint, NOT NULL, PK
+    - `RequestType` nvarchar(20), NOT NULL — `Reimbursement` (advances come in 2.3)
+    - `RequestStatus` nvarchar(30), NOT NULL — `Draft`, `Submitted`
+    - `RequesterEmployeeId`, `ActualUserEmployeeId` bigint, NOT NULL, FK `Employees`
+    - `VehicleId` bigint, NULL, FK `Vehicles`; `CategoryId` bigint, NULL, FK `ExpenseCategories`; `SupplierId` bigint, NULL, FK `Vendors`
+    - `ExpenseDate` date, NULL; `TotalAmount` decimal(18,2), NULL, check: above 0; `HasVat` bit, NOT NULL
+    - `Odometer` int, NULL; `SupplierName` nvarchar(150), NULL; `Remarks` nvarchar(1000), NULL
+    - `SubmittedAt`, `DeletedAt` datetime2, NULL — a deleted draft is hidden, not removed
+  - `ExpenseAttachments` — files of a request
+    - `Id` bigint, NOT NULL, PK; `RequestId` bigint, NOT NULL, FK `ExpenseRequests`; `FileId` bigint, NOT NULL, FK `StoredFiles`
+    - `Kind` nvarchar(20), NOT NULL — `Invoice`, `Support`
+    - `RemovedAt` datetime2, NULL
+- **Added / changed columns on existing tables:** none
+- **Removed:** none
+
 ### 2026-12-25 · Iqra · AddStoredFiles
 - **Task:** TASKS.md #2.1 — secure file storage
 - **Apply:** the command above. The files themselves are not in the database: see `docs/Dev-Environment.md`, "Uploaded files".

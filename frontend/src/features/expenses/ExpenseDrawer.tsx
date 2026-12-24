@@ -1,0 +1,307 @@
+import {
+  CameraOutlined, DeleteOutlined, PaperClipOutlined, SaveOutlined, SendOutlined, UploadOutlined,
+} from '@ant-design/icons'
+import { Alert, App, Button, Drawer, Form, Input, Select, Spin, Typography } from 'antd'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { DateField } from '../../components/DateField'
+import { companyToday, formatDate } from '../../components/dates'
+import { ErrorResult } from '../../components/ErrorResult'
+import { Field, NumberField, SwitchField, TextField } from '../../components/fields'
+import { FileButton } from '../../components/FileButton'
+import { useLoad } from '../../hooks/useLoad'
+import { toApiError, type ApiError } from '../../services/apiClient'
+import {
+  attachFile, attachmentUrl, deleteDraft, loadChoices, removeAttachment, saveDraft, submitRequest,
+  type Attachment, type ExpenseChoices, type ExpenseInput, type ExpenseRequest,
+} from '../../services/expenses'
+import { toReference } from '../../services/pickLists'
+import { formatMoney } from './money'
+
+interface Props {
+  /** Nothing for a new request. */
+  request?: ExpenseRequest
+  onClose: () => void
+}
+
+export function ExpenseDrawer({ request, onClose }: Props) {
+  const { t } = useTranslation()
+  const title = t(request ? 'expenses.request' : 'expenses.add')
+
+  if (request && request.status !== 'Draft') {
+    return (
+      <Drawer open size={560} title={title} onClose={onClose}>
+        <Sent request={request} />
+      </Drawer>
+    )
+  }
+  return <DraftForm title={title} request={request} onClose={onClose} />
+}
+
+/** A request that was sent is only shown. */
+function Sent({ request }: { request: ExpenseRequest }) {
+  const { t, i18n } = useTranslation()
+  const rows: [string, string | null | undefined][] = [
+    [t('expenses.vehicle'), request.vehicle?.name],
+    [t('expenses.category'), request.category && toReference(request.category, i18n.language).name],
+    [t('expenses.date'), request.expenseDate && formatDate(request.expenseDate)],
+    [t('expenses.amount'), request.totalAmount === null ? null : formatMoney(request.totalAmount)],
+    [t('expenses.hasVat'), t(request.hasVat ? 'assignmentTypes.yes' : 'assignmentTypes.no')],
+    [t('expenses.supplier'), request.supplier?.name ?? request.supplierName],
+    [t('expenses.odometer'), request.odometer?.toLocaleString('en')],
+    [t('expenses.remarks'), request.remarks],
+  ]
+
+  return (
+    <>
+      <dl className="request-details">
+        {rows.map(([label, value]) => value && (
+          <div key={label}>
+            <dt className="secondary">{label}</dt>
+            <dd className="long-text">
+              <bdi>{value}</bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <Attachments request={request} />
+    </>
+  )
+}
+
+function Attachments({ request, onRemove }: { request: ExpenseRequest; onRemove?: (file: Attachment) => void }) {
+  const { t } = useTranslation()
+  return (
+    <ul className="attachments">
+      {request.attachments.map((file) => (
+        <li key={file.id}>
+          <Button icon={<PaperClipOutlined />} href={attachmentUrl(request.id, file.id)} download>
+            <bdi>{file.fileName}</bdi>
+          </Button>
+          <span className="secondary">{t(`attachmentKind.${file.kind}`)}</span>
+          {onRemove && (
+            <Button icon={<DeleteOutlined />} onClick={() => onRemove(file)}>
+              {t('expenses.removeFile')}
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function DraftForm({ title, request, onClose }: Props & { title: string }) {
+  const { t, i18n } = useTranslation()
+  const { message, modal } = App.useApp()
+  const [form] = Form.useForm<ExpenseInput>()
+  const [draft, setDraft] = useState(request)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<ApiError>()
+  const choices = useLoad(loadChoices)
+  const categoryId = Form.useWatch('categoryId', form)
+  const supplierId = Form.useWatch('supplierId', form)
+  const needsSupplier = choices.data?.categories.find((category) => category.id === categoryId)?.requiresSupplier
+
+  const show = (caught: unknown) => {
+    const refused = toApiError(caught)
+    const { field } = refused.details
+    const name = Object.keys(form.getFieldsValue()).find((key) => key === field) as keyof ExpenseInput | undefined
+    if (name) {
+      form.setFields([{ name, errors: [t(`error.${refused.code}.text`)] }])
+      form.scrollToField(name, { block: 'center' })
+    } else setError(refused)
+  }
+
+  /** Saves what is on the screen, and returns the draft as the server has it now. */
+  const save = async () => {
+    await form.validateFields()
+    const saved = await saveDraft(form.getFieldsValue(), draft)
+    setDraft(saved)
+    return saved
+  }
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true)
+    setError(undefined)
+    try {
+      await action()
+    } catch (caught) {
+      // A field the form itself refused already shows why.
+      if (!(typeof caught === 'object' && caught !== null && 'errorFields' in caught)) show(caught)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const keep = () =>
+    run(async () => {
+      await save()
+      void message.success(t('form.saved'))
+      onClose()
+    })
+
+  const send = () =>
+    modal.confirm({
+      title: t('expenses.sendTitle'),
+      content: t('expenses.sendText'),
+      okText: t('expenses.send'),
+      cancelText: t('form.cancel'),
+      onOk: () =>
+        run(async () => {
+          await submitRequest(await save())
+          void message.success(t('expenses.sent'))
+          onClose()
+        }),
+    })
+
+  const remove = () =>
+    modal.confirm({
+      title: t('expenses.deleteTitle'),
+      content: t('expenses.deleteText'),
+      okText: t('expenses.delete'),
+      okButtonProps: { danger: true },
+      cancelText: t('form.cancel'),
+      onOk: () =>
+        run(async () => {
+          if (draft) await deleteDraft(draft)
+          onClose()
+        }),
+    })
+
+  /** A file belongs to a saved request, so the draft is saved first. */
+  const attach = async (kind: Attachment['kind'], file: File) => {
+    setBusy(true)
+    try {
+      const saved = await save()
+      setDraft(await attachFile(saved.id, kind, file))
+      setError(undefined)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const hasReceipt = draft?.attachments.some((file) => file.kind === 'Invoice') === true
+
+  return (
+    <Drawer
+      open
+      title={title}
+      size={560}
+      mask={{ closable: false }}
+      onClose={onClose}
+      footer={
+        <div className="form-footer request-actions">
+          {draft && (
+            <Button size="large" danger icon={<DeleteOutlined />} disabled={busy} onClick={remove}>
+              {t('expenses.delete')}
+            </Button>
+          )}
+          <Button size="large" icon={<SaveOutlined />} disabled={busy || !choices.data} onClick={() => void keep()}>
+            {t('expenses.saveDraft')}
+          </Button>
+          <Button size="large" type="primary" icon={<SendOutlined />} loading={busy} disabled={!choices.data} onClick={send}>
+            {t('expenses.send')}
+          </Button>
+        </div>
+      }
+    >
+      {error && (
+        <Alert
+          className="form-message" type="error" showIcon
+          title={t(`error.${error.code}.title`)} description={t(`error.${error.code}.text`)}
+        />
+      )}
+      {choices.error && <ErrorResult error={choices.error} onRetry={choices.reload} />}
+      {choices.loading && !choices.data && <Spin />}
+      {choices.data && (
+        <Form<ExpenseInput>
+          form={form}
+          layout="vertical"
+          size="large"
+          disabled={busy}
+          initialValues={toInput(request)}
+          onValuesChange={(changed: Partial<ExpenseInput>) => {
+            form.setFields(Object.keys(changed).map((name) => ({ name: name as keyof ExpenseInput, errors: [] })))
+            const category = choices.data?.categories.find((item) => item.id === changed.categoryId)
+            if (category) form.setFieldValue('hasVat', category.vatByDefault)
+          }}
+        >
+          <Typography.Title level={2} className="receipt-title">
+            {t('expenses.receipt')}
+          </Typography.Title>
+          <p className="secondary">{t('expenses.receiptHelp')}</p>
+          {draft && <Attachments request={draft} onRemove={(file) => void run(async () => {
+            setDraft(await removeAttachment(draft.id, file.id))
+          })} />}
+          <div className="receipt-buttons">
+            <FileButton
+              type={hasReceipt ? undefined : 'primary'} icon={<CameraOutlined />}
+              accept="image/jpeg,image/png,application/pdf"
+              label={t('expenses.addReceipt')} onFile={(file) => attach('Invoice', file)}
+            />
+            <FileButton
+              icon={<UploadOutlined />} accept="image/jpeg,image/png,application/pdf"
+              label={t('expenses.addOther')} onFile={(file) => attach('Support', file)}
+            />
+          </div>
+          {choices.data.vehicles.length === 0 && (
+            <Alert className="form-message" type="warning" showIcon title={t('expenses.noVehicle')} />
+          )}
+          <Field name="vehicleId" label={t('expenses.vehicle')}>
+            <Select
+              placeholder={t('form.choose')}
+              options={choices.data.vehicles.map(({ id, name }) => ({ value: id, label: <bdi>{name}</bdi> }))}
+            />
+          </Field>
+          <Field name="categoryId" label={t('expenses.category')}>
+            <Select
+              placeholder={t('form.choose')} options={categoryOptions(choices.data, i18n.language)}
+              showSearch optionFilterProp="label"
+            />
+          </Field>
+          <DateField name="expenseDate" label={t('expenses.date')} max={companyToday()} />
+          <NumberField
+            name="totalAmount" label={t('expenses.amount')} help={t('expenses.amountHelp')}
+            min={0.01} max={999_999_999.99} decimals={2}
+          />
+          <SwitchField name="hasVat" label={t('expenses.hasVat')} help={t('expenses.hasVatHelp')} />
+          <Field name="supplierId" label={t(needsSupplier ? 'expenses.supplierNeeded' : 'expenses.supplier')}>
+            <Select
+              allowClear showSearch optionFilterProp="label" placeholder={t('form.choose')}
+              options={choices.data.suppliers.map(({ id, name }) => ({ value: id, label: name }))}
+            />
+          </Field>
+          {!supplierId && <TextField name="supplierName" label={t('expenses.supplierName')} maxLength={150} />}
+          <NumberField name="odometer" label={t('expenses.odometer')} min={0} max={9_999_999} />
+          <Field name="remarks" label={t('expenses.remarks')} help={t('expenses.remarksHelp')}>
+            <Input.TextArea maxLength={1000} rows={3} dir="auto" />
+          </Field>
+        </Form>
+      )}
+    </Drawer>
+  )
+}
+
+function toInput(request?: ExpenseRequest): Partial<ExpenseInput> {
+  if (!request) return { hasVat: false }
+  const { vehicle, category, supplier, expenseDate, totalAmount, hasVat, odometer, supplierName, remarks } = request
+  return {
+    vehicleId: vehicle?.id, categoryId: category?.id, supplierId: supplier?.id,
+    expenseDate, totalAmount, hasVat, odometer, supplierName, remarks,
+  }
+}
+
+/** Items are listed under the name of their group. */
+function categoryOptions({ categories }: ExpenseChoices, language: string) {
+  const arabic = language === 'ar'
+  const options: { label: string; value?: number; options?: { label: string; value: number }[] }[] = []
+  for (const category of categories) {
+    const item = { value: category.id, label: arabic ? category.nameAr : category.nameEn }
+    const groupName = arabic ? category.groupNameAr : category.groupNameEn
+    const group = options.find((option) => option.options && option.label === groupName)
+    if (!groupName) options.push(item)
+    else if (group) group.options?.push(item)
+    else options.push({ label: groupName, options: [item] })
+  }
+  return options
+}

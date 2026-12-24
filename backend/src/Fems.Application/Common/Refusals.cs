@@ -51,4 +51,11 @@ public static class RuleCodes
     public const string FileEmpty = "file_empty";
     public const string FileTooLarge = "file_too_large";
     public const string FileType = "file_type";
+    public const string NoEmployee = "no_employee";
+    public const string NotDraft = "not_draft";
+    public const string AmountWrong = "amount_wrong";
+    public const string NeededToSubmit = "needed_to_submit";
+    public const string InvoiceNeeded = "invoice_needed";
+    public const string VehicleNotActive = "vehicle_not_active";
+    public const string VehicleNotAuthorized = "vehicle_not_authorized";
 }

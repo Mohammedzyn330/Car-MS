@@ -1,9 +1,10 @@
 import {
   ApartmentOutlined, AppstoreOutlined, BankOutlined, CarOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
-  TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined,
+  TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined, WalletOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 import { RolesPage } from '../features/access/RolesPage'
+import { MyRequestsPage } from '../features/expenses/MyRequestsPage'
 import { UsersPage } from '../features/access/UsersPage'
 import { BranchesPage } from '../features/organization/BranchesPage'
 import { DepartmentsPage } from '../features/organization/DepartmentsPage'
@@ -17,7 +18,7 @@ import { VehiclesPage } from '../features/vehicles/VehiclesPage'
 import type en from '../i18n/en.json'
 
 /** In the order of the menu. */
-export const menuGroups = ['fleet', 'company', 'admin'] as const
+export const menuGroups = ['expenses', 'fleet', 'company', 'admin'] as const
 
 export interface PageInfo {
   group: (typeof menuGroups)[number]
@@ -32,6 +33,10 @@ export interface PageInfo {
 const masters = ['admin.masters.manage']
 
 export const pages: PageInfo[] = [
+  {
+    group: 'expenses', path: '/my-requests', label: 'myRequests', icon: <WalletOutlined />,
+    permissions: ['expense.create', 'expense.view.own'], element: <MyRequestsPage />,
+  },
   {
     group: 'fleet', path: '/vehicles', label: 'vehicles', icon: <CarOutlined />, element: <VehiclesPage />,
     permissions: ['vehicle.view', 'vehicle.manage', 'vehicle.assign', 'vehicle.documents.manage'],

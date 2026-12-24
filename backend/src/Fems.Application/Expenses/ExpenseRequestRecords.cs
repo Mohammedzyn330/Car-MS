@@ -1,0 +1,62 @@
+using System.ComponentModel.DataAnnotations;
+using Fems.Application.Common;
+using Fems.Application.Files;
+using Fems.Application.Organization;
+using Fems.Domain.Expenses;
+
+namespace Fems.Application.Expenses;
+
+/// <summary>Everything may be empty: a draft is saved as far as the employee got.</summary>
+public sealed record ExpenseRequestInput(
+    long? VehicleId,
+    long? CategoryId,
+    DateOnly? ExpenseDate,
+    decimal? TotalAmount,
+    bool HasVat,
+    [Range(0, 9_999_999)] int? Odometer,
+    long? SupplierId,
+    [MaxLength(150)] string? SupplierName,
+    [MaxLength(1000)] string? Remarks,
+    byte[]? RowVersion);
+
+public sealed record RowVersionInput([Required] byte[]? RowVersion);
+
+public sealed record AttachmentView(long Id, AttachmentKind Kind, string FileName);
+
+public sealed record ExpenseRequestView(
+    long Id, RequestStatus Status, Reference? Vehicle, LookupReference? Category, DateOnly? ExpenseDate,
+    decimal? TotalAmount, bool HasVat, int? Odometer, Reference? Supplier, string? SupplierName, string? Remarks,
+    IReadOnlyList<AttachmentView> Attachments, DateTime CreatedAt, DateTime? SubmittedAt, byte[] RowVersion);
+
+public sealed record CategoryChoice(
+    long Id, string NameEn, string NameAr, string? GroupNameEn, string? GroupNameAr, bool VatByDefault,
+    bool RequiresSupplier);
+
+/// <summary>What the form offers.</summary>
+public sealed record ExpenseChoices(
+    IReadOnlyList<Reference> Vehicles, IReadOnlyList<CategoryChoice> Categories, IReadOnlyList<Reference> Suppliers);
+
+/// <summary>The signed-in employee's own requests. Nobody else's can be reached here.</summary>
+public interface IExpenseRequestService
+{
+    Task<IReadOnlyList<ExpenseRequestView>> ListAsync(CancellationToken cancellationToken);
+
+    Task<ExpenseRequestView> GetAsync(long id, CancellationToken cancellationToken);
+
+    Task<ExpenseChoices> ChoicesAsync(CancellationToken cancellationToken);
+
+    Task<ExpenseRequestView> CreateAsync(ExpenseRequestInput input, CancellationToken cancellationToken);
+
+    Task<ExpenseRequestView> UpdateAsync(long id, ExpenseRequestInput input, CancellationToken cancellationToken);
+
+    Task<ExpenseRequestView> SubmitAsync(long id, byte[] rowVersion, CancellationToken cancellationToken);
+
+    Task DeleteAsync(long id, byte[] rowVersion, CancellationToken cancellationToken);
+
+    Task<ExpenseRequestView> AttachAsync(
+        long id, AttachmentKind kind, FileUpload upload, CancellationToken cancellationToken);
+
+    Task<ExpenseRequestView> RemoveAttachmentAsync(long id, long attachmentId, CancellationToken cancellationToken);
+
+    Task<FileDownload> OpenAttachmentAsync(long id, long attachmentId, CancellationToken cancellationToken);
+}
