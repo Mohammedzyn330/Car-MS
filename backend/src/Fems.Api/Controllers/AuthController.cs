@@ -67,8 +67,9 @@ public sealed class AuthController(
     /// <summary>Works without a session too, so signing out twice is not an error.</summary>
     [HttpPost("logout")]
     [AllowAnonymous]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
+        if (User.GetUserId() is { } userId) await loginService.RecordLogoutAsync(userId, cancellationToken);
         await HttpContext.SignOutAsync();
         return NoContent();
     }

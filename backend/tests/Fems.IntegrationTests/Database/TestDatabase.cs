@@ -1,4 +1,5 @@
 using Fems.Application.Common;
+using Fems.Infrastructure.Audit;
 using Fems.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,9 @@ public sealed class TestDatabase : IAsyncLifetime
     public FemsDbContext CreateContext(long? userId = null, TimeProvider? clock = null) => new(
         (DbContextOptions<FemsDbContext>)new DbContextOptionsBuilder<FemsDbContext>()
             .UseFemsSqlServer(ConnectionString)
-            .AddInterceptors(new AuditColumnsInterceptor(new TestUser(userId), clock ?? TimeProvider.System))
+            .AddInterceptors(
+                new AuditColumnsInterceptor(new TestUser(userId), clock ?? TimeProvider.System),
+                new AuditLogInterceptor(new TestUser(userId), clock ?? TimeProvider.System))
             .Options);
 
     public async Task InitializeAsync()
@@ -42,7 +45,12 @@ public sealed class TestDatabase : IAsyncLifetime
             : throw new InvalidOperationException($"Tests only run on the database Fems_Test, not '{name}'.");
     }
 
-    private sealed record TestUser(long? UserId) : ICurrentUser;
+    private sealed record TestUser(long? UserId) : ICurrentUser
+    {
+        public string? IpAddress => null;
+
+        public string? CorrelationId => null;
+    }
 }
 
 /// <summary>Test classes in this collection share the database and run one after another.</summary>

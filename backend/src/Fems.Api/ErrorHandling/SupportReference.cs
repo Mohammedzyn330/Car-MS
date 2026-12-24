@@ -6,6 +6,7 @@ namespace Fems.Api.ErrorHandling;
 public static class SupportReference
 {
     public static void AddTo(ProblemDetailsContext context) =>
-        context.ProblemDetails.Extensions["traceId"] =
-            Activity.Current?.TraceId.ToString() ?? context.HttpContext.TraceIdentifier;
+        context.ProblemDetails.Extensions["traceId"] = Of(context.HttpContext);
+
+    public static string Of(HttpContext context) => Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier;
 }

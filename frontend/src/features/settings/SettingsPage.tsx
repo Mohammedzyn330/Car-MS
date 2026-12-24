@@ -8,15 +8,7 @@ import { FormDrawer } from '../../components/FormDrawer'
 import { StatusTag } from '../../components/StatusTag'
 import { useLoad } from '../../hooks/useLoad'
 import { loadSettings, saveSetting, type Setting } from '../../services/settings'
-
-/** The dots in the keys have a meaning in the text files, so each setting has a short name there. */
-const texts = {
-  'Vat.Rate': 'vatRate',
-  'Advance.MaxAmount': 'advanceMax',
-  'Advance.SettlementDays': 'advanceDays',
-  'Advance.RestrictWhenOverdue': 'advanceOverdue',
-  'Approval.SeparatePayerFromApprover': 'separatePayer',
-} as const
+import { settingTexts } from './settingTexts'
 
 export function SettingsPage() {
   const { t } = useTranslation()
@@ -35,9 +27,9 @@ export function SettingsPage() {
         <section key={setting.key} className="setting" aria-labelledby={setting.key}>
           <div className="setting-text">
             <Typography.Title level={2} className="setting-title" id={setting.key}>
-              {t(`settings.${texts[setting.key]}.title`)}
+              {t(`settings.${settingTexts[setting.key]}.title`)}
             </Typography.Title>
-            <div className="secondary">{t(`settings.${texts[setting.key]}.help`)}</div>
+            <div className="secondary">{t(`settings.${settingTexts[setting.key]}.help`)}</div>
           </div>
           <SettingValue setting={setting} />
           <Button icon={<EditOutlined />} onClick={() => setEditing(setting)}>
@@ -75,8 +67,8 @@ function SettingValue({ setting: { key, value, valueType } }: { setting: Setting
 function SettingForm({ setting, onClose }: { setting: Setting; onClose: (saved: boolean) => void }) {
   const { t } = useTranslation()
   const { value, valueType, required, min, max, decimals } = setting
-  const label = t(`settings.${texts[setting.key]}.title`)
-  const help = t(`settings.${texts[setting.key]}.help`)
+  const label = t(`settings.${settingTexts[setting.key]}.title`)
+  const help = t(`settings.${settingTexts[setting.key]}.help`)
   const isSwitch = valueType === 'Boolean'
 
   return (

@@ -1,5 +1,5 @@
 import {
-  ApartmentOutlined, AppstoreOutlined, BankOutlined, CarOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
+  ApartmentOutlined, AppstoreOutlined, BankOutlined, CarOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
   TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
@@ -9,6 +9,7 @@ import { BranchesPage } from '../features/organization/BranchesPage'
 import { DepartmentsPage } from '../features/organization/DepartmentsPage'
 import { EmployeesPage } from '../features/organization/EmployeesPage'
 import { VendorsPage } from '../features/organization/VendorsPage'
+import { AuditPage } from '../features/audit/AuditPage'
 import { CategoriesPage } from '../features/settings/CategoriesPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { AssignmentTypesPage, VehicleTypesPage } from '../features/vehicles/VehicleTypePages'
@@ -58,6 +59,9 @@ export const pages: PageInfo[] = [
   {
     path: '/settings', label: 'settings', icon: <SettingOutlined />,
     permissions: ['admin.settings.manage'], element: <SettingsPage />,
+  },
+  {
+    path: '/audit-log', label: 'auditLog', icon: <HistoryOutlined />, permissions: ['audit.view'], element: <AuditPage />,
   },
 ]
 

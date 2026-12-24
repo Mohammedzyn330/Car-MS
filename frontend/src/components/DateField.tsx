@@ -9,16 +9,19 @@ interface DateInputProps {
   min?: string
   /** The last day that can be chosen. */
   max?: string
+  placeholder?: string
   // Set by the form.
   id?: string
   value?: string | null
   onChange?: (value: string | null) => void
 }
 
-function DateInput({ min, max, id, value, onChange }: DateInputProps) {
+export function DateInput({ min, max, placeholder, id, value, onChange }: DateInputProps) {
   return (
     <DatePicker
       id={id}
+      placeholder={placeholder}
+      aria-label={placeholder}
       className="date-input"
       format={DATE_FORMAT}
       inputReadOnly // No keyboard on a phone; the user taps the day.

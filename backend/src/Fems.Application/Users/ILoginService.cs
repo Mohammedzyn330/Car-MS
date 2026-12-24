@@ -13,6 +13,9 @@ public interface ILoginService
 
     /// <summary>The signed-in user's email, or null when the session must end (deactivated or password changed).</summary>
     Task<string?> FindSessionEmailAsync(long userId, string securityStamp, CancellationToken cancellationToken);
+
+    /// <summary>For the audit log.</summary>
+    Task RecordLogoutAsync(long userId, CancellationToken cancellationToken);
 }
 
 public abstract record LoginResult

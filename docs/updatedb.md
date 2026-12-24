@@ -25,6 +25,25 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddAuditLog
+- **Task:** TASKS.md #1.9 — audit log
+- **Apply:** the command above
+- **Added tables:**
+  - `AuditLogs` — who did what, and when. Kept forever (Q22). Without the usual `CreatedAt` to `RowVersion`, because a row never changes.
+    - `Id` bigint, NOT NULL, PK
+    - `At` datetime2, NOT NULL, index — UTC
+    - `UserId` bigint, NULL, index — empty for a failed login and for the system itself; no FK
+    - `Action` nvarchar(20), NOT NULL — `Added`, `Changed`, `Removed`, `SignedIn`, `SignInFailed` or `SignedOut`
+    - `EntityType` nvarchar(100), NOT NULL; `EntityId` bigint, NULL — which record; index on both
+    - `EntityName` nvarchar(500), NULL — the name of the record at that moment (not in the design; without it nobody can read the log)
+    - `OldValues` nvarchar(max), NULL; `NewValues` nvarchar(max), NULL — JSON with only the changed fields
+    - `IpAddress` nvarchar(45), NULL; `CorrelationId` nvarchar(100), NULL — the same reference as in the log file
+- **Added / changed columns on existing tables:** none
+- **Added trigger:** `TR_AuditLogs_AppendOnly` refuses every UPDATE and DELETE on `AuditLogs`, for every account
+- **Added database role:** `fems_app` — may read and write data, but not change or delete audit rows and not change tables. At go-live the account of the program gets only this role; migrations run with another account.
+- **Removed:** none
+- **For a new table:** add it to `AuditCatalog` and add its fields to `audit.record` / `audit.fields` in both text files. A test fails until that is done.
+
 ### 2026-12-25 · Iqra · AddExpenseCategories
 - **Task:** TASKS.md #1.8 — expense categories and system settings
 - **Apply:** the command above. It also adds the categories of BRD §5 (9 groups, 55 items) when the table is empty, and every setting that is missing.

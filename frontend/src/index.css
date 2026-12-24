@@ -83,6 +83,27 @@ body {
   gap: 8px;
 }
 
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-block-end: 16px;
+}
+
+.audit-filters .date-input {
+  min-height: 44px;
+}
+
+.audit-facts {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+
+.audit-facts dd {
+  margin: 0;
+}
+
 .setting {
   display: flex;
   flex-wrap: wrap;

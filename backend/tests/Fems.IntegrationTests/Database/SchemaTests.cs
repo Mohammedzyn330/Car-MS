@@ -27,7 +27,9 @@ public class SchemaTests(TestDatabase database)
             "UpdatedAt datetime2 YES", "UpdatedBy bigint YES", "RowVersion timestamp NO",
         ];
 
-        var tables = (await ReadColumnsAsync()).GroupBy(c => c.TableName).ToList();
+        var tables = (await ReadColumnsAsync())
+            .Where(c => c.TableName != "AuditLogs") // Never changes, so it has no "updated" columns.
+            .GroupBy(c => c.TableName).ToList();
 
         tables.Should().NotBeEmpty();
         foreach (var table in tables)

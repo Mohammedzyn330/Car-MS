@@ -1,3 +1,4 @@
+using Fems.Infrastructure.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,11 +13,14 @@ public static class PersistenceExtensions
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<AuditColumnsInterceptor>();
+        services.AddScoped<AuditLogInterceptor>();
 
         return services.AddDbContext<FemsDbContext>((provider, options) => options
             .UseFemsSqlServer(configuration.GetConnectionString("Default") ?? throw new InvalidOperationException(
                 "The connection string 'Default' is missing. See docs/Dev-Environment.md §3."))
-            .AddInterceptors(provider.GetRequiredService<AuditColumnsInterceptor>()));
+            .AddInterceptors(
+                provider.GetRequiredService<AuditColumnsInterceptor>(),
+                provider.GetRequiredService<AuditLogInterceptor>()));
     }
 
     /// <summary>SQL Server plus the permissions and starter records, which are added with every database update.</summary>

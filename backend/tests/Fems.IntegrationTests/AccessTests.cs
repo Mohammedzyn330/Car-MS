@@ -183,7 +183,9 @@ public sealed class AccessTests(TestDatabase database, SharedApi shared) : IClas
         }
 
         (await StatusAsync(client, $"{Records}/{Uri.EscapeDataString("1 " + attack)}")).Should().Be(HttpStatusCode.NotFound);
-        (await CountRowsAsync()).Should().BeEquivalentTo(before, "every table still exists with the same rows");
+        // The two failed logins are in the audit log. Nothing else changed.
+        var expected = before.Select(t => t.Name == "AuditLogs" ? t with { Rows = t.Rows + 2 } : t);
+        (await CountRowsAsync()).Should().BeEquivalentTo(expected, "every table still exists with the same rows");
         (await StatusAsync(client, Records)).Should().Be(HttpStatusCode.OK);
     }
 

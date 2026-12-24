@@ -1,10 +1,11 @@
-import { CheckCircleFilled, ClockCircleFilled, CloseCircleFilled, StopOutlined } from '@ant-design/icons'
+import { CheckCircleFilled, ClockCircleFilled, CloseCircleFilled, EditFilled, StopOutlined } from '@ant-design/icons'
 import { Tag } from 'antd'
 
 const looks = {
   good: { color: 'success', iconColor: '#237804', icon: <CheckCircleFilled /> },
   waiting: { color: 'warning', iconColor: '#ad4e00', icon: <ClockCircleFilled /> },
   bad: { color: 'error', iconColor: '#cf1322', icon: <CloseCircleFilled /> },
+  info: { color: 'processing', iconColor: '#0958d9', icon: <EditFilled /> },
   off: { color: 'default', iconColor: '#595959', icon: <StopOutlined /> },
 }
 

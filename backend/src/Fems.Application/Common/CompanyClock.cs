@@ -18,4 +18,8 @@ public sealed class CompanyClock(TimeProvider clock, IOptions<CompanySettings> s
 
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
         clock.GetUtcNow(), settings.Value.TimeZone).DateTime);
+
+    /// <summary>The moment this day begins where the company is, in UTC.</summary>
+    public DateTime StartOfDay(DateOnly day) => TimeZoneInfo.ConvertTimeToUtc(
+        day.ToDateTime(TimeOnly.MinValue), TimeZoneInfo.FindSystemTimeZoneById(settings.Value.TimeZone));
 }
