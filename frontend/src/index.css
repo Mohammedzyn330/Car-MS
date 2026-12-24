@@ -83,6 +83,28 @@ body {
   gap: 8px;
 }
 
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding-block: 16px;
+  border-block-start: 1px solid #f0f0f0;
+}
+
+.setting-text {
+  flex: 1 1 260px;
+}
+
+.app-page .setting-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.setting-value {
+  font-size: 18px;
+}
+
 .secondary {
   color: #595959;
   font-size: 14px;

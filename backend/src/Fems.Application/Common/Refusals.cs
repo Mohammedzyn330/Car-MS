@@ -46,4 +46,6 @@ public static class RuleCodes
     public const string LastDayNeeded = "last_day_needed";
     public const string DocumentNameNeeded = "document_name_needed";
     public const string RenewalNotLater = "renewal_not_later";
+    public const string OnlyTwoLevels = "only_two_levels";
+    public const string InvalidSetting = "invalid_setting";
 }

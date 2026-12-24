@@ -1,5 +1,8 @@
+using Fems.Application.Common;
 using Fems.Application.Organization;
 using Fems.Application.Vehicles;
+using Fems.Domain.Common;
+using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
 using Fems.Domain.Vehicles;
 using Fems.Infrastructure.Persistence;
@@ -58,6 +61,13 @@ public sealed class PickListService(FemsDbContext db) : IPickListService
         TakeAsync(
             Lookups<VehicleAssignmentType>(search)
                 .Select(l => new AssignmentTypeReference(l.Id, l.NameEn, l.NameAr, l.RequiresLastDay)),
+            cancellationToken);
+
+    public Task<IReadOnlyList<LookupReference>> ExpenseCategoryGroupsAsync(
+        string? search, CancellationToken cancellationToken) =>
+        TakeAsync(
+            Lookups<ExpenseCategory>(search).Where(c => c.ParentId == null)
+                .Select(c => new LookupReference(c.Id, c.NameEn, c.NameAr)),
             cancellationToken);
 
     private IQueryable<T> Lookups<T>(string? search) where T : Lookup =>

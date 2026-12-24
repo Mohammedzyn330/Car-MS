@@ -25,6 +25,24 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddExpenseCategories
+- **Task:** TASKS.md #1.8 — expense categories and system settings
+- **Apply:** the command above. It also adds the categories of BRD §5 (9 groups, 55 items) when the table is empty, and every setting that is missing.
+- **Added tables** (also with `Id` and the usual `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion`):
+  - `ExpenseCategories` — groups and the items below them, two levels
+    - `ParentId` bigint, NULL, FK `ExpenseCategories` — empty for a group
+    - `NameEn` nvarchar(100), NOT NULL; `NameAr` nvarchar(100), NOT NULL — each unique inside its group
+    - `Description` nvarchar(300), NULL
+    - `VatApplicableByDefault` bit, NOT NULL — Q16
+    - `RequiresSupplier` bit, NOT NULL
+    - `IsFine` bit, NOT NULL — traffic fines (Q3); an item follows its group
+    - `PolicyVersion` int, NOT NULL — starts at 1, goes up with every change
+    - `IsActive` bit, NOT NULL
+    - Not built: `Code` (the name is enough), `DefaultLimit` and `ExtraApprovalRule` (question for Mohammed)
+- **Added / changed columns on existing tables:** none
+- **Added rows in `SystemSettings`:** `Vat.Rate` = 15 (Q4), `Advance.MaxAmount` and `Advance.SettlementDays` empty (Q2), `Advance.RestrictWhenOverdue` = false (Q2), `Approval.SeparatePayerFromApprover` = true (Q15)
+- **Removed:** none
+
 ### 2026-12-24 · Iqra · AddVehicles
 - **Task:** TASKS.md #1.7 — vehicles, their types, documents and assignments
 - **Apply:** the command above. It also adds the first vehicle types (Car, Van, Truck) and assignment types (Permanent, Temporary, Pool) when these tables are empty.

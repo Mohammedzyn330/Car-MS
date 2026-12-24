@@ -110,4 +110,7 @@ public interface IPickListService
 
     Task<IReadOnlyList<AssignmentTypeReference>> VehicleAssignmentTypesAsync(
         string? search, CancellationToken cancellationToken);
+
+    /// <summary>The groups, not the items below them.</summary>
+    Task<IReadOnlyList<LookupReference>> ExpenseCategoryGroupsAsync(string? search, CancellationToken cancellationToken);
 }

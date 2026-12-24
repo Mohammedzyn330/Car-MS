@@ -1,3 +1,4 @@
+using Fems.Domain.Common;
 using Fems.Domain.Organization;
 using Fems.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;

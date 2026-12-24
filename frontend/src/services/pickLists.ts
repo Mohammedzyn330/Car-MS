@@ -22,6 +22,7 @@ export type PickItem = z.infer<typeof pickItemSchema>
 
 export type PickListKind =
   | 'branches' | 'departments' | 'employees' | 'roles' | 'users' | 'vehicle-types' | 'vehicle-assignment-types'
+  | 'expense-category-groups'
 
 export function loadPickList(
   kind: PickListKind, search: string, language: string, branchId?: number,

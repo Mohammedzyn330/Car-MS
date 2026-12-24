@@ -186,6 +186,14 @@
     "renewal_not_later": {
       "title": "Check the expiry day",
       "text": "The new document must expire later than the current one. To fix a mistake, use \"Correct\"."
+    },
+    "only_two_levels": {
+      "title": "This group cannot be chosen",
+      "text": "A category is a main group, or it belongs to a main group. A group that has its own categories cannot move below another one."
+    },
+    "invalid_setting": {
+      "title": "This value is not allowed",
+      "text": "Check the value and try again."
     }
   },
   "menu": {
@@ -199,7 +207,9 @@
     "roles": "Roles",
     "vehicles": "Vehicles",
     "vehicleTypes": "Vehicle types",
-    "assignmentTypes": "Assignment types"
+    "assignmentTypes": "Assignment types",
+    "categories": "Expense categories",
+    "settings": "Settings"
   },
   "list": {
     "search": "Search",
@@ -216,6 +226,8 @@
     "required": "Please fill this in",
     "choose": "Choose",
     "nothingFound": "Nothing found",
+    "numberWrong": "Write a number from {{min}} to {{max}}, with at most {{decimals}} digits after the point",
+    "wholeNumberWrong": "Write a whole number from {{min}} to {{max}}",
     "phoneWrong": "Write a phone number, for example +966500000000"
   },
   "field": {
@@ -478,5 +490,46 @@
     "Valid": "Valid",
     "Expired": "Expired",
     "Replaced": "Replaced"
+  },
+  "categories": {
+    "title": "Expense categories",
+    "add": "Add category",
+    "mainGroup": "Main group",
+    "group": "Belongs to",
+    "groupHelp": "Leave empty to make a main group",
+    "groupOff": "Group is inactive",
+    "vat": "Usually has VAT",
+    "vatHelp": "A new request starts like this. The employee can change it.",
+    "supplier": "Needs a supplier",
+    "supplierHelp": "The employee must choose the shop or workshop",
+    "fine": "Traffic fines",
+    "fineHelp": "For each fine someone decides who pays: the company or the employee",
+    "policyVersion": "Version"
+  },
+  "settings": {
+    "title": "Settings",
+    "notSet": "Not set yet",
+    "on": "On",
+    "off": "Off",
+    "vatRate": {
+      "title": "VAT rate (%)",
+      "help": "Used to work out the VAT in an amount"
+    },
+    "advanceMax": {
+      "title": "Highest advance (SAR)",
+      "help": "An employee cannot ask for more. Nobody can ask for an advance until this is set."
+    },
+    "advanceDays": {
+      "title": "Days to settle an advance",
+      "help": "The employee must bring the invoices within this many days. Nobody can ask for an advance until this is set."
+    },
+    "advanceOverdue": {
+      "title": "Stop new advances when one is late",
+      "help": "An employee with a late advance cannot ask for another one"
+    },
+    "separatePayer": {
+      "title": "Approving and paying by different people",
+      "help": "Whoever approved a request cannot pay it too. Keep this on to protect the company money."
+    }
   }
 }

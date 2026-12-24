@@ -467,7 +467,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         ["type"] = type, ["provider"] = "Test Insurer", ["reference"] = "POL-1", ["expiryDate"] = expiry,
     };
 
-    private async Task<long> TypeIdAsync<T>(string name) where T : Lookup
+    private async Task<long> TypeIdAsync<T>(string name) where T : Fems.Domain.Common.Lookup
     {
         await using var db = database.CreateContext();
         return await db.Set<T>().Where(t => t.NameEn == name).Select(t => t.Id).SingleAsync();

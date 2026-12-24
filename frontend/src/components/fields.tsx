@@ -44,11 +44,36 @@ export function TextField({ maxLength, ltr, mixed, inputMode, required, rules = 
   )
 }
 
-/** A whole number, typed with the number keys of a phone. */
-export function NumberField({ min, max, onEdit, ...field }: FieldProps & { min: number; max: number; onEdit?: () => void }) {
+interface NumberFieldProps extends FieldProps {
+  min: number
+  max: number
+  /** Digits after the point. None for a whole number. */
+  decimals?: number
+  onEdit?: () => void
+}
+
+/**
+ * A number, typed with the number keys of a phone. A wrong number is refused with a message. The limits are not given to
+ * the input, because it would quietly change 150 to 100, and nobody would notice that something else was saved.
+ */
+export function NumberField({ min, max, decimals = 0, onEdit, rules = [], ...field }: NumberFieldProps) {
+  const { t } = useTranslation()
+  const allowed = (value: number) => value >= min && value <= max && Number(value.toFixed(decimals)) === value
+  const message = t(decimals > 0 ? 'form.numberWrong' : 'form.wholeNumberWrong', {
+    min, max: decimals > 0 ? max.toLocaleString('en') : max, decimals,
+  })
+  const limits = {
+    validator: (_: unknown, value: number | null | undefined) =>
+      value == null || allowed(value) ? Promise.resolve() : Promise.reject(new Error(message)),
+  }
   return (
-    <Field {...field}>
-      <InputNumber className="wide-input" min={min} max={max} precision={0} controls={false} inputMode="numeric" onChange={onEdit} />
+    <Field {...field} rules={[limits, ...rules]}>
+      <InputNumber
+        className="wide-input"
+        controls={false}
+        inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+        onChange={onEdit}
+      />
     </Field>
   )
 }

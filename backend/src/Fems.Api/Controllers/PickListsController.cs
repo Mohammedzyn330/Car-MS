@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Fems.Api.Authentication;
 using Fems.Application.Access;
+using Fems.Application.Common;
 using Fems.Application.Organization;
 using Fems.Application.Vehicles;
 using Microsoft.AspNetCore.Authorization;
@@ -56,4 +57,10 @@ public sealed class PickListsController(IPickListService lists) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<AssignmentTypeReference>>> VehicleAssignmentTypes(
         [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
         Ok(await lists.VehicleAssignmentTypesAsync(search, cancellationToken));
+
+    [HttpGet("expense-category-groups")]
+    [RequirePermission(PermissionKeys.AdminCategoriesManage)]
+    public async Task<ActionResult<IReadOnlyList<LookupReference>>> ExpenseCategoryGroups(
+        [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
+        Ok(await lists.ExpenseCategoryGroupsAsync(search, cancellationToken));
 }

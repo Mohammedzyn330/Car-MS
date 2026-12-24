@@ -1,6 +1,6 @@
 import {
-  ApartmentOutlined, BankOutlined, CarOutlined, SafetyCertificateOutlined, ShopOutlined, TagsOutlined, TeamOutlined,
-  UnorderedListOutlined, UserOutlined,
+  ApartmentOutlined, AppstoreOutlined, BankOutlined, CarOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
+  TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 import { RolesPage } from '../features/access/RolesPage'
@@ -9,6 +9,8 @@ import { BranchesPage } from '../features/organization/BranchesPage'
 import { DepartmentsPage } from '../features/organization/DepartmentsPage'
 import { EmployeesPage } from '../features/organization/EmployeesPage'
 import { VendorsPage } from '../features/organization/VendorsPage'
+import { CategoriesPage } from '../features/settings/CategoriesPage'
+import { SettingsPage } from '../features/settings/SettingsPage'
 import { AssignmentTypesPage, VehicleTypesPage } from '../features/vehicles/VehicleTypePages'
 import { VehiclesPage } from '../features/vehicles/VehiclesPage'
 import type en from '../i18n/en.json'
@@ -44,10 +46,18 @@ export const pages: PageInfo[] = [
     path: '/assignment-types', label: 'assignmentTypes', icon: <UnorderedListOutlined />,
     permissions: ['vehicle.manage'], element: <AssignmentTypesPage />,
   },
+  {
+    path: '/categories', label: 'categories', icon: <AppstoreOutlined />,
+    permissions: ['admin.categories.manage'], element: <CategoriesPage />,
+  },
   { path: '/users', label: 'users', icon: <UserOutlined />, permissions: ['admin.users.manage'], element: <UsersPage /> },
   {
     path: '/roles', label: 'roles', icon: <SafetyCertificateOutlined />,
     permissions: ['admin.roles.manage'], element: <RolesPage />,
+  },
+  {
+    path: '/settings', label: 'settings', icon: <SettingOutlined />,
+    permissions: ['admin.settings.manage'], element: <SettingsPage />,
   },
 ]
 

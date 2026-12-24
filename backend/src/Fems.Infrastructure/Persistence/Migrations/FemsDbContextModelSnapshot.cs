@@ -287,6 +287,78 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Fems.Domain.Expenses.ExpenseCategory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("CreatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFine")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("ParentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("PolicyVersion")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequiresSupplier")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("UpdatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("VatApplicableByDefault")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "ParentId", "NameAr" }, "IX_ExpenseCategories_NameAr")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "ParentId", "NameEn" }, "IX_ExpenseCategories_NameEn")
+                        .IsUnique();
+
+                    b.ToTable("ExpenseCategories", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ExpenseCategories_Parent", "ParentId IS NULL OR ParentId <> Id");
+                        });
+                });
+
             modelBuilder.Entity("Fems.Domain.Organization.Branch", b =>
                 {
                     b.Property<long>("Id")
@@ -1140,6 +1212,16 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Fems.Domain.Expenses.ExpenseCategory", b =>
+                {
+                    b.HasOne("Fems.Domain.Expenses.ExpenseCategory", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("Fems.Domain.Organization.Branch", b =>

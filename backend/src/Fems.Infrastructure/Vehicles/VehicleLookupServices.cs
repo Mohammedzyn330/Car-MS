@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Fems.Application.Access;
 using Fems.Application.Common;
 using Fems.Application.Vehicles;
+using Fems.Domain.Common;
 using Fems.Domain.Vehicles;
 using Fems.Infrastructure.MasterData;
 using Fems.Infrastructure.Persistence;

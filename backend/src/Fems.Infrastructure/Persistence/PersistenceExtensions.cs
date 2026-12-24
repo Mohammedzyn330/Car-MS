@@ -34,5 +34,6 @@ public static class PersistenceExtensions
     {
         AccessSeeder.Seed(db);
         VehicleSeeder.Seed(db);
+        ExpenseSeeder.Seed(db);
     }
 }

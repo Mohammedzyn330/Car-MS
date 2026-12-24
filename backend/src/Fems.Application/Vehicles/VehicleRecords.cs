@@ -5,9 +5,6 @@ using Fems.Domain.Vehicles;
 
 namespace Fems.Application.Vehicles;
 
-/// <summary>A choice with a name in both languages. The frontend shows the one of the user.</summary>
-public sealed record LookupReference(long Id, string NameEn, string NameAr);
-
 /// <summary>For the form, which asks for the last day when the type needs one.</summary>
 public sealed record AssignmentTypeReference(long Id, string NameEn, string NameAr, bool RequiresLastDay);
 
