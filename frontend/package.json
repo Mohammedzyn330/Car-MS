@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
+    "@fontsource-variable/alexandria": "^5.3.1",
     "antd": "^6.7.4",
     "dayjs": "^1.11.23",
     "i18next": "^27.2.16",

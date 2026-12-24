@@ -9,6 +9,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// jsdom does not know which motion the user wants.
+window.matchMedia ??= (query) => Object.assign(new EventTarget(), { matches: false, media: query, onchange: null, addListener() {}, removeListener() {} })
+
 // jsdom has no layout, so it lacks this browser feature that Ant Design's tables need.
 globalThis.ResizeObserver ??= class {
   observe() {}

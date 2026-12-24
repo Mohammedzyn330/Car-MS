@@ -14,6 +14,10 @@ import { LanguagePage } from './features/login/LanguagePage'
 import { LoginPage } from './features/login/LoginPage'
 import { useSession } from './features/session/useSession'
 import type { Language } from './i18n'
+import { AppBackground } from './motion/AppBackground'
+import { FloatingCards } from './motion/FloatingCards'
+import { followPointer, releasePointer } from './motion/pointer'
+import { wave } from './motion/ripple'
 import { toApiError } from './services/apiClient'
 
 const datePicker = antArabic.DatePicker
@@ -44,9 +48,10 @@ export default function App() {
   }, [language, direction, t])
 
   return (
-    <ConfigProvider theme={theme} direction={direction} locale={language === 'ar' ? arLocale : enLocale}>
+    <ConfigProvider theme={theme} wave={wave} direction={direction} locale={language === 'ar' ? arLocale : enLocale}>
       <AntApp>
         <Layout className="app">
+          <AppBackground />
           <Layout.Header className="app-header">
             {ready && (
               <Button
@@ -69,7 +74,8 @@ export default function App() {
               <SignedInArea session={session} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} onLanguage={chooseLanguage} />
             </BrowserRouter>
           ) : (
-            <Layout.Content className="app-content app-backdrop">
+            <Layout.Content className="app-content" onPointerMove={followPointer} onPointerLeave={releasePointer}>
+              <FloatingCards />
               {state.kind === 'loading' && (
                 <div role="status">
                   <Spin size="large" /> {t('app.loading')}

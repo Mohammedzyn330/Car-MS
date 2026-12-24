@@ -6,6 +6,7 @@ import { HomePage } from '../features/home/HomePage'
 import { ProfilePage } from '../features/session/ProfilePage'
 import { SessionContext } from '../features/session/SessionContext'
 import type { Language } from '../i18n'
+import { MenuHighlight } from '../motion/MenuHighlight'
 import type { Session } from '../services/authService'
 import { groupPages, pagesFor, type PageInfo } from './pages'
 
@@ -22,8 +23,9 @@ export function SignedInArea({ session, menuOpen, onMenuClose, onLanguage }: Sig
   const { pathname } = useLocation()
   const pages = pagesFor(session.permissions)
   const groups = groupPages(pages)
-  const toItem = ({ path, icon, label }: PageInfo) => ({
-    key: path, icon, label: <Link to={path}>{t(`menu.${label}`)}</Link>,
+  const tone = `tone-${pages.find((page) => page.path === pathname)?.group ?? 'fleet'}`
+  const toItem = ({ group, path, icon, label }: PageInfo) => ({
+    key: path, icon, className: `tone-${group}`, label: <Link to={path}>{t(`menu.${label}`)}</Link>,
   })
 
   const menu = (
@@ -48,7 +50,10 @@ export function SignedInArea({ session, menuOpen, onMenuClose, onLanguage }: Sig
     <SessionContext value={session}>
       <Layout className="app-body">
         <Layout.Sider className="app-sider" theme="light" width={272}>
-          <nav aria-label={t('menu.title')}>{menu}</nav>
+          <nav aria-label={t('menu.title')}>
+            <MenuHighlight selected={pathname} tone={tone} />
+            {menu}
+          </nav>
         </Layout.Sider>
         <Drawer
           open={menuOpen}
@@ -61,7 +66,7 @@ export function SignedInArea({ session, menuOpen, onMenuClose, onLanguage }: Sig
           {menu}
         </Drawer>
         <Layout.Content className="app-page">
-          <div key={pathname} className="page-enter">
+          <div key={pathname} className={`page-enter ${tone}`}>
             <Routes>
               <Route path="/" element={<HomePage pages={pages} />} />
               <Route path="/profile" element={<ProfilePage onLanguage={onLanguage} />} />

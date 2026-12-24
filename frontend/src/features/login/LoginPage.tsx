@@ -2,6 +2,7 @@ import { LockOutlined, LoginOutlined, MailOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Form, Input, Typography } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { KineticText } from '../../motion/KineticText'
 import { toApiError, type ApiError } from '../../services/apiClient'
 
 interface LoginForm {
@@ -35,7 +36,7 @@ export function LoginPage({ expired, onSignIn }: LoginPageProps) {
   return (
     <Card className="login-card">
       <Typography.Title level={1} className="login-title">
-        {t('login.title')}
+        <KineticText text={t('login.title')} />
       </Typography.Title>
 
       {expired && !error && <Alert className="login-message" type="info" showIcon title={t('login.expired')} />}

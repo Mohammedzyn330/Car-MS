@@ -57,7 +57,7 @@ describe('App', () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
     await userEvent.click(screen.getByRole('button', { name: 'العربية' }))
 
-    expect(await screen.findByText('اختر كلمة المرور الخاصة بك', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'اختر كلمة المرور الخاصة بك' })).toBeInTheDocument()
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')
     expect(fetchMock).toHaveBeenLastCalledWith(
       '/api/auth/language', expect.objectContaining({ method: 'PUT', body: '{"language":"ar"}' }),

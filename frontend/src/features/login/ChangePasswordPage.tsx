@@ -2,6 +2,7 @@ import { CheckOutlined, LockOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Form, Input, Typography } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { KineticText } from '../../motion/KineticText'
 import { toApiError, type ApiError } from '../../services/apiClient'
 
 interface PasswordForm {
@@ -38,7 +39,7 @@ export function ChangePasswordPage({ onChange }: { onChange: (current: string, n
   return (
     <Card className="login-card">
       <Typography.Title level={1} className="login-title">
-        {t('password.title')}
+        <KineticText text={t('password.title')} />
       </Typography.Title>
       {error ? (
         <Alert
