@@ -11,6 +11,9 @@ namespace Fems.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AlterDatabase(
+                collation: "Latin1_General_100_CI_AS");
+
             migrationBuilder.CreateTable(
                 name: "SystemSettings",
                 columns: table => new

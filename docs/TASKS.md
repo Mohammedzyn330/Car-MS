@@ -53,10 +53,10 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 |---|------|-------|--------|
 | 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | Iqra | review |
 | 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | Iqra | review |
-| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | — | todo |
-| 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | — | todo |
-| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | — | todo |
-| 1.6 | Branches, departments, employees, vendors (API + UI) | — | todo |
+| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | Iqra | in-progress |
+| 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | Iqra | in-progress |
+| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | Iqra | in-progress |
+| 1.6 | Branches, departments, employees, vendors (API + UI) | Iqra | in-progress |
 | 1.7 | Vehicles, vehicle types, vehicle documents, dated assignments with history (no overwrite); tests for assignment rules | — | todo |
 | 1.8 | Expense categories/subcategories (ar/en names, VAT default, policy version), system settings | — | todo |
 | 1.9 | Append-only audit log for logins, role/permission changes, settings, master data | — | todo |

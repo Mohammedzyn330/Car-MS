@@ -11,6 +11,7 @@ builder.Services.AddFemsLogging(builder.Configuration, builder.Environment.Conte
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddFemsDatabase(builder.Configuration);
 builder.Services.AddProblemDetails();
+builder.Services.Configure<ProblemDetailsOptions>(options => options.CustomizeProblemDetails = SupportReference.AddTo);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddControllers();
 
