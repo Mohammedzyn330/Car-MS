@@ -153,7 +153,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 ## Questions for Mohammed
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
-_None._
+- 2026-12-25 · 1.5 · May an admin name themselves as the backup approver of someone else? Today they can, so from Phase 3 an admin could approve in that person's place without another admin knowing. Q41 only speaks of roles. Recommendation: no, the same rule as Q41: another admin must do it. Until the answer it is allowed; backups are not used before Phase 3.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
