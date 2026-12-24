@@ -68,7 +68,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | # | Task | Owner | Status |
 |---|------|-------|--------|
 | 2.1 | Secure file storage (outside web root, storage interface, type/size/content checks, authorized download) | Iqra | review |
-| 2.2 | Reimbursement request: form, validations (amount > 0, no future date, vehicle authorized on date), drafts | — | todo |
+| 2.2 | Reimbursement request: form, validations (amount > 0, no future date, vehicle authorized on date), drafts | Iqra | in-progress |
 | 2.3 | Advance request: estimated amount, expected date, quotation per policy | — | todo |
 | 2.4 | Server-side VAT split from VAT-inclusive total (configurable rate) + tests | — | todo |
 | 2.5 | Request numbering (`REQ-YYYY-000123`), category/policy snapshot, versions | — | todo |
