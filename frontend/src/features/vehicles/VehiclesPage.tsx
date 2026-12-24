@@ -46,7 +46,7 @@ export function VehiclesPage() {
                   <bdi>{vehicle.plateNumber}</bdi>
                 </strong>
                 <div>
-                  <bdi>{`${vehicle.brand} ${vehicle.model}`}</bdi> <bdi>{vehicle.year}</bdi>
+                  <bdi>{`${vehicle.brand} ${vehicle.model} ${vehicle.year}`}</bdi>
                 </div>
                 <div className="phone-only">
                   <VehicleState vehicle={vehicle} />

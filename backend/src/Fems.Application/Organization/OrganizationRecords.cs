@@ -108,5 +108,6 @@ public interface IPickListService
 
     Task<IReadOnlyList<LookupReference>> VehicleTypesAsync(string? search, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<LookupReference>> VehicleAssignmentTypesAsync(string? search, CancellationToken cancellationToken);
+    Task<IReadOnlyList<AssignmentTypeReference>> VehicleAssignmentTypesAsync(
+        string? search, CancellationToken cancellationToken);
 }

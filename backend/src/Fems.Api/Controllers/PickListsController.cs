@@ -53,7 +53,7 @@ public sealed class PickListsController(IPickListService lists) : ControllerBase
 
     [HttpGet("vehicle-assignment-types")]
     [RequirePermission(PermissionKeys.VehicleAssign)]
-    public async Task<ActionResult<IReadOnlyList<LookupReference>>> VehicleAssignmentTypes(
+    public async Task<ActionResult<IReadOnlyList<AssignmentTypeReference>>> VehicleAssignmentTypes(
         [MaxLength(100)] string? search, CancellationToken cancellationToken) =>
         Ok(await lists.VehicleAssignmentTypesAsync(search, cancellationToken));
 }

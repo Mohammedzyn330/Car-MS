@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { companyToday } from '../../components/dates'
 import i18n from '../../i18n'
+import { clickButton } from '../../test/clickButton'
 import { groupNames, permissionGroups, toKey } from './permissions'
 
 const role = {
@@ -58,11 +59,11 @@ describe('users and roles', () => {
   it('changes the permissions of a role and keeps one it does not know', async () => {
     const saved = stubApi(() => Response.json(role))
     open('/roles')
-    await userEvent.click(await screen.findByRole('button', { name: /edit/i }))
+    await clickButton(/edit/i)
     expect(await screen.findByLabelText('Check approved requests')).toBeChecked()
     await userEvent.click(screen.getByLabelText('Check approved requests'))
     await userEvent.click(screen.getByLabelText('Record payments'))
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
 
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({
@@ -74,15 +75,15 @@ describe('users and roles', () => {
   it('asks for a temporary password for a new user, but not when editing', async () => {
     const saved = stubApi(() => Response.json(user))
     open('/users')
-    await userEvent.click(await screen.findByRole('button', { name: /edit/i }))
+    await clickButton(/edit/i)
     expect(await screen.findByLabelText('New temporary password')).toHaveValue('')
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({ path: '/api/users/9', body: { email: 'omar@example.test', isActive: true } })
 
-    await userEvent.click(screen.getByRole('button', { name: /add user/i }))
+    await clickButton(/add user/i)
     await userEvent.type(await screen.findByLabelText('Email'), 'new@example.test')
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     expect(await screen.findByText('Please fill this in')).toBeInTheDocument()
     expect(saved).toHaveLength(1)
   })
@@ -92,7 +93,7 @@ describe('users and roles', () => {
       path.endsWith('/end') ? Response.json({ code: 'last_admin' }, { status: 409 }) : Response.json(grant),
     )
     open('/users')
-    await userEvent.click(await screen.findByRole('button', { name: /access/i }))
+    await clickButton(/access/i)
     const list = within((await screen.findByRole('heading', { name: 'Roles' })).closest('section')!)
     expect(await list.findAllByText('31/01/2026')).toHaveLength(2)
     expect(list.getAllByRole('button', { name: /end now/i })).toHaveLength(1) // Not for the ended one.
@@ -106,7 +107,7 @@ describe('users and roles', () => {
     await userEvent.click(list.getByRole('button', { name: /give a role/i }))
     await userEvent.click(await screen.findByLabelText('Role'))
     await userEvent.click(await screen.findByTitle('Accountant'))
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     await waitFor(() => expect(saved).toHaveLength(2))
     expect(saved[1]).toMatchObject({
       path: '/api/users/9/roles', method: 'POST',
@@ -118,8 +119,8 @@ describe('users and roles', () => {
     await i18n.changeLanguage('ar')
     stubApi(() => Response.json(grant))
     open('/users')
-    await userEvent.click(await screen.findByRole('button', { name: /الصلاحيات/ }))
-    await userEvent.click(await screen.findByRole('button', { name: /منح دور/ }))
+    await clickButton(/الصلاحيات/)
+    await clickButton(/منح دور/)
     await userEvent.click(await screen.findByLabelText('آخر يوم'))
     const days = await screen.findAllByText(/^[حنثرخجس]$/)
     expect(days.map((day) => day.textContent)).toEqual(['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'])
@@ -139,17 +140,17 @@ describe('users and roles', () => {
     expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('New password'), 'my-own-pass2')
     await userEvent.type(screen.getByLabelText('New password again'), 'something-else')
-    await userEvent.click(screen.getByRole('button', { name: /save and continue/i }))
+    await clickButton(/save and continue/i)
     expect(await screen.findByText('The two new passwords are not the same')).toBeInTheDocument()
     expect(saved).toHaveLength(0)
 
     await userEvent.clear(screen.getByLabelText('New password again'))
     await userEvent.type(screen.getByLabelText('New password again'), 'my-own-pass2')
-    await userEvent.click(screen.getByRole('button', { name: /save and continue/i }))
+    await clickButton(/save and continue/i)
     expect(await screen.findByText('Use at least 8 characters, with letters and numbers.')).toBeInTheDocument()
 
     refuse = false
-    await userEvent.click(screen.getByRole('button', { name: /save and continue/i }))
+    await clickButton(/save and continue/i)
     expect(await screen.findByText('omar@example.test')).toBeInTheDocument()
     expect(saved[1]).toMatchObject({
       path: '/api/auth/password', body: { currentPassword: 'temp-pass1', newPassword: 'my-own-pass2' },

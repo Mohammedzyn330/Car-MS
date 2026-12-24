@@ -50,18 +50,19 @@ public sealed class PickListService(FemsDbContext db) : IPickListService
             cancellationToken);
 
     public Task<IReadOnlyList<LookupReference>> VehicleTypesAsync(string? search, CancellationToken cancellationToken) =>
-        LookupsAsync<VehicleType>(search, cancellationToken);
-
-    public Task<IReadOnlyList<LookupReference>> VehicleAssignmentTypesAsync(
-        string? search, CancellationToken cancellationToken) =>
-        LookupsAsync<VehicleAssignmentType>(search, cancellationToken);
-
-    private Task<IReadOnlyList<LookupReference>> LookupsAsync<T>(string? search, CancellationToken cancellationToken)
-        where T : Lookup =>
         TakeAsync(
-            db.Set<T>().Where(l => l.IsActive && (search == null || l.NameEn.Contains(search) || l.NameAr.Contains(search)))
-                .OrderBy(l => l.NameEn).Select(l => new LookupReference(l.Id, l.NameEn, l.NameAr)),
+            Lookups<VehicleType>(search).Select(l => new LookupReference(l.Id, l.NameEn, l.NameAr)), cancellationToken);
+
+    public Task<IReadOnlyList<AssignmentTypeReference>> VehicleAssignmentTypesAsync(
+        string? search, CancellationToken cancellationToken) =>
+        TakeAsync(
+            Lookups<VehicleAssignmentType>(search)
+                .Select(l => new AssignmentTypeReference(l.Id, l.NameEn, l.NameAr, l.RequiresLastDay)),
             cancellationToken);
+
+    private IQueryable<T> Lookups<T>(string? search) where T : Lookup =>
+        db.Set<T>().Where(l => l.IsActive && (search == null || l.NameEn.Contains(search) || l.NameAr.Contains(search)))
+            .OrderBy(l => l.NameEn);
 
     private static async Task<IReadOnlyList<T>> TakeAsync<T>(
         IQueryable<T> items, CancellationToken cancellationToken) =>

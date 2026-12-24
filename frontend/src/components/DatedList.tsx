@@ -22,7 +22,7 @@ interface DatedListProps<View extends DatedRow, Input extends PeriodInput> {
   detail?: (record: View) => ReactNode
   newInput: Partial<Input>
   /** The form fields above the two dates, or a function that places the dates itself. */
-  fields: ReactNode | ((dates: ReactNode) => ReactNode)
+  fields: ReactNode | ((dates: (lastDayRequired: boolean) => ReactNode) => ReactNode)
   /** The first day may be before today. */
   allowPast?: boolean
 }
@@ -39,10 +39,13 @@ export function DatedList<View extends DatedRow, Input extends PeriodInput>(prop
   const { data, error, loading, reload } = useLoad(useCallback(() => resource.list(ownerId), [resource, ownerId]))
   const today = companyToday()
   const min = allowPast ? undefined : today
-  const dates = (
+  const dates = (lastDayRequired: boolean) => (
     <>
       <DateField name="validFrom" label={t('period.firstDay')} required min={min} />
-      <DateField name="validTo" label={t('period.lastDay')} help={t('period.lastDayHelp')} min={min} />
+      <DateField
+        name="validTo" label={t('period.lastDay')} required={lastDayRequired} min={min}
+        help={lastDayRequired ? undefined : t('period.lastDayHelp')}
+      />
     </>
   )
 
@@ -126,7 +129,7 @@ export function DatedList<View extends DatedRow, Input extends PeriodInput>(prop
           ) : (
             <>
               {fields}
-              {dates}
+              {dates(false)}
             </>
           )}
         </FormDrawer>

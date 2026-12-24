@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { companyToday } from '../../components/dates'
 import i18n from '../../i18n'
+import { clickButton } from '../../test/clickButton'
 
 const vehicle = {
   id: 4, rowVersion: 'AAE=', vehicleNo: 'VEH-000004', plateNumber: '1234 ABC', brand: 'Toyota', model: 'Hilux', year: 2024,
@@ -29,7 +30,10 @@ function stubApi(permissions: string[], answer: () => Response = () => Response.
     '/api/vehicles/4/assignments': [assignment],
     '/api/vehicles/4/documents': [document, { ...document, id: 6, status: 'Replaced', expiryDate: '2025-02-28' }],
     '/api/pick-lists/employees': [{ id: 3, name: 'Omar', branchId: 1 }, { id: 5, name: 'Sara', branchId: 9 }],
-    '/api/pick-lists/vehicle-assignment-types': [{ id: 1, nameEn: 'Permanent', nameAr: 'دائم' }],
+    '/api/pick-lists/vehicle-assignment-types': [
+      { id: 1, nameEn: 'Permanent', nameAr: 'دائم', requiresLastDay: false },
+      { id: 2, nameEn: 'Temporary', nameAr: 'مؤقت', requiresLastDay: true },
+    ],
     '/api/vehicles': { items: [vehicle], total: 1 },
   }
   vi.stubGlobal('fetch', (address: string, init: RequestInit) => {
@@ -60,7 +64,7 @@ describe('vehicles', () => {
     expect(screen.getAllByText('Document expired').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /add vehicle|edit|drivers/i })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /documents/i }))
+    await clickButton(/documents/i)
     expect(await screen.findByText('28/02/2026')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /renew|correct|add document/i })).not.toBeInTheDocument()
   })
@@ -68,17 +72,17 @@ describe('vehicles', () => {
   it('asks for the day of an odometer reading only when there is one', async () => {
     const saved = stubApi(all)
     open()
-    await userEvent.click(await screen.findByRole('button', { name: /edit/i }))
+    await clickButton(/edit/i)
     expect(await screen.findByLabelText('Plate number')).toHaveValue('1234 ABC')
     expect(screen.queryByLabelText('Day of the reading')).not.toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Odometer (km)'), '45000')
     expect(await screen.findByLabelText('Day of the reading')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     expect(await screen.findByText('Please fill this in')).toBeInTheDocument()
     expect(saved).toHaveLength(0)
 
     await userEvent.clear(screen.getByLabelText('Odometer (km)'))
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({
       path: '/api/vehicles/4', method: 'PUT',
@@ -89,9 +93,9 @@ describe('vehicles', () => {
   it('warns about an employee of another branch and needs a reason', async () => {
     const saved = stubApi(all, () => Response.json(assignment))
     open()
-    await userEvent.click(await screen.findByRole('button', { name: /drivers/i }))
+    await clickButton(/drivers/i)
     expect(await screen.findByText('Other branch')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /add driver/i }))
+    await clickButton(/add driver/i)
     await userEvent.click(await screen.findByLabelText('Type of assignment'))
     await userEvent.click(await screen.findByTitle('Permanent'))
     await userEvent.click(screen.getByLabelText('Employee'))
@@ -101,11 +105,11 @@ describe('vehicles', () => {
     await userEvent.click(await screen.findByTitle('Sara'))
     expect(await screen.findByText('This employee works in another branch')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     expect((await screen.findAllByText('Please fill this in')).length).toBeGreaterThan(0)
     expect(saved).toHaveLength(0)
     await userEvent.type(screen.getByLabelText('Remarks'), 'Helps for a week')
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({
       path: '/api/vehicles/4/assignments', method: 'POST',
@@ -113,22 +117,46 @@ describe('vehicles', () => {
     })
   })
 
+  it('asks for the last day only when the type needs one, and forgets an old refusal', async () => {
+    const saved = stubApi(all, () => Response.json({ code: 'already_has_main_user', field: 'isPrimary' }, { status: 409 }))
+    open()
+    await clickButton(/drivers/i)
+    await clickButton(/add driver/i)
+    expect(await screen.findByText('Leave empty if there is no end')).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Employee'))
+    await userEvent.click(await screen.findByTitle('Omar'))
+    await userEvent.click(screen.getByLabelText('Type of assignment'))
+    await userEvent.click(await screen.findByTitle('Temporary'))
+    await waitFor(() => expect(screen.queryByText('Leave empty if there is no end')).not.toBeInTheDocument())
+    await clickButton(/save/i)
+    expect(await screen.findByText('Please fill this in')).toBeInTheDocument()
+    expect(saved).toHaveLength(0)
+
+    await userEvent.click(screen.getByLabelText('Type of assignment'))
+    await userEvent.click(await screen.findByTitle('Permanent'))
+    await userEvent.click(screen.getByLabelText('Main driver'))
+    await clickButton(/save/i)
+    expect(await screen.findByText(/Another employee is the main driver/)).toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Main driver'))
+    await waitFor(() => expect(screen.queryByText(/Another employee is the main driver/)).not.toBeInTheDocument())
+  })
+
   it('renews a document as a new one, and corrects the current one', async () => {
     const saved = stubApi(all, () => Response.json({ code: 'renewal_not_later', field: 'expiryDate' }, { status: 409 }))
     open()
-    await userEvent.click(await screen.findByRole('button', { name: /documents/i }))
+    await clickButton(/documents/i)
     expect(await screen.findByText('Replaced')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /correct/i })).toHaveLength(1) // Not for the replaced one.
 
-    await userEvent.click(screen.getByRole('button', { name: /renew/i }))
+    await clickButton(/renew/i)
     expect(await screen.findByLabelText('Issued by')).toHaveValue('Test Insurer')
     expect(screen.getByLabelText('Document number')).toHaveValue('')
     expect(screen.getByLabelText('Expiry day')).toHaveValue('')
-    await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
+    await clickButton(/cancel/i)
 
-    await userEvent.click(screen.getByRole('button', { name: /correct/i }))
+    await clickButton(/correct/i)
     expect(await screen.findByLabelText('Expiry day')).toHaveValue('28/02/2026')
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     expect(await screen.findByText(/must expire later than the current one/)).toBeInTheDocument()
     expect(saved[0]).toMatchObject({
       path: '/api/vehicles/4/documents/8', method: 'PUT', body: { type: 'Insurance', reference: 'POL-1', rowVersion: 'AAM=' },

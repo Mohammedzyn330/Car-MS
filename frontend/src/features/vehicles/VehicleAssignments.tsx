@@ -42,9 +42,10 @@ export function VehicleAssignments({ vehicle, onClose }: { vehicle: Vehicle; onC
   )
 }
 
-function AssignmentFields({ vehicle, dates }: { vehicle: Vehicle; dates: ReactNode }) {
+function AssignmentFields({ vehicle, dates }: { vehicle: Vehicle; dates: (lastDayRequired: boolean) => ReactNode }) {
   const { t } = useTranslation()
   const [employeeBranch, setEmployeeBranch] = useState<number>()
+  const [lastDayRequired, setLastDayRequired] = useState(false)
   const firstDay = Form.useWatch('validFrom', Form.useFormInstance<AssignmentInput>())
   const otherBranch = employeeBranch !== undefined && employeeBranch !== vehicle.branch.id
   const late = typeof firstDay === 'string' && firstDay < companyToday()
@@ -61,9 +62,12 @@ function AssignmentFields({ vehicle, dates }: { vehicle: Vehicle; dates: ReactNo
         />
       )}
       <Field name="assignmentTypeId" label={t('assignments.type')} required>
-        <PickList kind="vehicle-assignment-types" />
+        <PickList
+          kind="vehicle-assignment-types"
+          onPick={(type) => setLastDayRequired(type?.requiresLastDay ?? false)}
+        />
       </Field>
-      {dates}
+      {dates(lastDayRequired)}
       <SwitchField name="isPrimary" label={t('assignments.main')} help={t('assignments.mainHelp')} />
       <Field
         name="remarks" label={t('assignments.remarks')} help={late ? t('assignments.lateHelp') : undefined}

@@ -77,6 +77,10 @@ export function FormDrawer<Input extends object>({ title, initial, onSave, onClo
         initialValues={initial}
         disabled={busy}
         scrollToFirstError={{ block: 'center' }}
+        // The answer of the server is about the old value, and only fields with rules forget it by themselves.
+        onValuesChange={(changed: Partial<Input>) =>
+          form.setFields(Object.keys(changed).map((name) => ({ name: name as NamePath<Input>, errors: [] })))
+        }
         onFinish={(input) => void save(input)}
       >
         {children}

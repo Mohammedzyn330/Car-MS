@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import i18n from '../../i18n'
+import { clickButton } from '../../test/clickButton'
 
 const branch = {
   id: 7, rowVersion: 'AAE=', code: 'RUH', name: 'Riyadh', address: null, phone: null, email: null,
@@ -60,14 +61,14 @@ describe('organization pages', () => {
     await userEvent.click((await menu()).getByRole('link', { name: 'Branches' }))
     expect(await screen.findByText('Riyadh')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /add branch/i }))
+    await clickButton(/add branch/i)
     await userEvent.type(await screen.findByLabelText('Code'), 'JED')
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     expect(await screen.findByText('Please fill this in')).toBeInTheDocument()
     expect(saved).toHaveLength(0)
 
     await userEvent.type(screen.getByLabelText('Name'), 'Jeddah')
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({
       path: '/api/branches', method: 'POST', body: { code: 'JED', name: 'Jeddah', email: null, isActive: true },
@@ -81,9 +82,9 @@ describe('organization pages', () => {
       Response.json({ code: 'duplicate', field: 'code' }, { status: 409 }),
     )
     render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: /edit/i }))
+    await clickButton(/edit/i)
     expect(await screen.findByLabelText('Code')).toHaveValue('RUH')
-    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await clickButton(/save/i)
 
     expect(await screen.findByText('This is already used. Write a different one.')).toBeInTheDocument()
     expect(saved[0]).toMatchObject({ path: '/api/branches/7', method: 'PUT', body: { rowVersion: 'AAE=' } })
@@ -94,7 +95,7 @@ describe('organization pages', () => {
     window.history.replaceState(null, '', '/vendors')
     stubApi(['vendor.bank.manage'])
     const { unmount } = render(<App />)
-    await userEvent.click(await screen.findByRole('button', { name: /bank details/i }))
+    await clickButton(/bank details/i)
     expect(await screen.findByLabelText('IBAN')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /edit|add vendor/i })).not.toBeInTheDocument()
     unmount()
