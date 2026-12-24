@@ -20,6 +20,8 @@ const errorCodes = [
   'weak_password',
   'same_password',
   'last_admin',
+  'own_role',
+  'own_role_permissions',
   'already_has_role',
   'own_backup',
   'backup_overlaps',

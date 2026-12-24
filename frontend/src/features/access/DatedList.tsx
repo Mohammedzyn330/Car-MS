@@ -1,5 +1,5 @@
 import { CalendarOutlined, PlusOutlined, StopOutlined } from '@ant-design/icons'
-import { App, Button, Popconfirm, Spin, Typography } from 'antd'
+import { Alert, App, Button, Popconfirm, Spin, Typography } from 'antd'
 import { useCallback, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DateField } from '../../components/DateField'
@@ -17,6 +17,8 @@ interface DatedListProps<View extends DatedRow, Input extends PeriodInput> {
   title: string
   help?: string
   addLabel: string
+  /** Shown in place of the button, when this user may not add here. */
+  cannotAdd?: string
   empty: string
   name: (record: View) => string
   detail?: (record: View) => string
@@ -29,7 +31,7 @@ const looks = { Active: 'good', Upcoming: 'waiting', Ended: 'off' } as const
 
 /** Records with dates. They can be added and ended; ended ones stay visible as history. */
 export function DatedList<View extends DatedRow, Input extends PeriodInput>(props: DatedListProps<View, Input>) {
-  const { resource, ownerId, title, help, addLabel, empty, name, detail, newInput, fields } = props
+  const { resource, ownerId, title, help, addLabel, cannotAdd, empty, name, detail, newInput, fields } = props
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [adding, setAdding] = useState(false)
@@ -53,10 +55,13 @@ export function DatedList<View extends DatedRow, Input extends PeriodInput>(prop
         <Typography.Title level={2} className="section-title">
           {title}
         </Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-          {addLabel}
-        </Button>
+        {!cannotAdd && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
+            {addLabel}
+          </Button>
+        )}
       </div>
+      {cannotAdd && <Alert className="form-message" type="info" showIcon title={cannotAdd} />}
       {help && <p className="secondary">{help}</p>}
       {error && <ErrorResult error={error} onRetry={reload} />}
       {loading && !data && <Spin />}

@@ -26,6 +26,8 @@ public static class RuleCodes
     public const string WeakPassword = "weak_password";
     public const string SamePassword = "same_password";
     public const string LastAdmin = "last_admin";
+    public const string OwnRole = "own_role";
+    public const string OwnRolePermissions = "own_role_permissions";
     public const string AlreadyHasRole = "already_has_role";
     public const string OwnBackup = "own_backup";
     public const string BackupOverlaps = "backup_overlaps";

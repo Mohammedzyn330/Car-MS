@@ -107,6 +107,14 @@
       "title": "This is the last administrator",
       "text": "First give another user full administrator access without an end date. Then try again."
     },
+    "own_role": {
+      "title": "Ask another administrator",
+      "text": "You cannot give yourself a role or make it last longer. Another administrator must do it."
+    },
+    "own_role_permissions": {
+      "title": "Ask another administrator",
+      "text": "You have this role yourself, so you cannot add permissions to it. An administrator without this role must do it."
+    },
     "already_has_role": {
       "title": "The user already has this role",
       "text": "They have this role for the same data on these days. Change the existing one instead."

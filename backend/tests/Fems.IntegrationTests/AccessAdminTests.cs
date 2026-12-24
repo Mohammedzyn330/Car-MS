@@ -350,6 +350,71 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
         await SendAsync(admin, HttpMethod.Put, $"/api/users/{userId}/roles/{Id(grant)}/end", end, HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task Admin_CannotGiveOrExtendOwnRole_ButAnotherAdminCan()
+    {
+        var (admin, _, userId) = await shared.SignInWithUserAsync(
+            [PermissionKeys.AdminUsersManage, PermissionKeys.AdminRolesManage], ScopeType.All, null, SharedApi.LongAgo);
+        var other = await AdminAsync();
+        var path = $"/api/users/{userId}/roles";
+        var input = RoleGrant(await RoleIdAsync("Finance Manager"), Today, Today.AddDays(5));
+
+        (await RefusedAsync(admin, path, input)).Should().Be(("own_role", "roleId"));
+        (await PermissionsAsync(admin)).Should().NotContain(PermissionKeys.VendorBankManage, "nothing was saved");
+        var given = await SendAsync(other, HttpMethod.Post, path, input, HttpStatusCode.Created);
+
+        var end = new Dictionary<string, object?> { ["validTo"] = Today.AddDays(6), ["rowVersion"] = Version(given) };
+        (await RefusedAsync(admin, $"{path}/{Id(given)}/end", end, HttpMethod.Put)).Should().Be(("own_role", "validTo"));
+        end["validTo"] = null;
+        (await RefusedAsync(admin, $"{path}/{Id(given)}/end", end, HttpMethod.Put)).Should().Be(("own_role", "validTo"));
+        end["validTo"] = Today.AddDays(2);
+        var shorter = await SendAsync(admin, HttpMethod.Put, $"{path}/{Id(given)}/end", end, HttpStatusCode.OK);
+        end["rowVersion"] = Version(shorter);
+        end["validTo"] = Today.AddDays(9);
+        var longer = await SendAsync(other, HttpMethod.Put, $"{path}/{Id(given)}/end", end, HttpStatusCode.OK);
+        await SendAsync(admin, HttpMethod.Put, $"{path}/{Id(given)}/end",
+            new() { ["endNow"] = true, ["rowVersion"] = Version(longer) }, HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Admin_CannotAddPermissionsToAnOwnRole_ButAnotherAdminCan()
+    {
+        var (admin, _, userId) = await shared.SignInWithUserAsync(
+            [PermissionKeys.AdminUsersManage, PermissionKeys.AdminRolesManage], ScopeType.All, null, SharedApi.LongAgo);
+        var other = await AdminAsync();
+        var input = RoleInput(PermissionKeys.VehicleView, PermissionKeys.AuditView);
+        var role = await SendAsync(admin, HttpMethod.Post, "/api/roles", input, HttpStatusCode.Created);
+        var path = $"/api/roles/{Id(role)}";
+        // It only starts tomorrow, but then the admin would have it.
+        var given = await SendAsync(
+            other, HttpMethod.Post, $"/api/users/{userId}/roles", RoleGrant(Id(role), Today.AddDays(1)), HttpStatusCode.Created);
+
+        async Task<JsonElement> ChangeAsync(HttpClient client, bool active, params string[] permissions)
+        {
+            (input["isActive"], input["permissions"], input["rowVersion"]) = (active, permissions, Version(role));
+            return role = await SendAsync(client, HttpMethod.Put, path, input, HttpStatusCode.OK);
+        }
+
+        async Task ShouldRefuseAsync(params string[] permissions)
+        {
+            (input["isActive"], input["permissions"], input["rowVersion"]) = (true, permissions, Version(role));
+            (await RefusedAsync(admin, path, input, HttpMethod.Put)).Should().Be(("own_role_permissions", "permissions"));
+        }
+
+        await ShouldRefuseAsync(PermissionKeys.VehicleView, PermissionKeys.AuditView, PermissionKeys.VendorBankManage);
+        await ShouldRefuseAsync(PermissionKeys.VendorBankManage); // Swapping adds one too.
+        await ChangeAsync(admin, true, PermissionKeys.VehicleView);
+        await ChangeAsync(admin, false, PermissionKeys.VehicleView);
+        await ShouldRefuseAsync(PermissionKeys.VehicleView); // Activating gives it back.
+        await ChangeAsync(admin, false, PermissionKeys.VehicleView, PermissionKeys.VendorBankManage);
+        await ShouldRefuseAsync(PermissionKeys.VehicleView, PermissionKeys.VendorBankManage);
+        await ChangeAsync(other, true, PermissionKeys.VehicleView, PermissionKeys.VendorBankManage);
+
+        await SendAsync(admin, HttpMethod.Put, $"/api/users/{userId}/roles/{Id(given)}/end",
+            new() { ["endNow"] = true, ["rowVersion"] = Version(given) }, HttpStatusCode.OK);
+        await ChangeAsync(admin, true, PermissionKeys.VehicleView, PermissionKeys.VendorBankManage, PermissionKeys.AuditView);
+    }
+
     private static long Id(JsonElement record) => record.GetProperty("id").GetInt64();
 
     private static string? Version(JsonElement record) => record.GetProperty("rowVersion").GetString();

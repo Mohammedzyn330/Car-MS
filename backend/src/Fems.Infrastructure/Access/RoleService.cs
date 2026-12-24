@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Fems.Infrastructure.Access;
 
 /// <summary>Roles belong to the whole company, so only an admin with the scope All sees and changes them.</summary>
-public sealed class RoleService(FemsDbContext db, IAccessService access, AdminGuard guard)
+public sealed class RoleService(
+    FemsDbContext db, IAccessService access, AdminGuard guard, ICurrentUser currentUser, CompanyClock clock)
     : MasterDataService<Role, RoleInput, RoleView>(db, access)
 {
     protected override string[] ViewPermissions => [PermissionKeys.AdminRolesManage];
@@ -43,6 +44,13 @@ public sealed class RoleService(FemsDbContext db, IAccessService access, AdminGu
             await Db.Entry(role).Collection(r => r.Permissions).LoadAsync(cancellationToken);
             // Changes the version also when only the permissions change, so two admins cannot overwrite each other.
             Db.Entry(role).Property(r => r.Name).IsModified = true;
+
+            // An inactive role gives nothing, so activating it adds all its permissions.
+            var before = role.IsActive ? role.Permissions.Select(p => p.PermissionKey) : [];
+            if (input.IsActive && wanted.Except(before).Any() && await IsOwnAsync(role.Id, cancellationToken))
+            {
+                throw new RuleException(RuleCodes.OwnRolePermissions, "permissions"); // Decision Q42.
+            }
         }
 
         role.Name = input.Name.Trim();
@@ -57,6 +65,16 @@ public sealed class RoleService(FemsDbContext db, IAccessService access, AdminGu
         {
             role.Permissions.Add(new RolePermission { PermissionKey = added });
         }
+    }
+
+    /// <summary>Also when it starts later: the admin would only have to wait.</summary>
+    private Task<bool> IsOwnAsync(long roleId, CancellationToken cancellationToken)
+    {
+        var today = clock.Today;
+        return Db.UserRoleAssignments.AnyAsync(
+            a => a.RoleId == roleId && a.UserId == currentUser.UserId
+                && a.EndedAt == null && (a.ValidTo == null || a.ValidTo >= today),
+            cancellationToken);
     }
 
     protected override Task CheckSavedAsync(CancellationToken cancellationToken) => guard.EnsureAsync(cancellationToken);
