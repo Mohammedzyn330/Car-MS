@@ -45,6 +45,20 @@ public class SchemaTests(TestDatabase database)
         (await ReadColumnsAsync()).Where(c => forbidden.Contains(c.DataType)).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task EveryTextColumn_ComparesTextTheSameWayOnEveryServer()
+    {
+        await using var db = database.CreateContext();
+
+        var others = await db.Database.SqlQuery<string>($"""
+            SELECT TABLE_NAME + '.' + COLUMN_NAME + ' ' + COLLATION_NAME AS Value
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_NAME <> '__EFMigrationsHistory' AND COLLATION_NAME <> 'Latin1_General_100_CI_AS'
+            """).ToListAsync();
+
+        others.Should().BeEmpty("codes and emails that differ only in capital letters are duplicates");
+    }
+
     private async Task<List<Column>> ReadColumnsAsync()
     {
         await using var db = database.CreateContext();

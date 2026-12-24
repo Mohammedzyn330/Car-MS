@@ -100,6 +100,7 @@ The integration tests rebuild `Fems_Test` by themselves.
 ### 2026-12-23 · Iqra · InitialBaseline
 - **Task:** TASKS.md #1.2 — first migration; creates the database and sets the rules every later table follows
 - **Apply:** the command above (it also creates the database `Fems_Dev`)
+- **Changed 2026-12-24 (review):** sets the database collation to `Latin1_General_100_CI_AS`, so text compares the same on every server (capital letters do not matter). A `Fems_Dev` made before this keeps its old collation; to get the new one, run `dotnet ef database drop` with the same options, then the command above. This deletes everything in `Fems_Dev`.
 - **Added tables:**
   - `SystemSettings` — values the admin can change without new code (design §4.11). Empty for now; task 1.8 fills it.
     - `Id` bigint, NOT NULL, PK, identity

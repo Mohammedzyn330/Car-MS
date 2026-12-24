@@ -22,6 +22,7 @@ builder.Services.AddFemsAccess(builder.Configuration);
 builder.Services.AddFemsOrganization();
 builder.Services.AddFemsAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddProblemDetails();
+builder.Services.Configure<ProblemDetailsOptions>(options => options.CustomizeProblemDetails = SupportReference.AddTo);
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
