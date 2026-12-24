@@ -91,7 +91,7 @@ describe('users and roles', () => {
   it('tells an admin that another one must give them a role', async () => {
     stubApi(() => Response.json(grant), { ...session, email: user.email, permissions })
     open('/users')
-    await userEvent.click(await screen.findByRole('button', { name: /access/i }))
+    await clickButton(/access/i)
     expect(await screen.findByText(/Another administrator must do it/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /give a role/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /end now/i })).toBeInTheDocument()
