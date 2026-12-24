@@ -51,13 +51,13 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 
 | # | Task | Owner | Status |
 |---|------|-------|--------|
-| 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | Iqra | review |
-| 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | Iqra | review |
-| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | Iqra | review |
-| 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | Iqra | review |
-| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | Iqra | review |
-| 1.6 | Branches, departments, employees, vendors (API + UI) | Iqra | review |
-| 1.7 | Vehicles, vehicle types, vehicle documents, dated assignments with history (no overwrite); tests for assignment rules | — | todo |
+| 1.1 | Scaffold monorepo: `/backend` (.NET 10 layered: Api/Application/Domain/Infrastructure + test projects), `/frontend` (React + TS strict + AntD), build scripts, logging, error handling | Iqra | in-progress |
+| 1.2 | Database baseline: EF Core setup, table conventions (audit columns, RowVersion, UTC), first migration, `docs/updatedb.md` entry | Iqra | in-progress |
+| 1.3 | Identity & login: local accounts, password policy, lockout, session (per decision 0.2), rate limiting | Iqra | in-progress |
+| 1.4 | Permission + data-scope authorization on every endpoint; tests for access control | Iqra | in-progress |
+| 1.5 | Roles, permissions, user-role assignments with scope + dates (admin API + UI) | Iqra | in-progress |
+| 1.6 | Branches, departments, employees, vendors (API + UI) | Iqra | in-progress |
+| 1.7 | Vehicles, vehicle types, vehicle documents, dated assignments with history (no overwrite); tests for assignment rules | Iqra | in-progress |
 | 1.8 | Expense categories/subcategories (ar/en names, VAT default, policy version), system settings | — | todo |
 | 1.9 | Append-only audit log for logins, role/permission changes, settings, master data | — | todo |
 | 1.10 | App shell: language choice on first login, RTL, responsive layout, PWA manifest, simple navigation per role; Phase 1 QA + demo | — | todo |
@@ -153,7 +153,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 ## Questions for Mohammed
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
-- 2026-12-24 · 1.5 · May an admin give roles to themselves? Today they can, so one admin alone could also become Finance Manager and then approve or pay. Recommendation: no; another admin must do it, so the company needs at least two admins. Until the answer, it is allowed, and the audit log (1.9) will record it.
+- 2026-12-25 · 1.5 · May an admin name themselves as the backup approver of someone else? Today they can, so from Phase 3 an admin could approve in that person's place without another admin knowing. Q41 only speaks of roles. Recommendation: no, the same rule as Q41: another admin must do it. Until the answer it is allowed; backups are not used before Phase 3.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
