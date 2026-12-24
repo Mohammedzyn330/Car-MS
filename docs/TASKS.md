@@ -68,7 +68,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | # | Task | Owner | Status |
 |---|------|-------|--------|
 | 2.1 | Secure file storage (outside web root, storage interface, type/size/content checks, authorized download) | Iqra | review |
-| 2.2 | Reimbursement request: form, validations (amount > 0, no future date, vehicle authorized on date), drafts | Iqra | in-progress |
+| 2.2 | Reimbursement request: form, validations (amount > 0, no future date, vehicle authorized on date), drafts | Iqra | review |
 | 2.3 | Advance request: estimated amount, expected date, quotation per policy | — | todo |
 | 2.4 | Server-side VAT split from VAT-inclusive total (configurable rate) + tests | — | todo |
 | 2.5 | Request numbering (`REQ-YYYY-000123`), category/policy snapshot, versions | — | todo |
@@ -157,6 +157,9 @@ Big questions only (see `CLAUDE.md`). Format: date · task # · question · reco
 - 2026-12-25 · 1.8 · The BRD gives each expense category a "default limit" and "additional approval requirements", but does not say what they do. What happens when an amount is above the limit: a warning, a refusal, or an extra approver? Recommendation: leave both out of the category; the approval routes (Q29) already choose approvers by amount and category, so one place holds the rule. Until the answer, neither is built.
 - 2026-12-25 · 1.8 · Which categories have VAT by default (Q16)? Recommendation: all, except traffic fines, Istimara renewal and authorized vehicle fees. The system starts like this; the admin can change it for each category, and the employee can choose "no VAT" on a request.
 - 2026-12-25 · 2.1 · Should uploaded files be checked for viruses? Today only PDF, JPG and PNG are accepted and the content is checked, but nothing scans them. Recommendation: before go-live, let Windows Defender on the server watch the file folder (no extra cost); a scanner that answers to the program can be added later.
+- 2026-12-25 · 2.2 · BRD 6.3 says the vehicle must be active "or an authorized exception must be documented". Today only an `Active` vehicle can be claimed, so a repair bill cannot be sent while the vehicle is "Under maintenance". Recommendation: allow `Active` and `Under maintenance`.
+- 2026-12-25 · 2.2 · BRD 6.3 allows a "controlled exception" when the employee was not assigned to the vehicle on that day. Who may allow it? Today it is refused. Recommendation: the approver allows it during approval, with a written reason (build in Phase 3).
+- 2026-12-25 · 2.2 · May someone file a request for another employee who paid (BRD 6.2 "actual user")? Today everyone files only their own. Recommendation: keep it so; the money goes back to the person who signed in.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
