@@ -40,10 +40,10 @@ public sealed record UserRoleInput(
 
 public sealed record UserRoleView(
     long Id, Reference Role, ScopeType ScopeType, Reference? Branch, Reference? Department,
-    DateOnly ValidFrom, DateOnly? ValidTo, PeriodStatus Status, byte[] RowVersion);
+    DateOnly ValidFrom, DateOnly? ValidTo, DateTime? EndedAt, PeriodStatus Status, byte[] RowVersion);
 
 public sealed record ApproverBackupInput(
     [Range(1, long.MaxValue)] long BackupUserId, DateOnly ValidFrom, DateOnly? ValidTo);
 
 public sealed record ApproverBackupView(
-    long Id, Reference Backup, DateOnly ValidFrom, DateOnly? ValidTo, PeriodStatus Status, byte[] RowVersion);
+    long Id, Reference Backup, DateOnly ValidFrom, DateOnly? ValidTo, DateTime? EndedAt, PeriodStatus Status, byte[] RowVersion);

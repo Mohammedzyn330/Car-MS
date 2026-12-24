@@ -36,6 +36,7 @@ export function VehicleAssignments({ vehicle, onClose }: { vehicle: Vehicle; onC
         )}
         newInput={{ isPrimary: false }}
         allowPast
+        needsLastDay={({ assignmentType }) => assignmentType.requiresLastDay}
         fields={(dates) => <AssignmentFields vehicle={vehicle} dates={dates} />}
       />
     </Drawer>

@@ -62,8 +62,9 @@ public sealed record VehicleAssignmentInput(
 
 /// <param name="OtherBranch">The employee works in another branch than the vehicle (decision Q45).</param>
 public sealed record VehicleAssignmentView(
-    long Id, Reference Employee, LookupReference AssignmentType, bool IsPrimary, bool OtherBranch, string? Remarks,
-    DateOnly ValidFrom, DateOnly? ValidTo, PeriodStatus Status, byte[] RowVersion);
+    long Id, Reference Employee, AssignmentTypeReference AssignmentType, bool IsPrimary, bool OtherBranch,
+    string? Remarks,
+    DateOnly ValidFrom, DateOnly? ValidTo, DateTime? EndedAt, PeriodStatus Status, byte[] RowVersion);
 
 /// <summary>The type and the expiry day are nullable only to notice when they are missing.</summary>
 /// <param name="Name">What it is. Needed for the type Other, ignored for the rest.</param>

@@ -106,7 +106,7 @@ function VehicleFields({ vehicle }: { vehicle?: Vehicle }) {
 
   return (
     <>
-      <TextField name="plateNumber" label={t('vehicles.plate')} help={t('vehicles.plateHelp')} required maxLength={20} />
+      <TextField name="plateNumber" label={t('vehicles.plate')} help={t('vehicles.plateHelp')} required mixed maxLength={20} />
       <TextField name="brand" label={t('vehicles.brand')} help={t('vehicles.brandHelp')} required maxLength={50} />
       <TextField name="model" label={t('vehicles.model')} help={t('vehicles.modelHelp')} required maxLength={50} />
       {/* Next year's models are sold before the year starts. */}
@@ -131,7 +131,10 @@ function VehicleFields({ vehicle }: { vehicle?: Vehicle }) {
         name="vin" label={t('vehicles.vin')} ltr maxLength={17}
         rules={[{ pattern: /^[A-Za-z0-9]{5,17}$/, message: t('vehicles.vinWrong') }]}
       />
-      <NumberField name="latestOdometer" label={t('vehicles.odometer')} min={0} max={9_999_999} />
+      <NumberField
+        name="latestOdometer" label={t('vehicles.odometer')} min={0} max={9_999_999}
+        onEdit={() => form.setFieldValue('latestOdometerDate', null)} // The old day belongs to the old reading.
+      />
       {typeof odometer === 'number' && (
         <DateField name="latestOdometerDate" label={t('vehicles.odometerDate')} required max={today} />
       )}

@@ -6,6 +6,8 @@ import { blankToNull, type Row } from './resource'
 export interface DatedRow extends Row {
   validFrom: string
   validTo: string | null
+  /** The moment when someone stopped it by hand, maybe before the last day. */
+  endedAt: string | null
   status: 'Active' | 'Upcoming' | 'Ended'
 }
 
@@ -21,7 +23,8 @@ export interface DatedResource<View extends DatedRow, Input extends PeriodInput>
 }
 
 export const period = {
-  id: z.number(), rowVersion: z.string(), validFrom: z.string(), validTo: z.string().nullable(), status: z.enum(['Active', 'Upcoming', 'Ended']),
+  id: z.number(), rowVersion: z.string(), validFrom: z.string(), validTo: z.string().nullable(),
+  endedAt: z.string().nullable(), status: z.enum(['Active', 'Upcoming', 'Ended']),
 }
 
 export function createDatedResource<View extends DatedRow, Input extends PeriodInput>(

@@ -8,5 +8,10 @@ export function formatDate(day: string): string {
 
 /** Today where the company is, also for someone who is travelling. The server checks dates the same way. */
 export function companyToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date())
+  return companyDay(new Date())
+}
+
+/** The day at this moment where the company is. */
+export function companyDay(moment: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(moment)
 }

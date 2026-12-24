@@ -17,7 +17,7 @@ const user = {
 }
 const grant = {
   id: 2, rowVersion: 'AAI=', role: { id: 5, name: 'Accountant' }, scopeType: 'Branch',
-  branch: { id: 1, name: 'Riyadh' }, department: null, validFrom: '2026-01-31', validTo: null, status: 'Active',
+  branch: { id: 1, name: 'Riyadh' }, department: null, validFrom: '2026-01-31', validTo: null, endedAt: null, status: 'Active',
 }
 const session = { email: 'a@example.test', idleMinutes: 30, mustChangePassword: false }
 const permissions = ['admin.users.manage', 'admin.roles.manage']
@@ -33,7 +33,7 @@ function stubApi(save: (path: string) => Response, start: object = { ...session,
     if (path.startsWith('/api/auth/session')) return Promise.resolve(Response.json(start))
     if (path.startsWith('/api/pick-lists/roles')) return Promise.resolve(Response.json([{ id: 5, name: 'Accountant' }]))
     if (path.startsWith('/api/pick-lists')) return Promise.resolve(Response.json([]))
-    if (path.endsWith('/roles')) return Promise.resolve(Response.json([grant, { ...grant, id: 1, status: 'Ended' }]))
+    if (path.endsWith('/roles')) return Promise.resolve(Response.json([grant, { ...grant, id: 1, endedAt: '2026-02-01T21:30:00Z', status: 'Ended' }]))
     if (path.endsWith('/backups')) return Promise.resolve(Response.json([]))
     return Promise.resolve(Response.json({ items: [path.startsWith('/api/roles') ? role : user], total: 1 }))
   })
@@ -96,6 +96,7 @@ describe('users and roles', () => {
     await clickButton(/access/i)
     const list = within((await screen.findByRole('heading', { name: 'Roles' })).closest('section')!)
     expect(await list.findAllByText('31/01/2026')).toHaveLength(2)
+    expect(list.getByText('02/02/2026')).toBeInTheDocument() // In Riyadh the next day has started.
     expect(list.getAllByRole('button', { name: /end now/i })).toHaveLength(1) // Not for the ended one.
 
     await userEvent.click(list.getByRole('button', { name: /end now/i }))

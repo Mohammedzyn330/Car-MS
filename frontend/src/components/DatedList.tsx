@@ -3,7 +3,7 @@ import { App, Button, Popconfirm, Spin, Typography } from 'antd'
 import { useCallback, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DateField } from './DateField'
-import { companyToday, formatDate } from './dates'
+import { companyDay, companyToday, formatDate } from './dates'
 import { ErrorResult } from './ErrorResult'
 import { FormDrawer } from './FormDrawer'
 import { StatusTag } from './StatusTag'
@@ -25,13 +25,15 @@ interface DatedListProps<View extends DatedRow, Input extends PeriodInput> {
   fields: ReactNode | ((dates: (lastDayRequired: boolean) => ReactNode) => ReactNode)
   /** The first day may be before today. */
   allowPast?: boolean
+  /** This record may not go on without an end. */
+  needsLastDay?: (record: View) => boolean
 }
 
 const looks = { Active: 'good', Upcoming: 'waiting', Ended: 'off' } as const
 
 /** Records with dates. They can be added and ended; ended ones stay visible as history. */
 export function DatedList<View extends DatedRow, Input extends PeriodInput>(props: DatedListProps<View, Input>) {
-  const { resource, ownerId, title, help, addLabel, empty, name, detail, newInput, fields, allowPast } = props
+  const { resource, ownerId, title, help, addLabel, empty, name, detail, newInput, fields, allowPast, needsLastDay } = props
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [adding, setAdding] = useState(false)
@@ -87,6 +89,11 @@ export function DatedList<View extends DatedRow, Input extends PeriodInput>(prop
                   </>
                 ) : (
                   record.status !== 'Ended' && t('period.noEnd')
+                )}
+                {record.endedAt && (
+                  <div>
+                    {t('period.stopped')} <bdi>{formatDate(companyDay(new Date(record.endedAt)))}</bdi>
+                  </div>
                 )}
               </div>
             </div>
@@ -147,7 +154,8 @@ export function DatedList<View extends DatedRow, Input extends PeriodInput>(prop
           <DateField
             name="validTo"
             label={t('period.lastDay')}
-            help={t('period.lastDayHelp')}
+            required={needsLastDay?.(changing)}
+            help={needsLastDay?.(changing) ? undefined : t('period.lastDayHelp')}
             min={changing.validFrom > today ? changing.validFrom : today}
           />
         </FormDrawer>

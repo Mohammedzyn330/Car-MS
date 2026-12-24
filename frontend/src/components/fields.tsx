@@ -29,24 +29,26 @@ interface TextFieldProps extends FieldProps {
   maxLength: number
   /** For codes, numbers and emails, which read left to right in Arabic too. */
   ltr?: boolean
+  /** The letters decide the direction, as in a list. For text that mixes numbers and letters, such as a plate. */
+  mixed?: boolean
   inputMode?: 'text' | 'tel' | 'email' | 'numeric' | 'decimal'
 }
 
-export function TextField({ maxLength, ltr, inputMode, required, rules = [], ...field }: TextFieldProps) {
+export function TextField({ maxLength, ltr, mixed, inputMode, required, rules = [], ...field }: TextFieldProps) {
   const { t } = useTranslation()
   const notBlank = required ? [{ whitespace: true, message: t('form.required') }] : []
   return (
     <Field {...field} required={required} rules={[...notBlank, ...rules]}>
-      <Input maxLength={maxLength} dir={ltr ? 'ltr' : undefined} inputMode={inputMode} autoComplete="off" />
+      <Input maxLength={maxLength} dir={ltr ? 'ltr' : mixed ? 'auto' : undefined} inputMode={inputMode} autoComplete="off" />
     </Field>
   )
 }
 
 /** A whole number, typed with the number keys of a phone. */
-export function NumberField({ min, max, ...field }: FieldProps & { min: number; max: number }) {
+export function NumberField({ min, max, onEdit, ...field }: FieldProps & { min: number; max: number; onEdit?: () => void }) {
   return (
     <Field {...field}>
-      <InputNumber className="wide-input" min={min} max={max} precision={0} controls={false} inputMode="numeric" />
+      <InputNumber className="wide-input" min={min} max={max} precision={0} controls={false} inputMode="numeric" onChange={onEdit} />
     </Field>
   )
 }

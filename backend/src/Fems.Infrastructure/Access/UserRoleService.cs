@@ -26,7 +26,7 @@ public sealed class UserRoleService(FemsDbContext db, CompanyClock clock, IAcces
                 Db.Set<Branch>().Where(b => b.Id == r.BranchId).Select(b => new Reference(b.Id, b.Name)).SingleOrDefault(),
                 Db.Set<Department>().Where(d => d.Id == r.DepartmentId)
                     .Select(d => new Reference(d.Id, d.Name)).SingleOrDefault(),
-                r.ValidFrom, r.ValidTo,
+                r.ValidFrom, r.ValidTo, r.EndedAt,
                 r.EndedAt != null || r.ValidTo < today ? PeriodStatus.Ended
                     : r.ValidFrom > today ? PeriodStatus.Upcoming : PeriodStatus.Active,
                 r.RowVersion);

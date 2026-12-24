@@ -25,7 +25,7 @@ public sealed class ApproverBackupService(FemsDbContext db, CompanyClock clock, 
                 r.Id,
                 Db.Users.Where(u => u.Id == r.BackupUserId)
                     .Select(u => new Reference(u.Id, u.Employee == null ? u.Email : u.Employee.Name)).Single(),
-                r.ValidFrom, r.ValidTo,
+                r.ValidFrom, r.ValidTo, r.EndedAt,
                 r.EndedAt != null || r.ValidTo < today ? PeriodStatus.Ended
                     : r.ValidFrom > today ? PeriodStatus.Upcoming : PeriodStatus.Active,
                 r.RowVersion);

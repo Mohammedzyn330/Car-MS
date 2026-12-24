@@ -24,10 +24,11 @@ public sealed class VehicleAssignmentService(FemsDbContext db, CompanyClock cloc
             return a => new VehicleAssignmentView(
                 a.Id,
                 new Reference(a.Employee!.Id, a.Employee.Name),
-                new LookupReference(a.AssignmentType!.Id, a.AssignmentType.NameEn, a.AssignmentType.NameAr),
+                new AssignmentTypeReference(
+                    a.AssignmentType!.Id, a.AssignmentType.NameEn, a.AssignmentType.NameAr, a.AssignmentType.RequiresLastDay),
                 a.IsPrimary,
                 Db.Set<Vehicle>().Any(v => v.Id == a.VehicleId && v.BranchId != a.Employee.BranchId),
-                a.Remarks, a.ValidFrom, a.ValidTo,
+                a.Remarks, a.ValidFrom, a.ValidTo, a.EndedAt,
                 a.EndedAt != null || a.ValidTo < today ? PeriodStatus.Ended
                     : a.ValidFrom > today ? PeriodStatus.Upcoming : PeriodStatus.Active,
                 a.RowVersion);

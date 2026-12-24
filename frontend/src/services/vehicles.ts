@@ -35,8 +35,8 @@ export type VehicleInput = Omit<
 export const vehicles = createResource<Vehicle, VehicleInput>('/api/vehicles', vehicleSchema)
 
 const assignmentSchema = z.object({
-  ...period, employee: referenceSchema, assignmentType: lookupSchema, isPrimary: z.boolean(), otherBranch: z.boolean(),
-  remarks: optional,
+  ...period, employee: referenceSchema, isPrimary: z.boolean(), otherBranch: z.boolean(),
+  remarks: optional, assignmentType: lookupSchema.extend({ requiresLastDay: z.boolean() }),
 })
 export type Assignment = z.infer<typeof assignmentSchema>
 export type AssignmentInput = PeriodInput & {

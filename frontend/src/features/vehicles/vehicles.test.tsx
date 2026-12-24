@@ -13,8 +13,9 @@ const vehicle = {
   latestOdometerDate: null, hasExpiredDocument: true,
 }
 const assignment = {
-  id: 7, rowVersion: 'AAI=', employee: { id: 3, name: 'Omar' }, assignmentType: { id: 1, nameEn: 'Permanent', nameAr: 'دائم' },
-  isPrimary: true, otherBranch: true, remarks: 'Helps out', validFrom: '2026-01-31', validTo: null, status: 'Active',
+  id: 7, rowVersion: 'AAI=', employee: { id: 3, name: 'Omar' },
+  assignmentType: { id: 1, nameEn: 'Permanent', nameAr: 'دائم', requiresLastDay: false },
+  isPrimary: true, otherBranch: true, remarks: 'Helps out', validFrom: '2026-01-31', validTo: null, endedAt: null, status: 'Active',
 }
 const document = {
   id: 8, rowVersion: 'AAM=', type: 'Insurance', name: null, provider: 'Test Insurer', reference: 'POL-1', issueDate: null,
@@ -23,18 +24,24 @@ const document = {
 const all = ['vehicle.view', 'vehicle.manage', 'vehicle.assign', 'vehicle.documents.manage']
 
 /** Answers by address, and remembers what was saved. */
-function stubApi(permissions: string[], answer: () => Response = () => Response.json(vehicle)) {
+function stubApi(permissions: string[], answer: () => Response = () => Response.json(vehicle), listed: object = vehicle) {
   const saved: { path: string; method: string; body: unknown }[] = []
   const lists: Record<string, unknown> = {
     '/api/auth/session': { email: 'a@example.test', idleMinutes: 30, mustChangePassword: false, permissions },
-    '/api/vehicles/4/assignments': [assignment],
+    '/api/vehicles/4/assignments': [
+      assignment,
+      {
+        ...assignment, id: 9, employee: { id: 6, name: 'Huda' }, validTo: '2026-03-31', otherBranch: false,
+        assignmentType: { id: 2, nameEn: 'Temporary', nameAr: 'مؤقت', requiresLastDay: true },
+      },
+    ],
     '/api/vehicles/4/documents': [document, { ...document, id: 6, status: 'Replaced', expiryDate: '2025-02-28' }],
     '/api/pick-lists/employees': [{ id: 3, name: 'Omar', branchId: 1 }, { id: 5, name: 'Sara', branchId: 9 }],
     '/api/pick-lists/vehicle-assignment-types': [
       { id: 1, nameEn: 'Permanent', nameAr: 'دائم', requiresLastDay: false },
       { id: 2, nameEn: 'Temporary', nameAr: 'مؤقت', requiresLastDay: true },
     ],
-    '/api/vehicles': { items: [vehicle], total: 1 },
+    '/api/vehicles': { items: [listed], total: 1 },
   }
   vi.stubGlobal('fetch', (address: string, init: RequestInit) => {
     const path = address.split('?')[0]
@@ -139,6 +146,32 @@ describe('vehicles', () => {
     expect(await screen.findByText(/Another employee is the main driver/)).toBeInTheDocument()
     await userEvent.click(screen.getByLabelText('Main driver'))
     await waitFor(() => expect(screen.queryByText(/Another employee is the main driver/)).not.toBeInTheDocument())
+  })
+
+  it('asks for a new day when the odometer reading changes', async () => {
+    const saved = stubApi(all, undefined, { ...vehicle, latestOdometer: 45000, latestOdometerDate: '2026-01-31' })
+    open()
+    await clickButton(/edit/i)
+    expect(await screen.findByLabelText('Day of the reading')).toHaveValue('31/01/2026')
+    await userEvent.type(screen.getByLabelText('Odometer (km)'), '1')
+    await waitFor(() => expect(screen.getByLabelText('Day of the reading')).toHaveValue(''))
+    await clickButton(/save/i)
+    expect(await screen.findByText('Please fill this in')).toBeInTheDocument()
+    expect(saved).toHaveLength(0)
+  })
+
+  it('does not let a temporary assignment lose its last day', async () => {
+    const saved = stubApi(all)
+    open()
+    await clickButton(/drivers/i)
+    await userEvent.click((await screen.findAllByRole('button', { name: /change last day/i }))[1])
+    const last = await screen.findByLabelText('Last day')
+    expect(screen.queryByText('Leave empty if there is no end')).not.toBeInTheDocument()
+    // It takes clicks only while the mouse is over the field, which jsdom cannot tell.
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(last.closest('.ant-picker')!.querySelector('.ant-picker-clear')!)
+    await clickButton(/save/i)
+    expect(await screen.findByText('Please fill this in')).toBeInTheDocument()
+    expect(saved).toHaveLength(0)
   })
 
   it('renews a document as a new one, and corrects the current one', async () => {

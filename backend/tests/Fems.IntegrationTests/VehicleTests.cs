@@ -275,6 +275,9 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         var history = (await admin.GetFromJsonAsync<JsonElement>(path)).EnumerateArray().ToList();
         history.Select(a => (a.GetProperty("status").GetString(), a.GetProperty("remarks").GetString()))
             .Should().Equal(("Active", "second"), ("Ended", "first"));
+        history[0].GetProperty("endedAt").ValueKind.Should().Be(JsonValueKind.Null);
+        history[1].GetProperty("endedAt").GetDateTime().Should()
+            .BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(5), "the history shows the real last day, not the planned one");
         history[1].GetProperty("employee").GetProperty("id").GetInt64().Should().Be(employee);
         (await admin.DeleteAsync($"{path}/{Id(added)}")).IsSuccessStatusCode.Should().BeFalse();
     }

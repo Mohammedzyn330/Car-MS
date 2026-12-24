@@ -249,6 +249,11 @@ body {
   }
 }
 
+/* Ant Design sets the direction of the page on every field. Here the letters decide it. */
+input[dir='auto'] {
+  unicode-bidi: plaintext;
+}
+
 /* On a phone the header only has room for the sign-out icon; screen readers still get the text. */
 @media (max-width: 480px) {
   /* Room for the buttons in every row, so nobody has to scroll a list sideways. */
