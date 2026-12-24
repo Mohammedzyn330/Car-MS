@@ -43,3 +43,8 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q38 (2026-12-23):** Iqra does the development and decides small matters. Only big questions (money and payment rules, access, scope, changes to decisions, cost, real data, production) go to the product owner, who checks the results.
 - **Q39 (2026-12-23):** Vendor bank details are seen and edited only by Accountant and Finance Manager (new key `vendor.bank.manage`, 31 keys in total).
 - **Q40 (2026-12-23):** Phase 0 is signed off automatically once tasks 0.8 and 0.9 are done after Iqra's review, unless a big question is open. Tasks 0.1, 0.4, 0.5 and 0.7 are approved.
+- **Q41 (2026-12-24):** (1.5) An admin cannot give roles to themselves; another admin must do it, so the company needs at least two admins.
+- **Q42 (2026-12-24):** (1.5) An admin cannot add permissions to a role they hold themselves; an admin who does not hold that role must do it.
+- **Q43 (2026-12-24):** (1.9) The audit log never shows full vendor bank details: it records who changed which vendor's details and when, with only the last 4 digits of the old and new IBAN. Q39 stays in force.
+- **Q44 (2026-12-24):** (1.7) Vehicle purchase date and price are left out for now (they are in BRD §4.3 and Phase0-Design §4.3). They may be added later if needed.
+- **Q45 (2026-12-24):** (1.7) An employee may be assigned to a vehicle of another branch; the system shows a warning and a reason in the remarks is mandatory.
