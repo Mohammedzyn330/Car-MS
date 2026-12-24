@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Fems.Application.Common;
+using Fems.Application.Files;
 using Fems.Application.Organization;
 using Fems.Domain.Vehicles;
 
@@ -46,7 +47,7 @@ public sealed record VehicleInput(
 public sealed record VehicleView(
     long Id, string VehicleNo, string PlateNumber, string Brand, string Model, int Year, string? Color, string? Vin,
     LookupReference VehicleType, Reference Branch, Reference Department, OwnershipType Ownership, VehicleStatus Status,
-    int? LatestOdometer, DateOnly? LatestOdometerDate, bool HasExpiredDocument, byte[] RowVersion);
+    int? LatestOdometer, DateOnly? LatestOdometerDate, bool HasExpiredDocument, long? PhotoFileId, byte[] RowVersion);
 
 /// <param name="ValidFrom">Nullable only to notice when it is missing.</param>
 public sealed record VehicleAssignmentInput(
@@ -87,7 +88,7 @@ public enum VehicleDocumentStatus
 
 public sealed record VehicleDocumentView(
     long Id, VehicleDocumentType Type, string? Name, string? Provider, string? Reference, DateOnly? IssueDate,
-    DateOnly ExpiryDate, Reference? ResponsibleEmployee, VehicleDocumentStatus Status, byte[] RowVersion);
+    DateOnly ExpiryDate, Reference? ResponsibleEmployee, VehicleDocumentStatus Status, string? FileName, byte[] RowVersion);
 
 public interface IVehicleDocumentService
 {
@@ -100,4 +101,16 @@ public interface IVehicleDocumentService
     /// <summary>Corrects a typing mistake in a current document.</summary>
     Task<VehicleDocumentView> CorrectAsync(
         long vehicleId, long id, VehicleDocumentInput input, CancellationToken cancellationToken);
+}
+
+/// <summary>The document files and the photo. The same access rules as for the records.</summary>
+public interface IVehicleFileService
+{
+    Task SetDocumentFileAsync(long vehicleId, long documentId, FileUpload upload, CancellationToken cancellationToken);
+
+    Task<FileDownload> OpenDocumentFileAsync(long vehicleId, long documentId, CancellationToken cancellationToken);
+
+    Task SetPhotoAsync(long vehicleId, FileUpload upload, CancellationToken cancellationToken);
+
+    Task<FileDownload> OpenPhotoAsync(long vehicleId, CancellationToken cancellationToken);
 }

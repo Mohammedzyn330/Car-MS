@@ -12,5 +12,6 @@ public static class VehiclesExtensions
         .AddScoped<IMasterDataService<VehicleAssignmentTypeInput, VehicleAssignmentTypeView>, VehicleAssignmentTypeService>()
         .AddScoped<IMasterDataService<VehicleInput, VehicleView>, VehicleService>()
         .AddScoped<IDatedRecordService<VehicleAssignmentInput, VehicleAssignmentView>, VehicleAssignmentService>()
-        .AddScoped<IVehicleDocumentService, VehicleDocumentService>();
+        .AddScoped<IVehicleDocumentService, VehicleDocumentService>()
+        .AddScoped<IVehicleFileService, VehicleFileService>();
 }

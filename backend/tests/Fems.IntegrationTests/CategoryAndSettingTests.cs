@@ -166,7 +166,8 @@ public sealed class CategoryAndSettingTests(TestDatabase database, SharedApi sha
         var admin = await SignInAsync();
         (await SettingsAsync(admin)).Select(s => (Key(s), s.GetProperty("value").GetString())).Should().Equal(
             ("Vat.Rate", "15"), ("Advance.MaxAmount", null), ("Advance.SettlementDays", null),
-            ("Advance.RestrictWhenOverdue", "false"), ("Approval.SeparatePayerFromApprover", "true"));
+            ("Advance.RestrictWhenOverdue", "false"), ("Approval.SeparatePayerFromApprover", "true"),
+            ("Files.MaxSizeMb", "20"));
 
         foreach (var (key, typed, saved) in new[]
         {
@@ -195,6 +196,9 @@ public sealed class CategoryAndSettingTests(TestDatabase database, SharedApi sha
     [InlineData("Advance.SettlementDays", "2.5")]
     [InlineData("Approval.SeparatePayerFromApprover", "no")]
     [InlineData("Approval.SeparatePayerFromApprover", null)]
+    [InlineData("Files.MaxSizeMb", "0")]
+    [InlineData("Files.MaxSizeMb", "26")]
+    [InlineData("Files.MaxSizeMb", null)]
     public async Task Setting_RefusesAWrongValue(string key, string? value)
     {
         var admin = await SignInAsync();

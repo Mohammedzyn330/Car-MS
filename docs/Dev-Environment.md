@@ -35,6 +35,13 @@ Status: **Reviewed by Iqra and approved by Mohammed (2026-12-23, PR #6).** All i
 - Frontend: `.env.local` (ignored by git). Anything in the frontend is visible to users, so no secrets there.
 - If a secret is committed by mistake, change the secret. Deleting the file is not enough.
 
+### Uploaded files (task 2.1)
+- Files are saved on disk, not in the database, in the folder named by `Files:Directory`.
+- On a developer's computer the setting may be empty; the folder is then `%LOCALAPPDATA%\Fems\files`.
+- On a server the setting is required. The folder must be outside the program and the website, the application pool may
+  read and write it and nobody else, and it must be **backed up together with the database**.
+- Never put real documents on a developer's computer (see "Data").
+
 ## 4. Data (Q37)
 
 Use invented data only, in development, tests and demos. No real employee, vehicle or payment data in the repo or on developer computers. Demo data comes from a seed script.

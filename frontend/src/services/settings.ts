@@ -25,7 +25,7 @@ export const categories = createResource<Category, CategoryInput>('/api/expense-
 const settingSchema = z.object({
   key: z.enum([
     'Vat.Rate', 'Advance.MaxAmount', 'Advance.SettlementDays', 'Advance.RestrictWhenOverdue',
-    'Approval.SeparatePayerFromApprover',
+    'Approval.SeparatePayerFromApprover', 'Files.MaxSizeMb',
   ]),
   valueType: z.enum(['Number', 'Boolean']),
   value: z.string().nullable(),

@@ -194,6 +194,18 @@
     "invalid_setting": {
       "title": "هذه القيمة غير مسموحة",
       "text": "تحقق من القيمة وحاول مرة أخرى."
+    },
+    "file_empty": {
+      "title": "الملف فارغ",
+      "text": "اختر ملفًا آخر."
+    },
+    "file_too_large": {
+      "title": "الملف كبير جدًا",
+      "text": "اختر ملفًا أصغر، أو التقط الصورة مرة أخرى."
+    },
+    "file_type": {
+      "title": "هذا النوع من الملفات غير مسموح",
+      "text": "اختر ملف PDF أو JPG أو PNG. يجب أن تكون الصورة JPG أو PNG."
     }
   },
   "menu": {
@@ -425,7 +437,11 @@
     "ownership": "المالك",
     "odometer": "قراءة العداد (كم)",
     "odometerDate": "يوم القراءة",
-    "documentExpired": "مستند منتهٍ"
+    "documentExpired": "مستند منتهٍ",
+    "photo": "الصورة",
+    "noPhoto": "لا توجد صورة بعد.",
+    "addPhoto": "إضافة صورة",
+    "replacePhoto": "استبدال الصورة"
   },
   "vehicleStatus": {
     "Active": "قيد الاستخدام",
@@ -532,6 +548,10 @@
     "separatePayer": {
       "title": "الموافقة والدفع من شخصين مختلفين",
       "help": "من وافق على الطلب لا يمكنه دفعه أيضًا. أبقِ هذا الخيار مفعّلًا لحماية أموال الشركة."
+    },
+    "filesMaxSize": {
+      "title": "أكبر حجم للملف (ميجابايت)",
+      "help": "ينطبق على الفواتير والمستندات والصور. من 1 إلى 25."
     }
   },
   "audit": {
@@ -575,7 +595,8 @@
       "VehicleDocument": "مستند مركبة",
       "VehicleType": "نوع مركبة",
       "VehicleAssignmentType": "نوع تخصيص",
-      "ExpenseCategory": "فئة مصروفات"
+      "ExpenseCategory": "فئة مصروفات",
+      "StoredFile": "ملف"
     },
     "reason": {
       "UnknownEmail": "لا يوجد حساب بهذا البريد",
@@ -656,7 +677,13 @@
       "PermissionsAdded": "صلاحيات أضيفت",
       "PermissionsRemoved": "صلاحيات أزيلت",
       "Reason": "السبب",
-      "PreferredLanguage": "اللغة"
+      "PreferredLanguage": "اللغة",
+      "OriginalName": "اسم الملف",
+      "ContentType": "نوع الملف",
+      "Size": "الحجم بالبايت",
+      "ScanStatus": "فحص الفيروسات",
+      "FileId": "الملف",
+      "PhotoFileId": "الصورة"
     }
   },
   "menuGroup": {
@@ -668,5 +695,14 @@
     "name": "الاسم",
     "roles": "أدواري",
     "noRoles": "لا يوجد دور بعد. تواصل مع مدير النظام."
+  },
+  "files": {
+    "open": "فتح الملف",
+    "add": "إضافة ملف",
+    "replace": "استبدال الملف",
+    "saved": "تم حفظ الملف"
+  },
+  "fileScan": {
+    "NotScanned": "لم يُفحص"
   }
 }

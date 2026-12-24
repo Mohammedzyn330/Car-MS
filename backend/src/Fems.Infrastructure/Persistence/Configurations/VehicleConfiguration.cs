@@ -1,4 +1,5 @@
 using Fems.Domain.Common;
+using Fems.Domain.Files;
 using Fems.Domain.Organization;
 using Fems.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,7 @@ internal sealed class VehicleConfiguration
         vehicle.HasIndex(v => v.Vin).IsUnique().HasFilter("[Vin] IS NOT NULL");
         vehicle.Property(v => v.Ownership).HasConversion<string>().HasMaxLength(20);
         vehicle.Property(v => v.Status).HasConversion<string>().HasMaxLength(20);
+        vehicle.HasOne<StoredFile>().WithMany().HasForeignKey(v => v.PhotoFileId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.VehicleType).WithMany().HasForeignKey(v => v.VehicleTypeId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.Branch).WithMany().HasForeignKey(v => v.BranchId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.Department).WithMany().HasForeignKey(v => v.DepartmentId).OnDelete(DeleteBehavior.Restrict);
@@ -62,6 +64,7 @@ internal sealed class VehicleConfiguration
             .IsUnique().HasFilter("[IsCurrent] = 1");
         document.HasIndex(d => d.ExpiryDate);
         document.HasOne<Vehicle>().WithMany().HasForeignKey(d => d.VehicleId).OnDelete(DeleteBehavior.Restrict);
+        document.HasOne(d => d.File).WithMany().HasForeignKey(d => d.FileId).OnDelete(DeleteBehavior.Restrict);
         document.HasOne(d => d.ResponsibleEmployee).WithMany()
             .HasForeignKey(d => d.ResponsibleEmployeeId).OnDelete(DeleteBehavior.Restrict);
     }

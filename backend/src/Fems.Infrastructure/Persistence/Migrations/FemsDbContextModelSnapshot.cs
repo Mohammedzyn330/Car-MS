@@ -420,6 +420,72 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Fems.Domain.Files.StoredFile", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("CreatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("ScanStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoragePath")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("UpdatedBy")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Sha256");
+
+                    b.HasIndex("StoragePath")
+                        .IsUnique();
+
+                    b.ToTable("StoredFiles", (string)null);
+                });
+
             modelBuilder.Entity("Fems.Domain.Organization.Branch", b =>
                 {
                     b.Property<long>("Id")
@@ -915,6 +981,9 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<long?>("PhotoFileId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("PlateKey")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -964,6 +1033,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.HasIndex("BranchId");
 
                     b.HasIndex("DepartmentId");
+
+                    b.HasIndex("PhotoFileId");
 
                     b.HasIndex("VehicleTypeId");
 
@@ -1116,6 +1187,9 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("ExpiryDate")
                         .HasColumnType("date");
 
+                    b.Property<long?>("FileId")
+                        .HasColumnType("bigint");
+
                     b.Property<bool>("IsCurrent")
                         .HasColumnType("bit");
 
@@ -1160,6 +1234,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExpiryDate");
+
+                    b.HasIndex("FileId");
 
                     b.HasIndex("ResponsibleEmployeeId");
 
@@ -1375,6 +1451,11 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Fems.Domain.Files.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("PhotoFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Fems.Domain.Vehicles.VehicleType", "VehicleType")
                         .WithMany()
                         .HasForeignKey("VehicleTypeId")
@@ -1415,6 +1496,11 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Fems.Domain.Vehicles.VehicleDocument", b =>
                 {
+                    b.HasOne("Fems.Domain.Files.StoredFile", "File")
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Fems.Domain.Organization.Employee", "ResponsibleEmployee")
                         .WithMany()
                         .HasForeignKey("ResponsibleEmployeeId")
@@ -1425,6 +1511,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .HasForeignKey("VehicleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("File");
 
                     b.Navigation("ResponsibleEmployee");
                 });

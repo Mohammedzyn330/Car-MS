@@ -1,6 +1,7 @@
 using Fems.Domain.Access;
 using Fems.Domain.Common;
 using Fems.Domain.Expenses;
+using Fems.Domain.Files;
 using Fems.Domain.Organization;
 using Fems.Domain.Settings;
 using Fems.Domain.Users;
@@ -32,6 +33,7 @@ public static class AuditCatalog
         [typeof(Vehicle)] = [nameof(Vehicle.PlateNumber), nameof(Vehicle.VehicleNo)],
         [typeof(VehicleAssignment)] = [nameof(VehicleAssignment.VehicleId), nameof(VehicleAssignment.EmployeeId)],
         [typeof(VehicleDocument)] = [nameof(VehicleDocument.VehicleId), nameof(VehicleDocument.Type)],
+        [typeof(StoredFile)] = [nameof(StoredFile.OriginalName)],
     };
 
     /// <summary>The list of permissions comes from the program. The permissions of a role are logged with the role.</summary>
@@ -43,6 +45,7 @@ public static class AuditCatalog
         nameof(Entity.Id), nameof(Entity.CreatedAt), nameof(Entity.CreatedBy), nameof(Entity.UpdatedAt),
         nameof(Entity.UpdatedBy), nameof(Entity.RowVersion),
         nameof(User.NormalizedEmail), nameof(User.SecurityStamp), nameof(Vehicle.PlateKey),
+        nameof(StoredFile.StoragePath), nameof(StoredFile.Sha256),
         // Every wrong password changes these; the failed login itself is in the log.
         nameof(User.AccessFailedCount), nameof(User.LockoutEnd),
     ];

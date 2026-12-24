@@ -48,4 +48,7 @@ public static class RuleCodes
     public const string RenewalNotLater = "renewal_not_later";
     public const string OnlyTwoLevels = "only_two_levels";
     public const string InvalidSetting = "invalid_setting";
+    public const string FileEmpty = "file_empty";
+    public const string FileTooLarge = "file_too_large";
+    public const string FileType = "file_type";
 }

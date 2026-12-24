@@ -533,3 +533,13 @@ input[dir='auto'] {
     backdrop-filter: none;
   }
 }
+
+/* The whole photo, never cut off or stretched. */
+.vehicle-photo {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  margin-block-end: 16px;
+  border-radius: 12px;
+  object-fit: contain;
+}

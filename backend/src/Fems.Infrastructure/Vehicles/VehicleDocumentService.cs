@@ -102,6 +102,6 @@ public sealed class VehicleDocumentService(FemsDbContext db, VehicleAccess vehic
             d.ResponsibleEmployee == null ? null : new Reference(d.ResponsibleEmployee.Id, d.ResponsibleEmployee.Name),
             !d.IsCurrent ? VehicleDocumentStatus.Replaced
                 : d.ExpiryDate < today ? VehicleDocumentStatus.Expired : VehicleDocumentStatus.Valid,
-            d.RowVersion);
+            d.File == null ? null : d.File.OriginalName, d.RowVersion);
     }
 }

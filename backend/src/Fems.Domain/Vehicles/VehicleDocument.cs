@@ -1,4 +1,5 @@
 using Fems.Domain.Common;
+using Fems.Domain.Files;
 using Fems.Domain.Organization;
 
 namespace Fems.Domain.Vehicles;
@@ -35,6 +36,10 @@ public sealed class VehicleDocument : Entity
     public long? ResponsibleEmployeeId { get; set; }
 
     public Employee? ResponsibleEmployee { get; }
+
+    public long? FileId { get; set; }
+
+    public StoredFile? File { get; }
 
     /// <summary>False when a newer document replaced it.</summary>
     public bool IsCurrent { get; set; } = true;

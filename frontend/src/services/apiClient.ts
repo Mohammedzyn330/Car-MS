@@ -56,13 +56,15 @@ export function setSignedOutHandler(handler: (() => void) | undefined) {
 
 export async function request<T>(path: string, { method = 'GET', body, passive, parse }: RequestOptions<T>): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // A file upload: the browser writes its own content type, with the boundary between the parts.
+  const form = body instanceof FormData ? body : undefined
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   if (passive) headers['X-Fems-Passive'] = '1'
 
   let response: Response
   let answer: unknown
   try {
-    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+    response = await fetch(path, { method, headers, body: body === undefined ? undefined : (form ?? JSON.stringify(body)) })
     answer = response.status === 204 ? undefined : await response.json()
   } catch {
     // No connection, or an answer that did not come from our API (for example a proxy page).
@@ -90,5 +92,6 @@ function codeForStatus(status: number): ApiErrorCode {
   if (status === 401) return 'unauthorized'
   if (status === 403) return 'forbidden'
   if (status === 404) return 'not_found'
+  if (status === 413) return 'file_too_large'
   return status < 500 ? 'bad_request' : 'unexpected_error'
 }

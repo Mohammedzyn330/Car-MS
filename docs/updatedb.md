@@ -25,6 +25,25 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddStoredFiles
+- **Task:** TASKS.md #2.1 — secure file storage
+- **Apply:** the command above. The files themselves are not in the database: see `docs/Dev-Environment.md`, "Uploaded files".
+- **Added tables:**
+  - `StoredFiles` — one row for each uploaded file. Rows and files are never deleted.
+    - `Id` bigint, NOT NULL, PK, identity
+    - `OriginalName` nvarchar(200), NOT NULL — the name the user gave, only shown
+    - `ContentType` nvarchar(100), NOT NULL — found from the content
+    - `Size` bigint, NOT NULL — bytes
+    - `Sha256` char(64), NOT NULL, indexed — for the duplicate-invoice check (2.6)
+    - `StoragePath` nvarchar(100), NOT NULL, unique — random name on disk
+    - `ScanStatus` nvarchar(20), NOT NULL — `NotScanned` until a virus scanner is chosen
+    - `CreatedAt`, `CreatedBy` (the uploader), `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+- **Added / changed columns on existing tables:**
+  - `Vehicles.PhotoFileId` bigint, NULL, FK `StoredFiles`, indexed — the vehicle photo
+  - `VehicleDocuments.FileId` bigint, NULL, FK `StoredFiles`, indexed — the scan of the document
+- **Removed:** none
+- **Data:** the start of the program adds the setting `Files.MaxSizeMb` = 20 to `SystemSettings`.
+
 ### 2026-12-25 · Iqra · AddPreferredLanguage
 - **Task:** TASKS.md #1.10 — language choice at the first login (Q21)
 - **Apply:** the command above

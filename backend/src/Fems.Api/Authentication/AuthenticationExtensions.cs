@@ -12,6 +12,7 @@ namespace Fems.Api.Authentication;
 public static class AuthenticationExtensions
 {
     public const string LoginRateLimit = "login";
+    public const string UploadRateLimit = "upload";
 
     /// <summary>Marks a request the page made by itself, so it does not count as user activity.</summary>
     public const string PassiveHeader = "X-Fems-Passive";
@@ -91,6 +92,14 @@ public static class AuthenticationExtensions
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = http.RequestServices.GetRequiredService<IOptions<AuthSettings>>().Value.LoginRequestsPerMinute,
+                Window = TimeSpan.FromMinutes(1),
+            }));
+
+        options.AddPolicy(UploadRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+            http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = http.RequestServices.GetRequiredService<IConfiguration>().GetValue("Files:UploadsPerMinute", 60),
                 Window = TimeSpan.FromMinutes(1),
             }));
 

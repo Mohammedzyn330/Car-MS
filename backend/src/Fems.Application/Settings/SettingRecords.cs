@@ -29,6 +29,8 @@ public static class SettingKeys
     public const string AdvanceRestrictWhenOverdue = "Advance.RestrictWhenOverdue";
     public const string SeparatePayerFromApprover = "Approval.SeparatePayerFromApprover";
 
+    public const string FilesMaxSizeMb = "Files.MaxSizeMb";
+
     /// <summary>In the order of the screen.</summary>
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
@@ -37,6 +39,8 @@ public static class SettingKeys
         new(AdvanceSettlementDays, SettingValueType.Number, null, Required: false, Min: 1, Max: 365), // Q2
         new(AdvanceRestrictWhenOverdue, SettingValueType.Boolean, "false", Required: true), // Q2
         new(SeparatePayerFromApprover, SettingValueType.Boolean, "true", Required: true), // Q15
+        // Chosen by Iqra (task 2.1). Above 25 the web server itself refuses the upload.
+        new(FilesMaxSizeMb, SettingValueType.Number, "20", Required: true, Min: 1, Max: 25),
     ];
 }
 

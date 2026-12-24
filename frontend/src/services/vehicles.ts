@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { request } from './apiClient'
+import { ApiError, request } from './apiClient'
 import { createDatedResource, period, type PeriodInput } from './dated'
 import { lookupSchema, referenceSchema } from './pickLists'
 import { blankToNull, createResource, type Row } from './resource'
@@ -26,11 +26,11 @@ const vehicleSchema = z.object({
   ...row, vehicleNo: text, plateNumber: text, brand: text, model: text, year: z.number(), color: optional, vin: optional,
   vehicleType: lookupSchema, branch: referenceSchema, department: referenceSchema, ownership: z.enum(ownerships),
   status: z.enum(vehicleStatuses), latestOdometer: z.number().nullable(), latestOdometerDate: optional,
-  hasExpiredDocument: z.boolean(),
+  hasExpiredDocument: z.boolean(), photoFileId: z.number().nullable(),
 })
 export type Vehicle = z.infer<typeof vehicleSchema>
 export type VehicleInput = Omit<
-  Vehicle, 'id' | 'rowVersion' | 'vehicleNo' | 'vehicleType' | 'branch' | 'department' | 'hasExpiredDocument'
+  Vehicle, 'id' | 'rowVersion' | 'vehicleNo' | 'vehicleType' | 'branch' | 'department' | 'hasExpiredDocument' | 'photoFileId'
 > & { vehicleTypeId: number; branchId: number; departmentId: number }
 export const vehicles = createResource<Vehicle, VehicleInput>('/api/vehicles', vehicleSchema)
 
@@ -53,9 +53,10 @@ export const documentTypes = ['Istimara', 'Fahas', 'Insurance', 'Other'] as cons
 const documentSchema = z.object({
   ...row, type: z.enum(documentTypes), name: optional, provider: optional, reference: optional, issueDate: optional,
   expiryDate: text, responsibleEmployee: referenceSchema.nullable(), status: z.enum(['Valid', 'Expired', 'Replaced']),
+  fileName: optional,
 })
 export type VehicleDocument = z.infer<typeof documentSchema>
-export type VehicleDocumentInput = Omit<VehicleDocument, 'id' | 'rowVersion' | 'status' | 'responsibleEmployee'> & {
+export type VehicleDocumentInput = Omit<VehicleDocument, 'id' | 'rowVersion' | 'status' | 'responsibleEmployee' | 'fileName'> & {
   responsibleEmployeeId?: number | null
 }
 
@@ -79,3 +80,25 @@ export function correctDocument(
     method: 'PUT', body: { ...blankToNull(input), rowVersion }, parse: (body) => documentSchema.parse(body),
   })
 }
+
+/** The server refuses more than the admin allows; above this it does not even read the file. */
+const LARGEST_UPLOAD = 25 * 1024 * 1024
+
+function upload(path: string, file: File): Promise<void> {
+  if (file.size > LARGEST_UPLOAD) return Promise.reject(new ApiError('file_too_large'))
+  const body = new FormData()
+  body.append('file', file)
+  return request(path, { method: 'POST', body, parse: () => undefined })
+}
+
+export const documentFileUrl = (vehicleId: number, documentId: number) =>
+  `${documentsPath(vehicleId)}/${documentId}/file`
+
+export const uploadDocumentFile = (vehicleId: number, documentId: number, file: File) =>
+  upload(documentFileUrl(vehicleId, documentId), file)
+
+/** The number of the file is in the address, so a new photo is never confused with the old one. */
+export const photoUrl = (vehicle: Pick<Vehicle, 'id' | 'photoFileId'>) =>
+  `/api/vehicles/${vehicle.id}/photo?file=${vehicle.photoFileId}`
+
+export const uploadPhoto = (vehicleId: number, file: File) => upload(`/api/vehicles/${vehicleId}/photo`, file)

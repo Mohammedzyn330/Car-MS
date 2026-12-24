@@ -54,6 +54,8 @@ public sealed class Vehicle : Entity
 
     public OwnershipType Ownership { get; set; }
 
+    public long? PhotoFileId { get; set; }
+
     public VehicleStatus Status { get; set; }
 
     /// <summary>In kilometres.</summary>

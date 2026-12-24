@@ -1,4 +1,4 @@
-import { FileTextOutlined, TeamOutlined } from '@ant-design/icons'
+import { CameraOutlined, FileTextOutlined, TeamOutlined } from '@ant-design/icons'
 import { Button, Form, Select } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,7 @@ import { ownerships, vehicles, vehicleStatuses, type Vehicle, type VehicleInput 
 import { useCan } from '../session/SessionContext'
 import { VehicleAssignments } from './VehicleAssignments'
 import { VehicleDocuments } from './VehicleDocuments'
+import { VehiclePhoto } from './VehiclePhoto'
 
 const looks = { Active: 'good', UnderMaintenance: 'waiting', Unavailable: 'waiting', Inactive: 'off', Disposed: 'off' } as const
 
@@ -21,7 +22,7 @@ export function VehiclesPage() {
   const { t, i18n } = useTranslation()
   const canEdit = useCan('vehicle.manage')
   const canAssign = useCan('vehicle.assign')
-  const [open, setOpen] = useState<{ what: 'assignments' | 'documents'; vehicle: Vehicle; reload: () => void }>()
+  const [open, setOpen] = useState<{ what: 'assignments' | 'documents' | 'photo'; vehicle: Vehicle; reload: () => void }>()
 
   const close = () => {
     open?.reload()
@@ -77,12 +78,18 @@ export function VehiclesPage() {
             <Button icon={<FileTextOutlined />} onClick={() => setOpen({ what: 'documents', vehicle, reload })}>
               {t('documents.title')}
             </Button>
+            {(canEdit || vehicle.photoFileId !== null) && (
+              <Button icon={<CameraOutlined />} onClick={() => setOpen({ what: 'photo', vehicle, reload })}>
+                {t('vehicles.photo')}
+              </Button>
+            )}
           </>
         )}
         fields={(vehicle) => <VehicleFields vehicle={vehicle} />}
       />
       {open?.what === 'assignments' && <VehicleAssignments vehicle={open.vehicle} onClose={close} />}
       {open?.what === 'documents' && <VehicleDocuments vehicle={open.vehicle} onClose={close} />}
+      {open?.what === 'photo' && <VehiclePhoto vehicle={open.vehicle} onClose={close} />}
     </>
   )
 }

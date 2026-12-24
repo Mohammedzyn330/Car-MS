@@ -7,4 +7,5 @@ export const settingTexts = {
   'Advance.SettlementDays': 'advanceDays',
   'Advance.RestrictWhenOverdue': 'advanceOverdue',
   'Approval.SeparatePayerFromApprover': 'separatePayer',
+  'Files.MaxSizeMb': 'filesMaxSize',
 } as const satisfies Record<Setting['key'], string>

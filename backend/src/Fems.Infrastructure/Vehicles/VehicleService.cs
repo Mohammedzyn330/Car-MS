@@ -32,7 +32,7 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
                 new Reference(v.Branch!.Id, v.Branch.Name), new Reference(v.Department!.Id, v.Department.Name),
                 v.Ownership, v.Status, v.LatestOdometer, v.LatestOdometerDate,
                 Db.Set<VehicleDocument>().Any(d => d.VehicleId == v.Id && d.IsCurrent && d.ExpiryDate < today),
-                v.RowVersion);
+                v.PhotoFileId, v.RowVersion);
         }
     }
 

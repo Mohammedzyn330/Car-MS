@@ -1,4 +1,4 @@
-import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { EditOutlined, PaperClipOutlined, PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { Button, Drawer, Form, Select, Spin, Typography } from 'antd'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,12 +6,14 @@ import { DateField } from '../../components/DateField'
 import { companyToday, formatDate } from '../../components/dates'
 import { ErrorResult } from '../../components/ErrorResult'
 import { Field, TextField } from '../../components/fields'
+import { FileButton } from '../../components/FileButton'
 import { FormDrawer } from '../../components/FormDrawer'
 import { PickList } from '../../components/PickList'
 import { StatusTag } from '../../components/StatusTag'
 import { useLoad } from '../../hooks/useLoad'
 import {
-  addDocument, correctDocument, documentTypes, listDocuments, type Vehicle, type VehicleDocument, type VehicleDocumentInput,
+  addDocument, correctDocument, documentFileUrl, documentTypes, listDocuments, uploadDocumentFile, type Vehicle,
+  type VehicleDocument, type VehicleDocumentInput,
 } from '../../services/vehicles'
 import { useCan } from '../session/SessionContext'
 
@@ -62,16 +64,31 @@ export function VehicleDocuments({ vehicle, onClose }: { vehicle: Vehicle; onClo
                   )}
                 </div>
               </div>
+              <div className="row-actions">
+                {document.fileName && (
+                  <Button icon={<PaperClipOutlined />} href={documentFileUrl(vehicle.id, document.id)} download>
+                    {t('files.open')}
+                  </Button>
+                )}
               {canManage && document.status !== 'Replaced' && (
-                <div className="row-actions">
+                <>
+                  <FileButton
+                    icon={<UploadOutlined />} accept="application/pdf,image/jpeg,image/png"
+                    label={t(document.fileName ? 'files.replace' : 'files.add')}
+                    onFile={async (file) => {
+                      await uploadDocumentFile(vehicle.id, document.id, file)
+                      reload()
+                    }}
+                  />
                   <Button icon={<ReloadOutlined />} onClick={() => setEditing({ action: 'renew', document })}>
                     {t('documents.renew')}
                   </Button>
                   <Button icon={<EditOutlined />} onClick={() => setEditing({ action: 'correct', document })}>
                     {t('documents.correct')}
                   </Button>
-                </div>
+                </>
               )}
+              </div>
             </li>
           ))}
         </ul>

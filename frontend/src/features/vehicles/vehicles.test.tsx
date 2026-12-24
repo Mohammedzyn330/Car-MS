@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
@@ -10,7 +10,7 @@ const vehicle = {
   id: 4, rowVersion: 'AAE=', vehicleNo: 'VEH-000004', plateNumber: '1234 ABC', brand: 'Toyota', model: 'Hilux', year: 2024,
   color: null, vin: null, vehicleType: { id: 1, nameEn: 'Truck', nameAr: 'شاحنة' }, branch: { id: 1, name: 'Riyadh' },
   department: { id: 2, name: 'Transport' }, ownership: 'Company', status: 'Active', latestOdometer: null,
-  latestOdometerDate: null, hasExpiredDocument: true,
+  latestOdometerDate: null, hasExpiredDocument: true, photoFileId: null,
 }
 const assignment = {
   id: 7, rowVersion: 'AAI=', employee: { id: 3, name: 'Omar' },
@@ -19,7 +19,7 @@ const assignment = {
 }
 const document = {
   id: 8, rowVersion: 'AAM=', type: 'Insurance', name: null, provider: 'Test Insurer', reference: 'POL-1', issueDate: null,
-  expiryDate: '2026-02-28', responsibleEmployee: null, status: 'Expired',
+  expiryDate: '2026-02-28', responsibleEmployee: null, status: 'Expired', fileName: null,
 }
 const all = ['vehicle.view', 'vehicle.manage', 'vehicle.assign', 'vehicle.documents.manage']
 
@@ -46,7 +46,8 @@ function stubApi(permissions: string[], answer: () => Response = () => Response.
   vi.stubGlobal('fetch', (address: string, init: RequestInit) => {
     const path = address.split('?')[0]
     if (init.method !== 'GET') {
-      saved.push({ path, method: init.method ?? '', body: JSON.parse(String(init.body)) as unknown })
+      const body = init.body instanceof FormData ? init.body : (JSON.parse(String(init.body)) as unknown)
+      saved.push({ path, method: init.method ?? '', body })
       return Promise.resolve(answer())
     }
     return Promise.resolve(Response.json(lists[path] ?? []))
@@ -194,5 +195,19 @@ describe('vehicles', () => {
     expect(saved[0]).toMatchObject({
       path: '/api/vehicles/4/documents/8', method: 'PUT', body: { type: 'Insurance', reference: 'POL-1', rowVersion: 'AAM=' },
     })
+  })
+
+  it('uploads a file for a document, and offers it for download afterwards', async () => {
+    const saved = stubApi(all, () => new Response(null, { status: 204 }))
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: /Documents/ }))
+    const input = await screen.findByLabelText('Add file', { selector: 'input' })
+
+    fireEvent.change(input, { target: { files: [new File(['%PDF-'], 'policy.pdf', { type: 'application/pdf' })] } })
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0].path).toBe('/api/vehicles/4/documents/8/file')
+    expect((saved[0].body as FormData).get('file')).toHaveProperty('name', 'policy.pdf')
+    expect(await screen.findByText('The file is saved')).toBeInTheDocument()
   })
 })

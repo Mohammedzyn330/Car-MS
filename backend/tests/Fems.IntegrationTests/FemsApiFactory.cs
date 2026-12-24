@@ -13,9 +13,13 @@ public sealed class FemsApiFactory(
 {
     private readonly DirectoryInfo _logs = Directory.CreateTempSubdirectory("fems-logs-");
 
+    /// <summary>Where this API keeps uploaded files.</summary>
+    public DirectoryInfo Files { get; } = Directory.CreateTempSubdirectory("fems-files-");
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment(environment).UseSetting("LogFiles:Directory", _logs.FullName);
+        builder.UseEnvironment(environment).UseSetting("LogFiles:Directory", _logs.FullName)
+            .UseSetting("Files:Directory", Files.FullName);
         foreach (var (key, value) in settings ?? []) builder.UseSetting(key, value);
         builder.ConfigureTestServices(services =>
         {
@@ -33,6 +37,7 @@ public sealed class FemsApiFactory(
         var log = "";
         foreach (var file in _logs.GetFiles()) log += await ReadWhenClosedAsync(file.FullName);
         _logs.Delete(recursive: true);
+        Files.Delete(recursive: true);
         return log;
     }
 

@@ -194,6 +194,18 @@
     "invalid_setting": {
       "title": "This value is not allowed",
       "text": "Check the value and try again."
+    },
+    "file_empty": {
+      "title": "The file is empty",
+      "text": "Choose another file."
+    },
+    "file_too_large": {
+      "title": "The file is too large",
+      "text": "Choose a smaller file, or take the photo again."
+    },
+    "file_type": {
+      "title": "This kind of file is not allowed",
+      "text": "Choose a PDF, JPG or PNG file. A photo must be JPG or PNG."
     }
   },
   "menu": {
@@ -425,7 +437,11 @@
     "ownership": "Who owns it",
     "odometer": "Odometer (km)",
     "odometerDate": "Day of the reading",
-    "documentExpired": "Document expired"
+    "documentExpired": "Document expired",
+    "photo": "Photo",
+    "noPhoto": "No photo yet.",
+    "addPhoto": "Add photo",
+    "replacePhoto": "Replace photo"
   },
   "vehicleStatus": {
     "Active": "In use",
@@ -532,6 +548,10 @@
     "separatePayer": {
       "title": "Approving and paying by different people",
       "help": "Whoever approved a request cannot pay it too. Keep this on to protect the company money."
+    },
+    "filesMaxSize": {
+      "title": "Largest file size (MB)",
+      "help": "Applies to invoices, documents and photos. From 1 to 25."
     }
   },
   "audit": {
@@ -575,7 +595,8 @@
       "VehicleDocument": "Vehicle document",
       "VehicleType": "Vehicle type",
       "VehicleAssignmentType": "Assignment type",
-      "ExpenseCategory": "Expense category"
+      "ExpenseCategory": "Expense category",
+      "StoredFile": "File"
     },
     "reason": {
       "UnknownEmail": "No account has this email",
@@ -656,7 +677,13 @@
       "PermissionsAdded": "Permissions added",
       "PermissionsRemoved": "Permissions removed",
       "Reason": "Reason",
-      "PreferredLanguage": "Language"
+      "PreferredLanguage": "Language",
+      "OriginalName": "File name",
+      "ContentType": "Kind of file",
+      "Size": "Size in bytes",
+      "ScanStatus": "Virus check",
+      "FileId": "File",
+      "PhotoFileId": "Photo"
     }
   },
   "menuGroup": {
@@ -668,5 +695,14 @@
     "name": "Name",
     "roles": "My roles",
     "noRoles": "No role yet. Ask your administrator."
+  },
+  "files": {
+    "open": "Open file",
+    "add": "Add file",
+    "replace": "Replace file",
+    "saved": "The file is saved"
+  },
+  "fileScan": {
+    "NotScanned": "Not checked"
   }
 }
