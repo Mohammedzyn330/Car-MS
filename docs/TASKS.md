@@ -154,6 +154,8 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
 - 2026-12-25 · 1.5 · May an admin name themselves as the backup approver of someone else? Today they can, so from Phase 3 an admin could approve in that person's place without another admin knowing. Q41 only speaks of roles. Recommendation: no, the same rule as Q41: another admin must do it. Until the answer it is allowed; backups are not used before Phase 3.
+- 2026-12-25 · 1.8 · The BRD gives each expense category a "default limit" and "additional approval requirements", but does not say what they do. What happens when an amount is above the limit: a warning, a refusal, or an extra approver? Recommendation: leave both out of the category; the approval routes (Q29) already choose approvers by amount and category, so one place holds the rule. Until the answer, neither is built.
+- 2026-12-25 · 1.8 · Which categories have VAT by default (Q16)? Recommendation: all, except traffic fines, Istimara renewal and authorized vehicle fees. The system starts like this; the admin can change it for each category, and the employee can choose "no VAT" on a request.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
