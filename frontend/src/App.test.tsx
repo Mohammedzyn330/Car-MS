@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -8,7 +8,7 @@ const MINUTE = 60_000
 const fetchMock = vi.fn<typeof fetch>()
 
 const session = (permissions: string[] = []) =>
-  Response.json({ email: 'sara@example.test', idleMinutes: 30, mustChangePassword: false, permissions })
+  Response.json({ email: 'sara@example.test', name: null, roles: [], idleMinutes: 30, language: i18n.language, mustChangePassword: false, permissions })
 const signedOut = () => Response.json({ status: 401, title: 'Unauthorized' }, { status: 401 })
 const problem = (status: number, code: string, extra = {}) =>
   Response.json({ status, code, title: 'server text', ...extra }, { status })
@@ -44,6 +44,65 @@ describe('App', () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
     await userEvent.click(screen.getByRole('button', { name: /sign out/i }))
     expect(await screen.findByLabelText('Email')).toBeInTheDocument()
+  })
+
+  it('asks for the language at the first login, before anything else, and saves it', async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ email: 'sara@example.test', name: null, roles: [], idleMinutes: 30, language: null, mustChangePassword: true, permissions: [] }),
+    )
+    render(<App />)
+    expect(await screen.findByText('Choose your language')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Temporary password')).not.toBeInTheDocument()
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await userEvent.click(screen.getByRole('button', { name: 'العربية' }))
+
+    expect(await screen.findByText('اختر كلمة المرور الخاصة بك', { exact: false })).toBeInTheDocument()
+    expect(document.documentElement).toHaveAttribute('dir', 'rtl')
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/auth/language', expect.objectContaining({ method: 'PUT', body: '{"language":"ar"}' }),
+    )
+  })
+
+  it('opens in the saved language, and saves another one', async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ email: 'sara@example.test', name: null, roles: [], idleMinutes: 30, language: 'ar', mustChangePassword: false, permissions: [] }),
+    )
+    render(<App />)
+    expect(await screen.findByText('مرحبًا', { exact: false })).toBeInTheDocument()
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await userEvent.click(screen.getByText('English'))
+    expect(await screen.findByText('Welcome')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/auth/language', expect.objectContaining({ body: '{"language":"en"}' }),
+    )
+  })
+
+  it('groups the menu, and shows only what the user may open', async () => {
+    fetchMock.mockResolvedValueOnce(session(['vehicle.view', 'admin.settings.manage']))
+    render(<App />)
+    const menu = within(await screen.findByRole('navigation', { name: 'Menu' }))
+    expect(menu.getByText('Fleet')).toBeInTheDocument()
+    expect(menu.getByText('Administration')).toBeInTheDocument()
+    expect(menu.queryByText('Company')).not.toBeInTheDocument()
+    expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'My profile', 'Vehicles', 'Settings'])
+  })
+
+  it('shows the user their own name and roles', async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        email: 'sara@example.test', name: 'Sara Ali', roles: ['Accountant'], idleMinutes: 30, language: 'en',
+        mustChangePassword: false, permissions: [],
+      }),
+    )
+    render(<App />)
+    expect(await screen.findByText('Sara Ali')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'My profile' }))
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument()
+    expect(screen.getByText('Accountant')).toBeInTheDocument()
+    expect(screen.getByText('sara@example.test')).toBeInTheDocument()
+    window.history.replaceState(null, '', '/')
   })
 
   it('stays signed in after a page reload', async () => {

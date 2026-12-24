@@ -19,7 +19,7 @@ const grant = {
   id: 2, rowVersion: 'AAI=', role: { id: 5, name: 'Accountant' }, scopeType: 'Branch',
   branch: { id: 1, name: 'Riyadh' }, department: null, validFrom: '2026-01-31', validTo: null, endedAt: null, status: 'Active',
 }
-const session = { email: 'a@example.test', idleMinutes: 30, mustChangePassword: false }
+const session = { email: 'a@example.test', name: null, roles: [], idleMinutes: 30, mustChangePassword: false, get language() { return i18n.language } }
 const permissions = ['admin.users.manage', 'admin.roles.manage']
 
 /** Answers by address, and remembers what was saved. */

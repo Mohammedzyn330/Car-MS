@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Fems.Domain.Access;
 using Fems.Domain.Users;
 using Fems.IntegrationTests.Database;
 using Microsoft.AspNetCore.Identity;
@@ -131,6 +132,46 @@ public sealed class LoginTests(TestDatabase database, SharedApi shared)
     [Fact]
     public async Task Login_MissingFields_IsBadRequest() =>
         (await LoginAsync(shared.CreateClient(), "", "")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+    [Fact]
+    public async Task Language_IsAskedOnce_AndSavedForTheUser()
+    {
+        var client = shared.CreateClient();
+        (await client.PutAsJsonAsync("/api/auth/language", new { language = "ar" }))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        await SharedApi.LoginAsync(client, _email);
+        (await LanguageAsync(client)).Should().BeNull("the user has not chosen yet");
+        foreach (var wrong in new[] { null, "", "fr", "AR", "en " })
+        {
+            (await client.PutAsJsonAsync("/api/auth/language", new { language = wrong }))
+                .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        }
+
+        (await client.PutAsJsonAsync("/api/auth/language", new { language = "ar" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await LanguageAsync(client)).Should().Be("ar");
+
+        var otherDevice = shared.CreateClient();
+        var login = await SharedApi.LoginAsync(otherDevice, _email);
+        (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("language").GetString().Should().Be("ar");
+    }
+
+    [Fact]
+    public async Task Session_ShowsOnlyTheRolesThatCountToday()
+    {
+        var (client, roleId, userId) = await shared.SignInWithUserAsync([], ScopeType.Own, null, LongAgo);
+        await shared.AssignAsync(userId, [], ScopeType.Own, null, LongAgo, LongAgo.AddDays(1));
+
+        await using var db = database.CreateContext();
+        var current = await db.Roles.Where(r => r.Id == roleId).Select(r => r.Name).SingleAsync();
+        var session = await client.GetFromJsonAsync<JsonElement>("/api/auth/session");
+        session.GetProperty("roles").EnumerateArray().Select(r => r.GetString()).Should().Equal(current);
+        session.GetProperty("name").GetString().Should().BeNull("this account is not an employee");
+    }
+
+    private static async Task<string?> LanguageAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<JsonElement>("/api/auth/session")).GetProperty("language").GetString();
 
     [Fact]
     public async Task Session_WithoutLogin_Is401() =>

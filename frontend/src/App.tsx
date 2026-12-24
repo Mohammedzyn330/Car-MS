@@ -1,33 +1,20 @@
 import { LogoutOutlined, MenuOutlined } from '@ant-design/icons'
-import { App as AntApp, Button, ConfigProvider, Layout, Segmented, Spin } from 'antd'
+import { App as AntApp, Button, ConfigProvider, Layout, Spin } from 'antd'
 import antArabic from 'antd/es/locale/ar_EG'
 import enLocale from 'antd/es/locale/en_US'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter } from 'react-router'
 import { SignedInArea } from './app/SignedInArea'
+import { theme } from './app/theme'
 import { ErrorResult } from './components/ErrorResult'
+import { LanguageSwitch } from './components/LanguageSwitch'
 import { ChangePasswordPage } from './features/login/ChangePasswordPage'
+import { LanguagePage } from './features/login/LanguagePage'
 import { LoginPage } from './features/login/LoginPage'
 import { useSession } from './features/session/useSession'
 import type { Language } from './i18n'
 import { toApiError } from './services/apiClient'
-
-const theme = {
-  token: {
-    colorPrimary: '#0b5d4e',
-    colorTextDescription: '#434343', // Help text must be easy to read.
-    colorTextPlaceholder: '#6b6b6b',
-    fontSize: 16,
-    controlHeightLG: 52,
-    fontFamily: "'Segoe UI', Tahoma, Arial, sans-serif",
-  },
-  components: {
-    Menu: { itemSelectedBg: '#dceeea', itemSelectedColor: '#063b31', itemHeight: 48 },
-    Layout: { headerBg: '#0b5d4e' },
-    Segmented: { trackBg: '#063b31', itemColor: '#fff', itemHoverColor: '#fff', itemSelectedColor: '#063b31' },
-  },
-}
 
 const datePicker = antArabic.DatePicker
 const arLocale: typeof antArabic = {
@@ -39,16 +26,14 @@ const arLocale: typeof antArabic = {
   },
 }
 
-const languages: { value: Language; label: string }[] = [
-  { value: 'en', label: 'English' },
-  { value: 'ar', label: 'العربية' },
-]
-
 export default function App() {
-  const { state, signIn, changePassword, signOut, retry } = useSession()
+  const { state, signIn, changePassword, chooseLanguage, signOut, retry } = useSession()
   const { t, i18n } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
-  const mustChangePassword = state.kind === 'signedIn' && state.session.mustChangePassword
+  const session = state.kind === 'signedIn' ? state.session : undefined
+  const mustChooseLanguage = session?.language === null
+  const mustChangePassword = !mustChooseLanguage && session?.mustChangePassword === true
+  const ready = session !== undefined && !mustChooseLanguage && !mustChangePassword
   const language: Language = i18n.language === 'ar' ? 'ar' : 'en'
   const direction = language === 'ar' ? 'rtl' : 'ltr'
 
@@ -63,7 +48,7 @@ export default function App() {
       <AntApp>
         <Layout className="app">
           <Layout.Header className="app-header">
-            {state.kind === 'signedIn' && !mustChangePassword && (
+            {ready && (
               <Button
                 className="menu-button"
                 size="large"
@@ -72,29 +57,26 @@ export default function App() {
                 onClick={() => setMenuOpen(true)}
               />
             )}
+            <img className="app-logo" src="/favicon.svg" alt="" />
             <span className="app-name">{t('app.name')}</span>
             <div className="app-actions">
-              <Segmented<Language>
-                aria-label={t('app.language')}
-                options={languages}
-                value={language}
-                onChange={(next) => void i18n.changeLanguage(next)}
-              />
-              {state.kind === 'signedIn' && <SignOutButton onSignOut={signOut} />}
+              {!mustChooseLanguage && <LanguageSwitch onSave={session && chooseLanguage} />}
+              {session && <SignOutButton onSignOut={signOut} />}
             </div>
           </Layout.Header>
-          {state.kind === 'signedIn' && !mustChangePassword ? (
+          {ready ? (
             <BrowserRouter>
-              <SignedInArea session={state.session} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
+              <SignedInArea session={session} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} onLanguage={chooseLanguage} />
             </BrowserRouter>
           ) : (
-            <Layout.Content className="app-content">
+            <Layout.Content className="app-content app-backdrop">
               {state.kind === 'loading' && (
                 <div role="status">
                   <Spin size="large" /> {t('app.loading')}
                 </div>
               )}
               {state.kind === 'failed' && <ErrorResult error={state.error} onRetry={() => void retry()} />}
+              {mustChooseLanguage && <LanguagePage onChoose={chooseLanguage} />}
               {mustChangePassword && <ChangePasswordPage onChange={changePassword} />}
               {state.kind === 'signedOut' && <LoginPage expired={state.expired} onSignIn={signIn} />}
             </Layout.Content>

@@ -25,6 +25,9 @@ public sealed class User : Entity
     /// <summary>The admin knows the password, so the user can do nothing until they choose their own.</summary>
     public bool MustChangePassword { get; set; }
 
+    /// <summary>"en" or "ar". Null until the user chooses at the first login (decision Q21).</summary>
+    public string? PreferredLanguage { get; set; }
+
     /// <summary>Null for an account that is not a person, such as the first admin.</summary>
     public long? EmployeeId { get; set; }
 

@@ -15,6 +15,7 @@ public sealed partial class LoginService(
     FemsDbContext db,
     UserManager<User> users,
     IPasswordHasher<User> hasher,
+    CompanyClock clock,
     ILogger<LoginService> logger) : ILoginService
 {
     public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken cancellationToken)
@@ -64,6 +65,30 @@ public sealed partial class LoginService(
             .Where(u => u.Id == userId && u.IsActive && u.SecurityStamp == securityStamp)
             .Select(u => u.Email)
             .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<UserProfile> GetProfileAsync(long userId, CancellationToken cancellationToken)
+    {
+        var today = clock.Today;
+        return db.Users
+            .Where(u => u.Id == userId)
+            .Select(u => new UserProfile(
+                u.Employee == null ? null : u.Employee.Name,
+                u.PreferredLanguage,
+                (from assignment in db.UserRoleAssignments
+                 join role in db.Roles on assignment.RoleId equals role.Id
+                 where assignment.UserId == u.Id && role.IsActive
+                     && assignment.EndedAt == null && assignment.ValidFrom <= today
+                     && (assignment.ValidTo == null || assignment.ValidTo >= today)
+                 select role.Name).Distinct().OrderBy(name => name).ToList()))
+            .SingleAsync(cancellationToken);
+    }
+
+    public async Task SetLanguageAsync(long userId, string language, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.SingleAsync(u => u.Id == userId, cancellationToken);
+        user.PreferredLanguage = language;
+        await db.SaveOrExplainAsync(cancellationToken);
+    }
 
     public async Task RecordLogoutAsync(long userId, CancellationToken cancellationToken) => await RecordAsync(
         AuditAction.SignedOut, await db.Users.SingleAsync(u => u.Id == userId, cancellationToken), null, cancellationToken);

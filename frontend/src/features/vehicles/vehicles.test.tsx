@@ -27,7 +27,7 @@ const all = ['vehicle.view', 'vehicle.manage', 'vehicle.assign', 'vehicle.docume
 function stubApi(permissions: string[], answer: () => Response = () => Response.json(vehicle), listed: object = vehicle) {
   const saved: { path: string; method: string; body: unknown }[] = []
   const lists: Record<string, unknown> = {
-    '/api/auth/session': { email: 'a@example.test', idleMinutes: 30, mustChangePassword: false, permissions },
+    '/api/auth/session': { email: 'a@example.test', name: null, roles: [], idleMinutes: 30, language: i18n.language, mustChangePassword: false, permissions },
     '/api/vehicles/4/assignments': [
       assignment,
       {

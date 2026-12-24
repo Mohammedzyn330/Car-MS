@@ -30,7 +30,7 @@ function stubApi(permissions = ['audit.view']) {
   vi.stubGlobal('fetch', (address: string) => {
     if (address.startsWith('/api/auth/session')) {
       return Promise.resolve(Response.json({
-        email: 'a@example.test', idleMinutes: 30, mustChangePassword: false, permissions,
+        email: 'a@example.test', name: null, roles: [], idleMinutes: 30, language: i18n.language, mustChangePassword: false, permissions,
       }))
     }
     asked.push(address)

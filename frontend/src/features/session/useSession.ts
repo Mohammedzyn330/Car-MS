@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import i18n, { type Language } from '../../i18n'
 import { setSignedOutHandler, toApiError, type ApiError } from '../../services/apiClient'
-import { changePassword, getSession, login, logout, type Session } from '../../services/authService'
+import { changePassword, getSession, login, logout, saveLanguage, type Session } from '../../services/authService'
 
 export type SessionState =
   | { kind: 'loading' }
@@ -13,9 +14,15 @@ const MINUTE = 60_000
 /** Someone filling in a long form sends no requests, so tell the server at most once a minute that they are active. */
 const KEEP_ALIVE_AFTER = MINUTE
 
+/** Every page after the login is in the language of the user. */
+async function toState(session: Session): Promise<SessionState> {
+  if (session.language) await i18n.changeLanguage(session.language)
+  return { kind: 'signedIn', session }
+}
+
 async function loadSession(): Promise<SessionState> {
   try {
-    return { kind: 'signedIn', session: await getSession() }
+    return await toState(await getSession())
   } catch (caught) {
     const error = toApiError(caught)
     return error.code === 'unauthorized' ? { kind: 'signedOut', expired: false } : { kind: 'failed', error }
@@ -79,9 +86,14 @@ export function useSession() {
   return {
     state,
     signIn: async (email: string, password: string) =>
-      setState({ kind: 'signedIn', session: await login(email, password) }),
+      setState(await toState(await login(email, password))),
     changePassword: async (currentPassword: string, newPassword: string) =>
-      setState({ kind: 'signedIn', session: await changePassword(currentPassword, newPassword) }),
+      setState(await toState(await changePassword(currentPassword, newPassword))),
+    chooseLanguage: async (language: Language) => {
+      await saveLanguage(language)
+      setState((current) =>
+        current.kind === 'signedIn' ? { ...current, session: { ...current.session, language } } : current)
+    },
     signOut: async () => {
       await logout()
       setState({ kind: 'signedOut', expired: false })

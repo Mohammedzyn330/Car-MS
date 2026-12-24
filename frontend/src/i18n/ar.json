@@ -210,7 +210,8 @@
     "assignmentTypes": "أنواع التخصيص",
     "categories": "فئات المصروفات",
     "settings": "الإعدادات",
-    "auditLog": "سجل النشاط"
+    "auditLog": "سجل النشاط",
+    "profile": "ملفي الشخصي"
   },
   "list": {
     "search": "بحث",
@@ -654,7 +655,18 @@
       "IsCurrent": "المستند الحالي",
       "PermissionsAdded": "صلاحيات أضيفت",
       "PermissionsRemoved": "صلاحيات أزيلت",
-      "Reason": "السبب"
+      "Reason": "السبب",
+      "PreferredLanguage": "اللغة"
     }
+  },
+  "menuGroup": {
+    "fleet": "الأسطول",
+    "company": "الشركة",
+    "admin": "الإدارة"
+  },
+  "profile": {
+    "name": "الاسم",
+    "roles": "أدواري",
+    "noRoles": "لا يوجد دور بعد. تواصل مع مدير النظام."
   }
 }

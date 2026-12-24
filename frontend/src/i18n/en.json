@@ -210,7 +210,8 @@
     "assignmentTypes": "Assignment types",
     "categories": "Expense categories",
     "settings": "Settings",
-    "auditLog": "Activity log"
+    "auditLog": "Activity log",
+    "profile": "My profile"
   },
   "list": {
     "search": "Search",
@@ -654,7 +655,18 @@
       "IsCurrent": "Current document",
       "PermissionsAdded": "Permissions added",
       "PermissionsRemoved": "Permissions removed",
-      "Reason": "Reason"
+      "Reason": "Reason",
+      "PreferredLanguage": "Language"
     }
+  },
+  "menuGroup": {
+    "fleet": "Fleet",
+    "company": "Company",
+    "admin": "Administration"
+  },
+  "profile": {
+    "name": "Name",
+    "roles": "My roles",
+    "noRoles": "No role yet. Ask your administrator."
   }
 }

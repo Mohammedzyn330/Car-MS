@@ -1,5 +1,23 @@
+:root {
+  --forest: #064e3b;
+  --emerald: #10b981;
+  --leaf: #047857;
+  --mint: #ecfdf5;
+  --line: #e2e8f0;
+  --muted: #475569;
+  --shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 12px 32px rgb(6 78 59 / 8%);
+}
+
 body {
   margin: 0;
+  background: #fff;
+}
+
+/* The keyboard position must be easy to see. */
+a:focus-visible {
+  border-radius: 12px;
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
 }
 
 .app {
@@ -13,13 +31,35 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-inline: 16px;
+  gap: 12px;
+  border-block-end: 1px solid var(--line);
+  background: rgb(255 255 255 / 82%);
+  backdrop-filter: blur(16px) saturate(160%);
+  padding-inline: 20px;
+}
+
+/* Big enough for a thumb. */
+.app-header .ant-btn {
+  height: 44px;
+}
+
+.app-header .menu-button {
+  width: 44px;
+}
+
+.app-header .ant-segmented-item-label {
+  min-height: 40px;
+  line-height: 40px;
+}
+
+.app-logo {
+  width: 36px;
+  height: 36px;
 }
 
 .app-name {
   margin-inline-end: auto;
-  color: #fff;
+  color: var(--forest);
   font-size: 20px;
   font-weight: 600;
   white-space: nowrap;
@@ -35,8 +75,75 @@ body {
   min-height: calc(100dvh - 64px);
 }
 
+/* Stays in view while a long list scrolls. */
 .app-sider {
-  border-inline-end: 1px solid #f0f0f0;
+  position: sticky;
+  top: 64px;
+  overflow-y: auto;
+  height: calc(100dvh - 64px);
+  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-width: thin;
+  border-inline-end: 1px solid var(--line);
+  padding: 12px 8px;
+}
+
+.app-sider .ant-menu.ant-menu-root {
+  border: 0;
+}
+
+/* Soft light behind the glass cards. It moves slowly, and not at all for people who switched motion off. */
+.app-backdrop {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.app-backdrop::before,
+.app-backdrop::after {
+  position: absolute;
+  z-index: -1;
+  width: 440px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  content: '';
+  filter: blur(60px);
+  animation: drift 16s ease-in-out infinite alternate;
+}
+
+.app-backdrop::before {
+  background: rgb(16 185 129 / 28%);
+  inset-block-start: -140px;
+  inset-inline-start: -100px;
+}
+
+.app-backdrop::after {
+  background: rgb(110 231 183 / 35%);
+  animation-delay: -8s;
+  inset-block-end: -180px;
+  inset-inline-end: -80px;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(40px, 30px) scale(1.08);
+  }
+}
+
+.page-enter {
+  animation: page-enter 0.28s ease-out;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.list-card,
+.page-card {
+  border-color: var(--line);
+  box-shadow: var(--shadow);
 }
 
 .app-page {
@@ -46,6 +153,7 @@ body {
 
 .menu-button {
   display: none;
+  flex: none;
 }
 
 .list-head,
@@ -91,7 +199,7 @@ body {
 }
 
 .audit-filters .date-input {
-  min-height: 44px;
+  min-height: 52px;
 }
 
 .audit-facts {
@@ -110,7 +218,7 @@ body {
   align-items: center;
   gap: 12px 24px;
   padding-block: 16px;
-  border-block-start: 1px solid #f0f0f0;
+  border-block-start: 1px solid var(--line);
 }
 
 .setting-text {
@@ -127,7 +235,7 @@ body {
 }
 
 .secondary {
-  color: #595959;
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -161,13 +269,32 @@ body {
   }
 }
 
+/* Ant Design makes a label as high as a large field, which pushes it away from its field. */
+.ant-form.ant-form-vertical .ant-form-item .ant-form-item-label > label {
+  height: auto;
+}
+
+/* Keeps a label away from the message under the field above it. */
+.ant-form.ant-form-vertical .ant-form-item .ant-form-item-label {
+  padding-block-start: 8px;
+}
+
+.profile {
+  margin-block-start: 24px;
+}
+
+.profile-roles {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
 .permission-group {
   display: grid;
   justify-items: start;
   gap: 4px;
   margin: 0 0 16px;
   padding: 8px 16px 12px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 
@@ -209,31 +336,63 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding-block: 12px;
-  border-block-start: 1px solid #f0f0f0;
+  border-block-start: 1px solid var(--line);
 }
 
 .dated-text {
   flex: 1 1 220px;
 }
 
+.home-hero {
+  padding: 32px;
+  border: 1px solid #d1fae5;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 60%);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.home-hero .home-title {
+  margin: 0 0 4px;
+  color: var(--forest);
+  font-size: 32px;
+}
+
+.app-page .home-group {
+  margin: 28px 0 12px;
+  font-size: 18px;
+}
+
 .home-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 16px;
-  margin-block-start: 24px;
 }
 
 .home-tile {
   height: 100%;
+  border-color: var(--line);
   font-weight: 600;
   text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.home-tile:hover {
+  border-color: var(--emerald);
+  box-shadow: var(--shadow);
+  transform: translateY(-4px);
 }
 
 .home-icon {
-  display: block;
-  margin-block-end: 8px;
-  color: #0b5d4e;
-  font-size: 36px;
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--mint), #d1fae5);
+  color: var(--leaf);
+  font-size: 30px;
+  place-items: center;
 }
 
 .app-actions {
@@ -253,6 +412,22 @@ body {
 
 .login-card {
   width: min(100%, 420px);
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 78%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 24px 64px rgb(6 78 59 / 16%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+
+.language-choice {
+  display: grid;
+  gap: 16px;
+}
+
+.language-choice .ant-btn {
+  height: 72px;
+  font-size: 22px;
+  font-weight: 600;
 }
 
 .login-card .login-title {
@@ -313,11 +488,48 @@ input[dir='auto'] {
     font-size: 16px;
   }
 
+  /* Next to the menu button there is only room for the logo. */
+  .menu-button ~ .app-logo {
+    margin-inline-end: auto;
+  }
+
+  .menu-button ~ .app-name {
+    display: none;
+  }
+
+  .home-hero {
+    padding: 24px 20px;
+  }
+
   .sign-out-text {
     position: absolute;
     overflow: hidden;
     width: 1px;
     height: 1px;
     clip-path: inset(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-backdrop::before,
+  .app-backdrop::after,
+  .page-enter {
+    animation: none;
+  }
+
+  .home-tile,
+  .home-tile:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Without see-through colours, for people who asked their device for that. */
+@media (prefers-reduced-transparency: reduce) {
+  .app-header,
+  .login-card,
+  .home-hero {
+    background: #fff;
+    backdrop-filter: none;
   }
 }

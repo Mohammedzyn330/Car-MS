@@ -25,7 +25,7 @@ function stubApi(answer: () => Response) {
   const saved: { path: string; body: unknown }[] = []
   const lists: Record<string, unknown> = {
     '/api/auth/session': {
-      email: 'a@example.test', idleMinutes: 30, mustChangePassword: false,
+      email: 'a@example.test', name: null, roles: [], idleMinutes: 30, language: i18n.language, mustChangePassword: false,
       permissions: ['admin.categories.manage', 'admin.settings.manage'],
     },
     '/api/expense-categories': { items: [group, item], total: 2 },

@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import { formatDate, formatMoment } from '../../components/dates'
+import { languages } from '../../i18n'
 import type en from '../../i18n/en.json'
 import type { AuditEntry } from '../../services/audit'
 import type { PermissionName } from '../access/permissions'
@@ -43,6 +44,8 @@ export function valueLabel(t: TFunction, type: string, field: string, value: str
         .map((key) => t(`permission.${key.replaceAll('.', '_') as PermissionName}`)).join(t('list.comma'))
     case 'Reason':
       return t(`audit.reason.${value as keyof Texts['audit']['reason']}`)
+    case 'PreferredLanguage':
+      return languages.find((language) => language.value === value)?.label ?? value
     case 'ScopeType':
       return t(`scope.${value as keyof Texts['scope']}`)
     case 'EmploymentStatus':

@@ -14,9 +14,18 @@ public interface ILoginService
     /// <summary>The signed-in user's email, or null when the session must end (deactivated or password changed).</summary>
     Task<string?> FindSessionEmailAsync(long userId, string securityStamp, CancellationToken cancellationToken);
 
+    Task<UserProfile> GetProfileAsync(long userId, CancellationToken cancellationToken);
+
+    Task SetLanguageAsync(long userId, string language, CancellationToken cancellationToken);
+
     /// <summary>For the audit log.</summary>
     Task RecordLogoutAsync(long userId, CancellationToken cancellationToken);
 }
+
+/// <param name="Name">The name of the employee. Null for an account that is not a person.</param>
+/// <param name="Language">"en" or "ar", or null when the user has not chosen yet.</param>
+/// <param name="Roles">The names of the roles that count today.</param>
+public sealed record UserProfile(string? Name, string? Language, IReadOnlyList<string> Roles);
 
 public abstract record LoginResult
 {

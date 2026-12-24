@@ -25,6 +25,14 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddPreferredLanguage
+- **Task:** TASKS.md #1.10 — language choice at the first login (Q21)
+- **Apply:** the command above
+- **Added tables:** none
+- **Added / changed columns on existing tables:**
+  - `Users.PreferredLanguage` nvarchar(2), NULL — `en` or `ar`; empty until the user chooses, so every existing user is asked once
+- **Removed:** none
+
 ### 2026-12-25 · Iqra · AddAuditLog
 - **Task:** TASKS.md #1.9 — audit log
 - **Apply:** the command above

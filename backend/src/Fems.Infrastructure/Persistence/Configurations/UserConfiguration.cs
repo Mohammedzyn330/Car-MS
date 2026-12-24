@@ -13,6 +13,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         user.HasIndex(u => u.NormalizedEmail).IsUnique();
         user.Property(u => u.PasswordHash).HasMaxLength(256);
         user.Property(u => u.SecurityStamp).HasMaxLength(64);
+        user.Property(u => u.PreferredLanguage).HasMaxLength(2);
         user.HasOne(u => u.Employee).WithOne().HasForeignKey<User>(u => u.EmployeeId).OnDelete(DeleteBehavior.Restrict);
     }
 }

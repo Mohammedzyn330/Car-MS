@@ -64,6 +64,15 @@ public sealed class AuthController(
     public async Task<ActionResult<SessionResponse>> Session(CancellationToken cancellationToken) =>
         Ok(await ToSessionAsync(cancellationToken));
 
+    /// <summary>The user's own language. Also with a temporary password, so the next page is already in this language.</summary>
+    [HttpPut("language")]
+    [Authorize]
+    public async Task<IActionResult> SetLanguage(LanguageRequest request, CancellationToken cancellationToken)
+    {
+        await loginService.SetLanguageAsync(User.GetUserId()!.Value, request.Language, cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>Works without a session too, so signing out twice is not an error.</summary>
     [HttpPost("logout")]
     [AllowAnonymous]
@@ -85,9 +94,13 @@ public sealed class AuthController(
         StatusCodes.Status403Forbidden, ErrorCodes.AccountLocked, "The account is locked after too many wrong tries.",
         ("minutes", (int)Math.Ceiling(locked.Remaining.TotalMinutes)));
 
-    private async Task<SessionResponse> ToSessionAsync(CancellationToken cancellationToken) => new(
-        User.FindFirstValue(ClaimTypes.Email)!, settings.Value.IdleMinutes, User.MustChangePassword(),
-        await access.ListPermissionsAsync(cancellationToken));
+    private async Task<SessionResponse> ToSessionAsync(CancellationToken cancellationToken)
+    {
+        var profile = await loginService.GetProfileAsync(User.GetUserId()!.Value, cancellationToken);
+        return new SessionResponse(
+            User.FindFirstValue(ClaimTypes.Email)!, profile.Name, settings.Value.IdleMinutes, User.MustChangePassword(),
+            profile.Language, profile.Roles, await access.ListPermissionsAsync(cancellationToken));
+    }
 
     private ObjectResult Refuse(int status, string code, string title, params (string Key, object Value)[] details)
     {
