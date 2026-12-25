@@ -246,6 +246,26 @@
     "above_advance_limit": {
       "title": "This is more than an advance can be",
       "text": "Ask for a smaller amount."
+    },
+    "rule_needed": {
+      "title": "Say what the route is for",
+      "text": "Add at least one condition."
+    },
+    "step_for_every_amount": {
+      "title": "Small amounts would have no approver",
+      "text": "At least one step must have no \"above\" amount."
+    },
+    "amount_range_wrong": {
+      "title": "These amounts are not right",
+      "text": "Use 0 or more, and \"up to\" must be higher than \"above\"."
+    },
+    "approver_missing": {
+      "title": "Choose who approves",
+      "text": "The role or person is missing or switched off."
+    },
+    "priority_taken": {
+      "title": "This priority is already used",
+      "text": "Give each condition its own priority number."
     }
   },
   "menu": {
@@ -264,7 +284,8 @@
     "settings": "Settings",
     "auditLog": "Activity log",
     "profile": "My profile",
-    "myRequests": "My requests"
+    "myRequests": "My requests",
+    "approvalRoutes": "Approval routes"
   },
   "list": {
     "search": "Search",
@@ -639,7 +660,10 @@
       "ExpenseCategory": "Expense category",
       "StoredFile": "File",
       "ExpenseRequest": "Expense request",
-      "ExpenseAttachment": "Request file"
+      "ExpenseAttachment": "Request file",
+      "ApprovalWorkflow": "Approval route",
+      "ApprovalWorkflowRule": "Condition of a route",
+      "ApprovalWorkflowStep": "Step of a route"
     },
     "reason": {
       "UnknownEmail": "No account has this email",
@@ -753,7 +777,16 @@
       "CategoryPolicyVersion": "Category policy version",
       "InvoiceNumber": "Receipt number",
       "InvoiceDate": "Date on the receipt",
-      "DuplicateSuspected": "Possibly sent before"
+      "DuplicateSuspected": "Possibly sent before",
+      "Version": "Version",
+      "PreviousId": "Previous version",
+      "Priority": "Priority",
+      "MinAmount": "Amount above",
+      "MaxAmount": "Amount up to",
+      "StepOrder": "Step number",
+      "ApproverType": "Approver",
+      "ScopeRule": "Who with this role",
+      "WorkflowId": "Route"
     }
   },
   "menuGroup": {
@@ -853,5 +886,55 @@
   "attachmentKind": {
     "Invoice": "Receipt",
     "Support": "Other file"
+  },
+  "workflows": {
+    "title": "Approval routes",
+    "add": "New route",
+    "inUse": "In use",
+    "notInUse": "Not in use",
+    "version": "Version {{number}}",
+    "newVersion": "Saving makes a new version. Requests already sent keep their route.",
+    "steps": "Who approves, in order",
+    "step": "Step {{number}}",
+    "addStep": "Add step",
+    "remove": "Remove",
+    "approver": "Approver",
+    "role": "Role",
+    "person": "Person",
+    "scope": "Who with this role",
+    "stepAbove": "Only for amounts above (SAR)",
+    "stepAboveHelp": "Leave empty to ask this approver every time.",
+    "usedFor": "Used for",
+    "usedForHelp": "Leave a condition empty to mean \"any\".",
+    "addRule": "Add another condition",
+    "priority": "Priority",
+    "priorityHelp": "When several routes fit a request, the lowest number wins.",
+    "requestType": "Kind of request",
+    "amountAbove": "Amount above (SAR)",
+    "amountUpTo": "Amount up to (SAR)",
+    "branch": "Branch",
+    "department": "Department",
+    "category": "Category",
+    "any": "Any",
+    "above": "above {{amount}}",
+    "upTo": "up to {{amount}}",
+    "allRequests": "All requests",
+    "onlyAbove": "only above {{amount}}",
+    "locked": "These rules always hold and cannot be changed",
+    "lockedSelf": "Nobody approves their own request.",
+    "lockedPayment": "An approval is not a payment.",
+    "lockedBeforePayment": "Nothing is paid before it is approved."
+  },
+  "approverType": {
+    "DepartmentManager": "Department manager",
+    "BranchManager": "Branch manager",
+    "RequesterManager": "The employee's manager",
+    "Role": "Everyone with a role",
+    "SpecificUser": "One person"
+  },
+  "approverScope": {
+    "Any": "Any branch",
+    "SameBranch": "Same branch",
+    "SameDepartment": "Same department"
   }
 }

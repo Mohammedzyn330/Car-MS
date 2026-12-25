@@ -46,6 +46,10 @@ export function valueLabel(t: TFunction, type: string, field: string, value: str
       return t(`audit.reason.${value as keyof Texts['audit']['reason']}`)
     case 'PreferredLanguage':
       return languages.find((language) => language.value === value)?.label ?? value
+    case 'ApproverType':
+      return t(`approverType.${value as keyof Texts['approverType']}`)
+    case 'ScopeRule':
+      return t(`approverScope.${value as keyof Texts['approverScope']}`)
     case 'RequestStatus':
       return t(`requestStatus.${value as keyof Texts['requestStatus']}`)
     case 'RequestType':

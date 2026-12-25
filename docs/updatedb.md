@@ -25,6 +25,39 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddApprovalWorkflows
+- **Task:** TASKS.md #3.1 — approval routes built by the admin
+- **Apply:** the command above. It also adds "Standard approval" (BRD 7.1 thresholds) when there is no route yet
+- **Added tables:**
+  - `ApprovalWorkflows` — one row per version of a route
+    - `Id` bigint, NOT NULL, PK, identity
+    - `Name` nvarchar(100), NOT NULL, unique among current rows
+    - `IsActive` bit, NOT NULL
+    - `Version` int, NOT NULL
+    - `ValidFrom` date, NOT NULL
+    - `IsCurrent` bit, NOT NULL
+    - `PreviousId` bigint, NULL, FK `ApprovalWorkflows`, unique
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+  - `ApprovalWorkflowRules` — which requests use a route
+    - `Id` bigint, NOT NULL, PK, identity
+    - `WorkflowId` bigint, NOT NULL, FK
+    - `Priority` int, NOT NULL
+    - `MinAmount`, `MaxAmount` decimal(18,2), NULL
+    - `BranchId`, `DepartmentId`, `CategoryId` bigint, NULL, FK
+    - `RequestType` nvarchar(20), NULL
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+  - `ApprovalWorkflowSteps` — who approves, in order
+    - `Id` bigint, NOT NULL, PK, identity
+    - `WorkflowId` bigint, NOT NULL, FK
+    - `StepOrder` int, NOT NULL — unique together with `WorkflowId`
+    - `ApproverType` nvarchar(30), NOT NULL
+    - `RoleId`, `UserId` bigint, NULL, FK
+    - `ScopeRule` nvarchar(20), NOT NULL
+    - `MinAmount` decimal(18,2), NULL
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+- **Added / changed columns on existing tables:** none
+- **Removed:** none
+
 ### 2026-12-25 · Iqra · AddDuplicateCheck
 - **Task:** TASKS.md #2.6 — mark a receipt that looks like one sent before
 - **Apply:** the command above

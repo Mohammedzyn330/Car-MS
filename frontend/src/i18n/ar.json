@@ -246,6 +246,26 @@
     "above_advance_limit": {
       "title": "المبلغ أكبر من الحد المسموح للسلفة",
       "text": "اطلب مبلغًا أقل."
+    },
+    "rule_needed": {
+      "title": "حدّد لأي طلبات هذا المسار",
+      "text": "أضف شرطًا واحدًا على الأقل."
+    },
+    "step_for_every_amount": {
+      "title": "المبالغ الصغيرة ستبقى بلا معتمِد",
+      "text": "يجب أن تكون خطوة واحدة على الأقل بلا حد أدنى للمبلغ."
+    },
+    "amount_range_wrong": {
+      "title": "هذه المبالغ غير صحيحة",
+      "text": "استخدم 0 أو أكثر، ويجب أن يكون «حتى» أكبر من «أكبر من»."
+    },
+    "approver_missing": {
+      "title": "اختر من يعتمد",
+      "text": "الدور أو الشخص غير محدد أو غير مفعّل."
+    },
+    "priority_taken": {
+      "title": "هذه الأولوية مستخدمة",
+      "text": "أعط كل شرط رقم أولوية خاصًا به."
     }
   },
   "menu": {
@@ -264,7 +284,8 @@
     "settings": "الإعدادات",
     "auditLog": "سجل النشاط",
     "profile": "ملفي الشخصي",
-    "myRequests": "طلباتي"
+    "myRequests": "طلباتي",
+    "approvalRoutes": "مسارات الاعتماد"
   },
   "list": {
     "search": "بحث",
@@ -639,7 +660,10 @@
       "ExpenseCategory": "فئة مصروفات",
       "StoredFile": "ملف",
       "ExpenseRequest": "طلب مصروف",
-      "ExpenseAttachment": "ملف الطلب"
+      "ExpenseAttachment": "ملف الطلب",
+      "ApprovalWorkflow": "مسار اعتماد",
+      "ApprovalWorkflowRule": "شرط مسار",
+      "ApprovalWorkflowStep": "خطوة مسار"
     },
     "reason": {
       "UnknownEmail": "لا يوجد حساب بهذا البريد",
@@ -753,7 +777,16 @@
       "CategoryPolicyVersion": "إصدار سياسة الفئة",
       "InvoiceNumber": "رقم الإيصال",
       "InvoiceDate": "تاريخ الإيصال",
-      "DuplicateSuspected": "ربما أُرسل من قبل"
+      "DuplicateSuspected": "ربما أُرسل من قبل",
+      "Version": "الإصدار",
+      "PreviousId": "الإصدار السابق",
+      "Priority": "الأولوية",
+      "MinAmount": "المبلغ أكبر من",
+      "MaxAmount": "المبلغ حتى",
+      "StepOrder": "رقم الخطوة",
+      "ApproverType": "المعتمِد",
+      "ScopeRule": "من أصحاب هذا الدور",
+      "WorkflowId": "المسار"
     }
   },
   "menuGroup": {
@@ -853,5 +886,55 @@
   "attachmentKind": {
     "Invoice": "إيصال",
     "Support": "ملف آخر"
+  },
+  "workflows": {
+    "title": "مسارات الاعتماد",
+    "add": "مسار جديد",
+    "inUse": "مستخدم",
+    "notInUse": "غير مستخدم",
+    "version": "الإصدار {{number}}",
+    "newVersion": "الحفظ يُنشئ إصدارًا جديدًا. الطلبات المرسلة تبقى على مسارها.",
+    "steps": "من يعتمد، بالترتيب",
+    "step": "الخطوة {{number}}",
+    "addStep": "إضافة خطوة",
+    "remove": "إزالة",
+    "approver": "المعتمِد",
+    "role": "الدور",
+    "person": "الشخص",
+    "scope": "من أصحاب هذا الدور",
+    "stepAbove": "فقط للمبالغ الأكبر من (ريال)",
+    "stepAboveHelp": "اتركه فارغًا ليُطلب هذا المعتمِد دائمًا.",
+    "usedFor": "يُستخدم لـ",
+    "usedForHelp": "الشرط الفارغ يعني «أي».",
+    "addRule": "إضافة شرط آخر",
+    "priority": "الأولوية",
+    "priorityHelp": "إذا ناسب الطلبَ أكثرُ من مسار، يُختار الرقم الأصغر.",
+    "requestType": "نوع الطلب",
+    "amountAbove": "المبلغ أكبر من (ريال)",
+    "amountUpTo": "المبلغ حتى (ريال)",
+    "branch": "الفرع",
+    "department": "القسم",
+    "category": "الفئة",
+    "any": "أي",
+    "above": "أكبر من {{amount}}",
+    "upTo": "حتى {{amount}}",
+    "allRequests": "كل الطلبات",
+    "onlyAbove": "فقط فوق {{amount}}",
+    "locked": "هذه القواعد ثابتة ولا يمكن تغييرها",
+    "lockedSelf": "لا أحد يعتمد طلبه بنفسه.",
+    "lockedPayment": "الاعتماد ليس دفعًا.",
+    "lockedBeforePayment": "لا يُدفع شيء قبل اعتماده."
+  },
+  "approverType": {
+    "DepartmentManager": "مدير القسم",
+    "BranchManager": "مدير الفرع",
+    "RequesterManager": "مدير الموظف",
+    "Role": "كل أصحاب دور",
+    "SpecificUser": "شخص محدد"
+  },
+  "approverScope": {
+    "Any": "أي فرع",
+    "SameBranch": "نفس الفرع",
+    "SameDepartment": "نفس القسم"
   }
 }
