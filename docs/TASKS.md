@@ -71,7 +71,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.2 | Reimbursement request: form, validations (amount > 0, no future date, vehicle authorized on date), drafts | Iqra | review |
 | 2.3 | Advance request: estimated amount, expected date, quotation per policy | Iqra | in progress |
 | 2.4 | Server-side VAT split from VAT-inclusive total (configurable rate) + tests | Iqra | in progress |
-| 2.5 | Request numbering (`REQ-YYYY-000123`), category/policy snapshot, versions | — | todo |
+| 2.5 | Request numbering (`REQ-YYYY-000123`), category/policy snapshot, versions | Iqra | in progress |
 | 2.6 | Duplicate invoice flag (supplier + invoice no. + date + amount + file hash), never silent | — | todo |
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | — | todo |
 | 2.8 | Phase 2 QA + demo | — | todo |
