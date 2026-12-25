@@ -1,5 +1,5 @@
 import { EditOutlined, EyeOutlined, PlusOutlined, WalletOutlined } from '@ant-design/icons'
-import { Button, Card, Spin, Typography } from 'antd'
+import { Button, Card, Segmented, Spin, Typography } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDate } from '../../components/dates'
@@ -16,6 +16,9 @@ export function MyRequestsPage() {
   const { t, i18n } = useTranslation()
   const canCreate = useCan('expense.create')
   const { data, error, loading, reload } = useLoad(listRequests)
+  const [filter, setFilter] = useState<'all' | ExpenseRequest['status']>('all')
+  const shown = data?.filter((request) => filter === 'all' || request.status === filter)
+  const count = (status: ExpenseRequest['status']) => data?.filter((request) => request.status === status).length ?? 0
   const [open, setOpen] = useState<{ type: RequestType; request?: ExpenseRequest }>()
 
   return (
@@ -38,8 +41,19 @@ export function MyRequestsPage() {
       {error && <ErrorResult error={error} onRetry={reload} />}
       {loading && !data && <Spin />}
       {data?.length === 0 && <p>{t('expenses.empty')}</p>}
+      {data !== undefined && data.length > 0 && (
+        <Segmented
+          className="request-filter" size="large" block value={filter} onChange={setFilter}
+          options={[
+            { value: 'all' as const, label: `${t('expenses.all')} (${data.length})` },
+            { value: 'Draft' as const, label: `${t('requestStatus.Draft')} (${count('Draft')})` },
+            { value: 'Submitted' as const, label: `${t('requestStatus.Submitted')} (${count('Submitted')})` },
+          ]}
+        />
+      )}
+      {data !== undefined && data.length > 0 && shown?.length === 0 && <p>{t('expenses.noneHere')}</p>}
       <ul>
-        {data?.map((request) => (
+        {shown?.map((request) => (
           <li key={request.id}>
             <div className="dated-text">
               <strong>

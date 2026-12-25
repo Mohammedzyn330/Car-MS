@@ -8,12 +8,14 @@ interface FileButtonProps {
   icon: ReactNode
   /** The kinds of file the device offers. A phone then also offers its camera. */
   accept: string
+  /** Opens the camera of a phone instead of its files. */
+  camera?: boolean
   type?: 'primary'
   onFile: (file: File) => Promise<void>
 }
 
 /** One big button that chooses a file and sends it at once. */
-export function FileButton({ label, icon, accept, type, onFile }: FileButtonProps) {
+export function FileButton({ label, icon, accept, camera, type, onFile }: FileButtonProps) {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const input = useRef<HTMLInputElement>(null)
@@ -39,7 +41,7 @@ export function FileButton({ label, icon, accept, type, onFile }: FileButtonProp
       </Button>
       <input
         // Not `hidden`: the form styles of Ant Design show file inputs again.
-        ref={input} type="file" accept={accept} style={{ display: 'none' }} aria-label={label}
+        ref={input} type="file" accept={accept} capture={camera ? 'environment' : undefined} style={{ display: 'none' }} aria-label={label}
         onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = '' // The same file can be chosen again after a mistake.

@@ -74,6 +74,33 @@ describe('my requests', () => {
     expect(within(drawer).queryByRole('button', { name: /Save for later|Remove|Delete/ })).not.toBeInTheDocument()
   })
 
+  it('shows only the requests of the chosen status', async () => {
+    stubApi([draft, sent])
+    open()
+    await screen.findByText('SAR 230.50')
+
+    fireEvent.click(screen.getByText('Not sent yet (1)'))
+
+    expect(screen.queryByText('SAR 230.50')).not.toBeInTheDocument()
+    expect(screen.getByText('No amount yet')).toBeInTheDocument()
+  })
+
+  it('leads through three steps and offers Send only on the last', async () => {
+    const saved = stubApi([])
+    open()
+    await clickButton(/New expense/)
+    await screen.findByText('Step 1 of 3: Receipt')
+    expect(screen.queryByRole('button', { name: /Send$/ })).not.toBeInTheDocument()
+
+    await clickButton(/Next/)
+    await screen.findByText('Step 2 of 3: Amount')
+    await clickButton(/Next/)
+
+    await screen.findByText('Step 3 of 3: Check and send')
+    expect(saved).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /Send$/ })).toBeInTheDocument()
+  })
+
   it('saves a draft with nothing filled in', async () => {
     const saved = stubApi([])
     open()
@@ -93,7 +120,7 @@ describe('my requests', () => {
 
     expect(await screen.findByLabelText('Day you expect to pay')).toBeInTheDocument()
     expect(screen.getByText(/Advances are not open yet/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Add receipt/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Choose receipt file/ })).not.toBeInTheDocument()
     expect(screen.queryByText('The receipt has VAT')).not.toBeInTheDocument()
     await clickButton(/Save for later/)
 
@@ -106,7 +133,7 @@ describe('my requests', () => {
     open()
     await clickButton(/New expense/)
 
-    fireEvent.change(await screen.findByLabelText('Add receipt', { selector: 'input' }), {
+    fireEvent.change(await screen.findByLabelText('Choose receipt file', { selector: 'input' }), {
       target: { files: [new File(['%PDF-'], 'bill.pdf', { type: 'application/pdf' })] },
     })
 

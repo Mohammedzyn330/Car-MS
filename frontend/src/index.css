@@ -610,3 +610,17 @@ h2.ant-typography.receipt-title {
     width: 100%;
   }
 }
+
+.step-title {
+  margin-block-end: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.request-filter {
+  margin-block-end: 16px;
+}
+
+[dir='rtl'] .turns-with-language {
+  transform: scaleX(-1);
+}

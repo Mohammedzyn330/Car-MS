@@ -1,5 +1,5 @@
 import {
-  CameraOutlined, DeleteOutlined, PaperClipOutlined, SaveOutlined, SendOutlined, UploadOutlined,
+  ArrowLeftOutlined, ArrowRightOutlined, CameraOutlined, DeleteOutlined, PaperClipOutlined, SaveOutlined, SendOutlined, UploadOutlined,
 } from '@ant-design/icons'
 import { Alert, App, Button, Drawer, Form, Input, Select, Spin, Typography } from 'antd'
 import { useState } from 'react'
@@ -46,6 +46,20 @@ export function ExpenseDrawer({ type, request, onClose }: Props) {
 
 /** A request that was sent is only shown. */
 function Sent({ request }: { request: ExpenseRequest }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      {request.duplicateSuspected && (
+        <Alert className="form-message" type="warning" showIcon title={t('expenses.duplicate')} />
+      )}
+      <Details request={request} />
+      <Attachments request={request} />
+    </>
+  )
+}
+
+/** What the server has, in words. */
+function Details({ request, withoutRemarks }: { request: ExpenseRequest; withoutRemarks?: boolean }) {
   const { t, i18n } = useTranslation()
   const advance = request.requestType === 'Advance'
   const money = (amount: number | null) => (amount === null ? null : formatMoney(amount))
@@ -62,26 +76,20 @@ function Sent({ request }: { request: ExpenseRequest }) {
     [t('expenses.vat', { rate: request.vatRate }), request.vatRate === null ? null : money(request.vatAmount)],
     [t('expenses.supplier'), request.supplier?.name ?? request.supplierName],
     [t('expenses.odometer'), request.odometer?.toLocaleString('en')],
-    [t(advance ? 'expenses.purpose' : 'expenses.remarks'), request.remarks],
+    [t(advance ? 'expenses.purpose' : 'expenses.remarks'), withoutRemarks ? null : request.remarks],
   ]
 
   return (
-    <>
-      {request.duplicateSuspected && (
-        <Alert className="form-message" type="warning" showIcon title={t('expenses.duplicate')} />
-      )}
-      <dl className="request-details">
-        {rows.map(([label, value]) => value && (
-          <div key={label}>
-            <dt className="secondary">{label}</dt>
-            <dd className="long-text">
-              <bdi>{value}</bdi>
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <Attachments request={request} />
-    </>
+    <dl className="request-details">
+      {rows.map(([label, value]) => value && (
+        <div key={label}>
+          <dt className="secondary">{label}</dt>
+          <dd className="long-text">
+            <bdi>{value}</bdi>
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -113,6 +121,7 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
   const [form] = Form.useForm<ExpenseInput>()
   const [draft, setDraft] = useState(request)
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState(0)
   const [error, setError] = useState<ApiError>()
   const choices = useLoad(loadChoices)
   const categoryId = Form.useWatch('categoryId', form)
@@ -125,8 +134,17 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
     const name = Object.keys(form.getFieldsValue()).find((key) => key === field) as keyof ExpenseInput | undefined
     if (name) {
       form.setFields([{ name, errors: [t(`error.${refused.code}.text`)] }])
-      form.scrollToField(name, { block: 'center' })
-    } else setError(refused)
+      showField(name)
+    } else {
+      if (field === 'invoice') setStep(0)
+      setError(refused)
+    }
+  }
+
+  /** The field may be on another step than the one on the screen. */
+  const showField = (name: keyof ExpenseInput) => {
+    setStep(stepOf(name))
+    requestAnimationFrame(() => form.scrollToField(name, { block: 'center' }))
   }
 
   /** Saves what is on the screen, and returns the draft as the server has it now. */
@@ -144,10 +162,23 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
       await action()
     } catch (caught) {
       // A field the form itself refused already shows why.
-      if (!(typeof caught === 'object' && caught !== null && 'errorFields' in caught)) show(caught)
+      if (typeof caught === 'object' && caught !== null && 'errorFields' in caught) {
+        const [first] = (caught as { errorFields: { name: (keyof ExpenseInput)[] }[] }).errorFields
+        if (first) showField(first.name[0])
+      } else show(caught)
     } finally {
       setBusy(false)
     }
+  }
+
+  /** The last step shows what the server worked out, such as the VAT, so the draft is saved first. */
+  const next = () => {
+    setError(undefined)
+    if (step === 0) setStep(1)
+    else void run(async () => {
+      await save()
+      setStep(2)
+    })
   }
 
   const keep = () =>
@@ -220,9 +251,22 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
           <Button size="large" icon={<SaveOutlined />} disabled={busy || !choices.data} onClick={() => void keep()}>
             {t('expenses.saveDraft')}
           </Button>
-          <Button size="large" type="primary" icon={<SendOutlined />} loading={busy} disabled={!choices.data} onClick={send}>
-            {t('expenses.send')}
-          </Button>
+          {step > 0 && (
+            <Button size="large" icon={<ArrowLeftOutlined className="turns-with-language" />} disabled={busy}
+              onClick={() => setStep(step - 1)}>
+              {t('expenses.back')}
+            </Button>
+          )}
+          {step < 2 ? (
+            <Button size="large" type="primary" icon={<ArrowRightOutlined className="turns-with-language" />}
+              loading={busy} disabled={!choices.data} onClick={next}>
+              {t('expenses.next')}
+            </Button>
+          ) : (
+            <Button size="large" type="primary" icon={<SendOutlined />} loading={busy} onClick={send}>
+              {t('expenses.send')}
+            </Button>
+          )}
         </div>
       }
     >
@@ -250,6 +294,10 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
             if (category && !advance) form.setFieldValue('hasVat', category.vatByDefault)
           }}
         >
+          <p className="step-title" aria-live="polite">
+            {t('expenses.step', { step: step + 1, name: t(`expenses.${stepNames(advance)[step]}`) })}
+          </p>
+          <div hidden={step !== 0}>
           <Typography.Title level={2} className="receipt-title">
             {t(advance ? 'expenses.quotation' : 'expenses.receipt')}
           </Typography.Title>
@@ -258,9 +306,15 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
             setDraft(await removeAttachment(draft.id, file.id))
           })} />}
           <div className="receipt-buttons">
+            {!advance && hasCamera() && (
+              <FileButton
+                camera type={hasReceipt ? undefined : 'primary'} icon={<CameraOutlined />} accept="image/jpeg,image/png"
+                label={t('expenses.takePhoto')} onFile={(file) => attach('Invoice', file)}
+              />
+            )}
             {!advance && (
               <FileButton
-                type={hasReceipt ? undefined : 'primary'} icon={<CameraOutlined />}
+                type={hasReceipt || hasCamera() ? undefined : 'primary'} icon={<PaperClipOutlined />}
                 accept="image/jpeg,image/png,application/pdf"
                 label={t('expenses.addReceipt')} onFile={(file) => attach('Invoice', file)}
               />
@@ -280,16 +334,18 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
               options={choices.data.vehicles.map(({ id, name }) => ({ value: id, label: <bdi>{name}</bdi> }))}
             />
           </Field>
+          <DateField
+            name="expenseDate" label={t(advance ? 'expenses.expectedDate' : 'expenses.date')}
+            min={advance ? companyToday() : undefined} max={advance ? undefined : companyToday()}
+          />
+          </div>
+          <div hidden={step !== 1}>
           <Field name="categoryId" label={t('expenses.category')}>
             <Select
               placeholder={t('form.choose')} options={categoryOptions(choices.data, i18n.language)}
               showSearch optionFilterProp="label"
             />
           </Field>
-          <DateField
-            name="expenseDate" label={t(advance ? 'expenses.expectedDate' : 'expenses.date')}
-            min={advance ? companyToday() : undefined} max={advance ? undefined : companyToday()}
-          />
           <NumberField
             name="totalAmount" label={t(advance ? 'expenses.advanceAmount' : 'expenses.amount')}
             help={advance ? advanceHelp(choices.data.advanceMaxAmount) : t('expenses.amountHelp')}
@@ -310,12 +366,16 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
             </>
           )}
           <NumberField name="odometer" label={t('expenses.odometer')} min={0} max={9_999_999} />
+          </div>
+          <div hidden={step !== 2}>
+          {draft && <Details request={draft} withoutRemarks />}
           <Field
             name="remarks" label={t(advance ? 'expenses.purpose' : 'expenses.remarks')}
             help={t(advance ? 'expenses.purposeHelp' : 'expenses.remarksHelp')}
           >
             <Input.TextArea maxLength={1000} rows={3} dir="auto" />
           </Field>
+          </div>
         </Form>
       )}
     </Drawer>
@@ -333,6 +393,17 @@ function toInput(request?: ExpenseRequest): Partial<ExpenseInput> {
     expenseDate, totalAmount, hasVat, odometer, supplierName, remarks, invoiceNumber, invoiceDate,
   }
 }
+
+const stepNames = (advance: boolean) =>
+  [advance ? 'stepQuotation' : 'stepReceipt', 'stepAmount', 'stepCheck'] as const
+
+function stepOf(field: keyof ExpenseInput): number {
+  if (field === 'vehicleId' || field === 'expenseDate') return 0
+  return field === 'remarks' ? 2 : 1
+}
+
+/** A phone or tablet, which is touched. A computer only offers its files. */
+const hasCamera = () => window.matchMedia?.('(pointer: coarse)').matches === true
 
 /** Items are listed under the name of their group. */
 function categoryOptions({ categories }: ExpenseChoices, language: string) {

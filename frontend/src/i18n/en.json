@@ -225,7 +225,7 @@
     },
     "invoice_needed": {
       "title": "The receipt is missing",
-      "text": "Press “Add receipt”, then send again."
+      "text": "Add the receipt in step 1, then send again."
     },
     "vehicle_not_active": {
       "title": "This vehicle is not in use",
@@ -787,7 +787,7 @@
     "noAmount": "No amount yet",
     "receipt": "Receipt",
     "receiptHelp": "Take a photo of the receipt, or choose a PDF, JPG or PNG file. It is needed before you send.",
-    "addReceipt": "Add receipt",
+    "addReceipt": "Choose receipt file",
     "addOther": "Add another file",
     "removeFile": "Remove",
     "noVehicle": "No vehicle is assigned to you. Ask your administrator.",
@@ -830,7 +830,17 @@
     "invoiceNumber": "Receipt number",
     "invoiceDate": "Date on the receipt",
     "toCheck": "Will be checked",
-    "duplicate": "This looks like a receipt that was sent before. It was sent, and someone will check it."
+    "duplicate": "This looks like a receipt that was sent before. It was sent, and someone will check it.",
+    "takePhoto": "Take photo",
+    "next": "Next",
+    "back": "Back",
+    "step": "Step {{step}} of 3: {{name}}",
+    "stepReceipt": "Receipt",
+    "stepQuotation": "Price quote",
+    "stepAmount": "Amount",
+    "stepCheck": "Check and send",
+    "all": "All",
+    "noneHere": "Nothing here."
   },
   "requestStatus": {
     "Draft": "Not sent yet",
