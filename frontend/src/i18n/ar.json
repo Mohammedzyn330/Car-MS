@@ -750,7 +750,10 @@
       "CurrentVersion": "الإصدار",
       "CategoryNameEn": "الفئة (بالإنجليزية)",
       "CategoryNameAr": "الفئة (بالعربية)",
-      "CategoryPolicyVersion": "إصدار سياسة الفئة"
+      "CategoryPolicyVersion": "إصدار سياسة الفئة",
+      "InvoiceNumber": "رقم الإيصال",
+      "InvoiceDate": "تاريخ الإيصال",
+      "DuplicateSuspected": "ربما أُرسل من قبل"
     }
   },
   "menuGroup": {
@@ -823,7 +826,11 @@
     "purposeHelp": "مثلًا: إطارات جديدة قبل السفر إلى الدمام.",
     "taxable": "المبلغ بدون الضريبة",
     "vat": "ضريبة القيمة المضافة ({{rate}}%)",
-    "number": "رقم الطلب"
+    "number": "رقم الطلب",
+    "invoiceNumber": "رقم الإيصال",
+    "invoiceDate": "تاريخ الإيصال",
+    "toCheck": "سيتم التحقق",
+    "duplicate": "يبدو أن هذا الإيصال أُرسل من قبل. تم إرسال الطلب وسيتم التحقق منه."
   },
   "requestStatus": {
     "Draft": "لم يُرسل بعد",

@@ -51,7 +51,7 @@ public static class AuditCatalog
     [
         nameof(Entity.Id), nameof(Entity.CreatedAt), nameof(Entity.CreatedBy), nameof(Entity.UpdatedAt),
         nameof(Entity.UpdatedBy), nameof(Entity.RowVersion),
-        nameof(User.NormalizedEmail), nameof(User.SecurityStamp), nameof(Vehicle.PlateKey),
+        nameof(User.NormalizedEmail), nameof(ExpenseRequest.InvoiceNumberKey), nameof(User.SecurityStamp), nameof(Vehicle.PlateKey),
         nameof(StoredFile.StoragePath), nameof(StoredFile.Sha256),
         // Every wrong password changes these; the failed login itself is in the log.
         nameof(User.AccessFailedCount), nameof(User.LockoutEnd),

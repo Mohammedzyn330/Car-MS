@@ -25,6 +25,18 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddDuplicateCheck
+- **Task:** TASKS.md #2.6 — mark a receipt that looks like one sent before
+- **Apply:** the command above
+- **Added tables:** none
+- **Added / changed columns on existing tables:**
+  - `ExpenseRequests.InvoiceNumber` nvarchar(50), NULL — as typed
+  - `ExpenseRequests.InvoiceNumberKey` nvarchar(50), NULL, indexed — letters and digits only, for comparing
+  - `ExpenseRequests.InvoiceDate` date, NULL
+  - `ExpenseRequests.DuplicateSuspected` bit, NOT NULL, default 0
+  - New index on `ExpenseRequests.TotalAmount`
+- **Removed:** none
+
 ### 2026-12-25 · Iqra · AddRequestNumbers
 - **Task:** TASKS.md #2.5 — request numbers, category snapshot and kept versions
 - **Apply:** the command above

@@ -6,6 +6,7 @@ using Fems.Application.Expenses;
 using Fems.Application.Files;
 using Fems.Application.Organization;
 using Fems.Application.Settings;
+using Fems.Domain.Common;
 using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
 using Fems.Domain.Settings;
@@ -193,6 +194,18 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         request.SupplierId = input.SupplierId;
         request.SupplierName = input.SupplierId is null ? Text.Clean(input.SupplierName) : null;
         request.Remarks = Text.Clean(input.Remarks);
+        // An advance has no receipt yet.
+        var paid = request.RequestType == ExpenseRequestType.Reimbursement;
+        if (paid && input.InvoiceDate > clock.Today)
+        {
+            throw new RuleException(RuleCodes.DateInFuture, "invoiceDate");
+        }
+
+        request.InvoiceNumber = paid ? Text.Clean(input.InvoiceNumber) : null;
+        request.InvoiceNumberKey = request.InvoiceNumber is { } number && TextKey.Of(number) is { Length: > 0 } key
+            ? key
+            : null;
+        request.InvoiceDate = paid ? input.InvoiceDate : null;
         await SplitVatAsync(request, cancellationToken);
     }
 
@@ -217,6 +230,10 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         // Last, because from here on others who send wait for this transaction.
         request.RequestNo ??= await RequestNumbers.NextAsync(
             db, clock.Today.Year, clock.UtcNow, currentUser.UserId, cancellationToken);
+        // After the number: two that are sent together are now one after the other, so the second sees the first.
+        request.DuplicateSuspected = request.RequestType == ExpenseRequestType.Reimbursement
+            && await LooksSentBeforeAsync(request, supplier ?? request.SupplierName, cancellationToken);
+
         db.Add(new ExpenseRequestVersion
         {
             RequestId = request.Id,
@@ -228,9 +245,39 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
                 request.CategoryNameEn, request.CategoryNameAr, request.CategoryPolicyVersion, request.ExpenseDate,
                 request.TotalAmount, request.HasVat, request.VatRate, request.TaxableAmount, request.VatAmount,
                 request.Odometer, request.SupplierId, SupplierName = supplier ?? request.SupplierName,
-                request.Remarks, request.SubmittedAt, Attachments = attachments,
+                request.Remarks, request.SubmittedAt, request.InvoiceNumber, request.InvoiceDate,
+                request.DuplicateSuspected, Attachments = attachments,
             }),
         });
+    }
+
+    /// <summary>
+    /// Compares with everything that was sent, by anyone. It only marks the request; nothing is refused (BRD 6.3).
+    /// </summary>
+    private async Task<bool> LooksSentBeforeAsync(
+        ExpenseRequest request, string? supplierName, CancellationToken cancellationToken)
+    {
+        var sent = db.Set<ExpenseRequest>().Where(r => r.Id != request.Id && r.DeletedAt == null
+            && r.RequestType == ExpenseRequestType.Reimbursement && r.RequestStatus != RequestStatus.Draft);
+        var receipts = db.Set<ExpenseAttachment>()
+            .Where(a => a.Kind == AttachmentKind.Invoice && a.RemovedAt == null);
+        var ownFiles = receipts.Where(a => a.RequestId == request.Id).Select(a => a.File!.Sha256);
+        if (await receipts.AnyAsync(
+            a => ownFiles.Contains(a.File!.Sha256) && sent.Any(r => r.Id == a.RequestId), cancellationToken))
+        {
+            return true;
+        }
+
+        var own = new ReceiptFacts(supplierName, request.InvoiceNumberKey,
+            request.InvoiceDate ?? request.ExpenseDate!.Value, request.TotalAmount!.Value);
+        var candidates = await sent
+            .Where(r => (own.InvoiceNumberKey != null && r.InvoiceNumberKey == own.InvoiceNumberKey)
+                || (r.TotalAmount == own.Amount && (r.InvoiceDate ?? r.ExpenseDate) == own.Date))
+            .Select(r => new ReceiptFacts(
+                r.Supplier == null ? r.SupplierName : r.Supplier.Name, r.InvoiceNumberKey,
+                (r.InvoiceDate ?? r.ExpenseDate)!.Value, r.TotalAmount!.Value))
+            .ToListAsync(cancellationToken);
+        return candidates.Any(own.LooksLike);
     }
 
     private async Task SplitVatAsync(ExpenseRequest request, CancellationToken cancellationToken)
@@ -370,5 +417,6 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         r.SupplierName, r.Remarks,
         db.Set<ExpenseAttachment>().Where(a => a.RequestId == r.Id && a.RemovedAt == null).OrderBy(a => a.Id)
             .Select(a => new AttachmentView(a.Id, a.Kind, a.File!.OriginalName)).ToList(),
-        r.CreatedAt, r.SubmittedAt, r.RowVersion);
+        r.CreatedAt, r.SubmittedAt, r.RowVersion,
+        r.InvoiceNumber, r.InvoiceDate, r.DuplicateSuspected);
 }

@@ -12,6 +12,7 @@ const requestSchema = z.object({
   vatRate: z.number().nullable(), taxableAmount: z.number().nullable(), vatAmount: z.number().nullable(),
   odometer: z.number().nullable(), supplier: referenceSchema.nullable(), supplierName: optional, remarks: optional,
   attachments: z.array(attachmentSchema), createdAt: z.string(), submittedAt: optional, rowVersion: z.string(),
+  invoiceNumber: optional, invoiceDate: optional, duplicateSuspected: z.boolean(),
 })
 export type ExpenseRequest = z.infer<typeof requestSchema>
 export type RequestType = ExpenseRequest['requestType']
@@ -28,6 +29,8 @@ export interface ExpenseInput {
   supplierId?: number | null
   supplierName?: string | null
   remarks?: string | null
+  invoiceNumber?: string | null
+  invoiceDate?: string | null
 }
 
 const choicesSchema = z.object({

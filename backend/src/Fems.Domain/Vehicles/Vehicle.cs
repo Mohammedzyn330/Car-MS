@@ -70,7 +70,5 @@ public sealed class Vehicle : Entity
     }
 
     /// <summary>Only letters and digits, in capitals. Arabic digits become 0 to 9. Empty when nothing is left.</summary>
-    public static string ToPlateKey(string plate) => string.Concat(plate
-        .Where(char.IsLetterOrDigit)
-        .Select(c => char.IsDigit(c) ? (char)('0' + (int)char.GetNumericValue(c)) : char.ToUpperInvariant(c)));
+    public static string ToPlateKey(string plate) => TextKey.Of(plate);
 }

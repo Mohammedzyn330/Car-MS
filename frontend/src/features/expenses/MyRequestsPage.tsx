@@ -50,6 +50,7 @@ export function MyRequestsPage() {
               <StatusTag
                 look={request.status === 'Draft' ? 'info' : 'waiting'} label={t(`requestStatus.${request.status}`)}
               />
+              {request.duplicateSuspected && <StatusTag look="waiting" label={t('expenses.toCheck')} />}
               <div>{t(`requestType.${request.requestType}`)}</div>
               {request.requestNo && (
                 <div className="secondary">

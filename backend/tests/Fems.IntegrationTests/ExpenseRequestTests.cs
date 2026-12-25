@@ -174,6 +174,45 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
     }
 
     [Fact]
+    public async Task SameReceiptNumberOfASupplier_IsMarked_ButStillSent()
+    {
+        var supplier = $"Workshop {Guid.NewGuid():N}";
+
+        (await SendReceiptAsync(supplier, "INV-١٢٣", NewFile())).Should().BeFalse();
+        (await SendReceiptAsync(supplier.ToUpperInvariant(), "inv 123", NewFile())).Should().BeTrue();
+        (await SendReceiptAsync(supplier, "INV-124", NewFile())).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SameReceiptFile_IsMarked_WhoeverSendsIt()
+    {
+        var file = NewFile();
+
+        (await SendReceiptAsync(null, null, file)).Should().BeFalse();
+        (await SendReceiptAsync(null, null, file)).Should().BeTrue();
+        (await SendReceiptAsync(null, null, NewFile())).Should().BeFalse();
+    }
+
+    private static byte[] NewFile() => [.. Pdf, .. Guid.NewGuid().ToByteArray()];
+
+    /// <summary>Sends a request of a new employee and says whether it was marked as sent before.</summary>
+    private async Task<bool> SendReceiptAsync(string? supplier, string? invoiceNumber, byte[] file)
+    {
+        var person = await CreatePersonAsync();
+        var input = Input(person);
+        input["supplierName"] = supplier;
+        input["invoiceNumber"] = invoiceNumber;
+        var id = (await CreateAsync(person, input)).GetProperty("id").GetInt64();
+        var response = await UploadAsync(person.Client, $"{Url}/{id}/attachments?kind=Invoice", file);
+        var draft = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var sent = await SubmitAsync(person, id, draft);
+
+        sent.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("duplicateSuspected").GetBoolean();
+    }
+
+    [Fact]
     public async Task SubmittedRequest_CannotBeChanged()
     {
         var person = await CreatePersonAsync();
@@ -496,8 +535,9 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
-    private static Task<HttpResponseMessage> UploadAsync(HttpClient client, string url) =>
-        client.PostAsync(url, new MultipartFormDataContent { { new ByteArrayContent(Pdf), "file", "receipt.pdf" } });
+    private static Task<HttpResponseMessage> UploadAsync(HttpClient client, string url, byte[]? file = null) =>
+        client.PostAsync(url,
+            new MultipartFormDataContent { { new ByteArrayContent(file ?? Pdf), "file", "receipt.pdf" } });
 
     private static async Task<JsonElement> AttachAsync(Person person, long id, string kind)
     {

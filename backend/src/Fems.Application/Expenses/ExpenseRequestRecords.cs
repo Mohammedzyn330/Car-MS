@@ -19,7 +19,9 @@ public sealed record ExpenseRequestInput(
     [MaxLength(1000)] string? Remarks,
     byte[]? RowVersion,
     // Chosen when the request is made; a later change is ignored.
-    [EnumDataType(typeof(ExpenseRequestType))] ExpenseRequestType RequestType = ExpenseRequestType.Reimbursement);
+    [EnumDataType(typeof(ExpenseRequestType))] ExpenseRequestType RequestType = ExpenseRequestType.Reimbursement,
+    [MaxLength(50)] string? InvoiceNumber = null,
+    DateOnly? InvoiceDate = null);
 
 public sealed record RowVersionInput([Required] byte[]? RowVersion);
 
@@ -29,7 +31,8 @@ public sealed record ExpenseRequestView(
     long Id, string? RequestNo, ExpenseRequestType RequestType, RequestStatus Status, Reference? Vehicle, LookupReference? Category, DateOnly? ExpenseDate,
     decimal? TotalAmount, bool HasVat,
     decimal? VatRate, decimal? TaxableAmount, decimal? VatAmount, int? Odometer, Reference? Supplier, string? SupplierName, string? Remarks,
-    IReadOnlyList<AttachmentView> Attachments, DateTime CreatedAt, DateTime? SubmittedAt, byte[] RowVersion);
+    IReadOnlyList<AttachmentView> Attachments, DateTime CreatedAt, DateTime? SubmittedAt, byte[] RowVersion,
+    string? InvoiceNumber, DateOnly? InvoiceDate, bool DuplicateSuspected);
 
 public sealed record CategoryChoice(
     long Id, string NameEn, string NameAr, string? GroupNameEn, string? GroupNameAr, bool VatByDefault,

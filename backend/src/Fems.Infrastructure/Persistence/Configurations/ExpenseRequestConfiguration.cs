@@ -28,6 +28,10 @@ internal sealed class ExpenseRequestConfiguration
         request.Property(r => r.CategoryNameEn).HasMaxLength(100);
         request.Property(r => r.CategoryNameAr).HasMaxLength(100);
         request.HasIndex(r => r.RequestNo).IsUnique();
+        request.Property(r => r.InvoiceNumber).HasMaxLength(50);
+        request.Property(r => r.InvoiceNumberKey).HasMaxLength(50);
+        request.HasIndex(r => r.InvoiceNumberKey);
+        request.HasIndex(r => r.TotalAmount);
         request.HasIndex(r => r.RequesterEmployeeId);
         request.HasIndex(r => new { r.VehicleId, r.ExpenseDate });
         request.HasOne(r => r.RequesterEmployee).WithMany().HasForeignKey(r => r.RequesterEmployeeId)

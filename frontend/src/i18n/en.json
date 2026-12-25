@@ -750,7 +750,10 @@
       "CurrentVersion": "Version",
       "CategoryNameEn": "Category (English)",
       "CategoryNameAr": "Category (Arabic)",
-      "CategoryPolicyVersion": "Category policy version"
+      "CategoryPolicyVersion": "Category policy version",
+      "InvoiceNumber": "Receipt number",
+      "InvoiceDate": "Date on the receipt",
+      "DuplicateSuspected": "Possibly sent before"
     }
   },
   "menuGroup": {
@@ -823,7 +826,11 @@
     "purposeHelp": "For example: new tyres before the trip to Dammam.",
     "taxable": "Amount without VAT",
     "vat": "VAT ({{rate}}%)",
-    "number": "Request number"
+    "number": "Request number",
+    "invoiceNumber": "Receipt number",
+    "invoiceDate": "Date on the receipt",
+    "toCheck": "Will be checked",
+    "duplicate": "This looks like a receipt that was sent before. It was sent, and someone will check it."
   },
   "requestStatus": {
     "Draft": "Not sent yet",

@@ -506,11 +506,25 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("DuplicateSuspected")
+                        .HasColumnType("bit");
+
                     b.Property<DateOnly?>("ExpenseDate")
                         .HasColumnType("date");
 
                     b.Property<bool>("HasVat")
                         .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("InvoiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("InvoiceNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("InvoiceNumberKey")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("Odometer")
                         .HasColumnType("int");
@@ -583,6 +597,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("InvoiceNumberKey");
+
                     b.HasIndex("RequestNo")
                         .IsUnique()
                         .HasFilter("[RequestNo] IS NOT NULL");
@@ -590,6 +606,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.HasIndex("RequesterEmployeeId");
 
                     b.HasIndex("SupplierId");
+
+                    b.HasIndex("TotalAmount");
 
                     b.HasIndex("VehicleId", "ExpenseDate");
 

@@ -83,6 +83,17 @@ public sealed class ExpenseRequest : Entity
 
     public string? Remarks { get; set; }
 
+    /// <summary>The number printed on the receipt, as typed.</summary>
+    public string? InvoiceNumber { get; set; }
+
+    /// <summary>The number as it is compared. See <see cref="TextKey"/>.</summary>
+    public string? InvoiceNumberKey { get; set; }
+
+    public DateOnly? InvoiceDate { get; set; }
+
+    /// <summary>Set when sent: the receipt looks like one that was sent before. Someone has to look.</summary>
+    public bool DuplicateSuspected { get; set; }
+
     /// <summary>UTC.</summary>
     public DateTime? SubmittedAt { get; set; }
 

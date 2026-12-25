@@ -51,6 +51,8 @@ function Sent({ request }: { request: ExpenseRequest }) {
   const money = (amount: number | null) => (amount === null ? null : formatMoney(amount))
   const rows: [string, string | null | undefined][] = [
     [t('expenses.number'), request.requestNo],
+    [t('expenses.invoiceNumber'), request.invoiceNumber],
+    [t('expenses.invoiceDate'), request.invoiceDate && formatDate(request.invoiceDate)],
     [t('expenses.vehicle'), request.vehicle?.name],
     [t('expenses.category'), request.category && toReference(request.category, i18n.language).name],
     [t(advance ? 'expenses.expectedDate' : 'expenses.date'), request.expenseDate && formatDate(request.expenseDate)],
@@ -65,6 +67,9 @@ function Sent({ request }: { request: ExpenseRequest }) {
 
   return (
     <>
+      {request.duplicateSuspected && (
+        <Alert className="form-message" type="warning" showIcon title={t('expenses.duplicate')} />
+      )}
       <dl className="request-details">
         {rows.map(([label, value]) => value && (
           <div key={label}>
@@ -160,8 +165,9 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
       cancelText: t('form.cancel'),
       onOk: () =>
         run(async () => {
-          await submitRequest(await save())
-          void message.success(t('expenses.sent'))
+          const sent = await submitRequest(await save())
+          if (sent.duplicateSuspected) void message.warning(t('expenses.duplicate'), 8)
+          else void message.success(t('expenses.sent'))
           onClose()
         }),
     })
@@ -297,6 +303,12 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
             />
           </Field>
           {!supplierId && <TextField name="supplierName" label={t('expenses.supplierName')} maxLength={150} />}
+          {!advance && (
+            <>
+              <TextField name="invoiceNumber" label={t('expenses.invoiceNumber')} maxLength={50} />
+              <DateField name="invoiceDate" label={t('expenses.invoiceDate')} max={companyToday()} />
+            </>
+          )}
           <NumberField name="odometer" label={t('expenses.odometer')} min={0} max={9_999_999} />
           <Field
             name="remarks" label={t(advance ? 'expenses.purpose' : 'expenses.remarks')}
@@ -312,10 +324,13 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
 
 function toInput(request?: ExpenseRequest): Partial<ExpenseInput> {
   if (!request) return { hasVat: false }
-  const { vehicle, category, supplier, expenseDate, totalAmount, hasVat, odometer, supplierName, remarks } = request
+  const {
+    vehicle, category, supplier, expenseDate, totalAmount, hasVat, odometer, supplierName, remarks, invoiceNumber,
+    invoiceDate,
+  } = request
   return {
     vehicleId: vehicle?.id, categoryId: category?.id, supplierId: supplier?.id,
-    expenseDate, totalAmount, hasVat, odometer, supplierName, remarks,
+    expenseDate, totalAmount, hasVat, odometer, supplierName, remarks, invoiceNumber, invoiceDate,
   }
 }
 
