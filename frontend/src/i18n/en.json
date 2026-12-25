@@ -745,7 +745,12 @@
       "RemovedAt": "Removed at",
       "VatRate": "VAT rate",
       "TaxableAmount": "Amount without VAT",
-      "VatAmount": "VAT amount"
+      "VatAmount": "VAT amount",
+      "RequestNo": "Request number",
+      "CurrentVersion": "Version",
+      "CategoryNameEn": "Category (English)",
+      "CategoryNameAr": "Category (Arabic)",
+      "CategoryPolicyVersion": "Category policy version"
     }
   },
   "menuGroup": {
@@ -817,7 +822,8 @@
     "purpose": "What do you need the money for?",
     "purposeHelp": "For example: new tyres before the trip to Dammam.",
     "taxable": "Amount without VAT",
-    "vat": "VAT ({{rate}}%)"
+    "vat": "VAT ({{rate}}%)",
+    "number": "Request number"
   },
   "requestStatus": {
     "Draft": "Not sent yet",

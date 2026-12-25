@@ -745,7 +745,12 @@
       "RemovedAt": "وقت الإزالة",
       "VatRate": "نسبة الضريبة",
       "TaxableAmount": "المبلغ بدون الضريبة",
-      "VatAmount": "مبلغ الضريبة"
+      "VatAmount": "مبلغ الضريبة",
+      "RequestNo": "رقم الطلب",
+      "CurrentVersion": "الإصدار",
+      "CategoryNameEn": "الفئة (بالإنجليزية)",
+      "CategoryNameAr": "الفئة (بالعربية)",
+      "CategoryPolicyVersion": "إصدار سياسة الفئة"
     }
   },
   "menuGroup": {
@@ -817,7 +822,8 @@
     "purpose": "لماذا تحتاج المبلغ؟",
     "purposeHelp": "مثلًا: إطارات جديدة قبل السفر إلى الدمام.",
     "taxable": "المبلغ بدون الضريبة",
-    "vat": "ضريبة القيمة المضافة ({{rate}}%)"
+    "vat": "ضريبة القيمة المضافة ({{rate}}%)",
+    "number": "رقم الطلب"
   },
   "requestStatus": {
     "Draft": "لم يُرسل بعد",

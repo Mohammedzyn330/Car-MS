@@ -51,6 +51,11 @@ export function MyRequestsPage() {
                 look={request.status === 'Draft' ? 'info' : 'waiting'} label={t(`requestStatus.${request.status}`)}
               />
               <div>{t(`requestType.${request.requestType}`)}</div>
+              {request.requestNo && (
+                <div className="secondary">
+                  <bdi>{request.requestNo}</bdi>
+                </div>
+              )}
               <div className="request-amount">
                 <bdi>{request.totalAmount === null ? t('expenses.noAmount') : formatMoney(request.totalAmount)}</bdi>
               </div>

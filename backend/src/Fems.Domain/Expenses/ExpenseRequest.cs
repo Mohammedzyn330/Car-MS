@@ -23,6 +23,19 @@ public sealed class ExpenseRequest : Entity
 {
     public ExpenseRequestType RequestType { get; init; }
 
+    /// <summary>For example REQ-2026-000123. Given when the request is sent; a draft has none.</summary>
+    public string? RequestNo { get; set; }
+
+    /// <summary>Which version of the content was sent last. 0 for a draft.</summary>
+    public int CurrentVersion { get; set; }
+
+    // The category as it was when the request was sent, so a later change of the category does not change history.
+    public string? CategoryNameEn { get; set; }
+
+    public string? CategoryNameAr { get; set; }
+
+    public int? CategoryPolicyVersion { get; set; }
+
     public RequestStatus RequestStatus { get; set; }
 
     /// <summary>Who made the request. Only this person sees and changes the draft.</summary>
@@ -75,6 +88,27 @@ public sealed class ExpenseRequest : Entity
 
     /// <summary>UTC. A deleted draft is hidden, not destroyed.</summary>
     public DateTime? DeletedAt { get; set; }
+}
+
+/// <summary>What was sent, kept as it was. A row is never changed or deleted.</summary>
+public sealed class ExpenseRequestVersion : Entity
+{
+    public required long RequestId { get; init; }
+
+    public ExpenseRequest? Request { get; }
+
+    public required int VersionNo { get; init; }
+
+    /// <summary>The request and its files at that moment, as JSON.</summary>
+    public required string Content { get; init; }
+}
+
+/// <summary>The last request number that was given in a year.</summary>
+public sealed class RequestNumberSequence : Entity
+{
+    public required int Year { get; init; }
+
+    public int LastNumber { get; set; }
 }
 
 public enum AttachmentKind

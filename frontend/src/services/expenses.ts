@@ -7,7 +7,7 @@ const attachmentSchema = z.object({ id: z.number(), kind: z.enum(['Invoice', 'Su
 export type Attachment = z.infer<typeof attachmentSchema>
 
 const requestSchema = z.object({
-  id: z.number(), requestType: z.enum(['Reimbursement', 'Advance']), status: z.enum(['Draft', 'Submitted']), vehicle: referenceSchema.nullable(),
+  id: z.number(), requestNo: z.string().nullable(), requestType: z.enum(['Reimbursement', 'Advance']), status: z.enum(['Draft', 'Submitted']), vehicle: referenceSchema.nullable(),
   category: lookupSchema.nullable(), expenseDate: optional, totalAmount: z.number().nullable(), hasVat: z.boolean(),
   vatRate: z.number().nullable(), taxableAmount: z.number().nullable(), vatAmount: z.number().nullable(),
   odometer: z.number().nullable(), supplier: referenceSchema.nullable(), supplierName: optional, remarks: optional,

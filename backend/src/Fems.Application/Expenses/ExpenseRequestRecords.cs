@@ -26,7 +26,7 @@ public sealed record RowVersionInput([Required] byte[]? RowVersion);
 public sealed record AttachmentView(long Id, AttachmentKind Kind, string FileName);
 
 public sealed record ExpenseRequestView(
-    long Id, ExpenseRequestType RequestType, RequestStatus Status, Reference? Vehicle, LookupReference? Category, DateOnly? ExpenseDate,
+    long Id, string? RequestNo, ExpenseRequestType RequestType, RequestStatus Status, Reference? Vehicle, LookupReference? Category, DateOnly? ExpenseDate,
     decimal? TotalAmount, bool HasVat,
     decimal? VatRate, decimal? TaxableAmount, decimal? VatAmount, int? Odometer, Reference? Supplier, string? SupplierName, string? Remarks,
     IReadOnlyList<AttachmentView> Attachments, DateTime CreatedAt, DateTime? SubmittedAt, byte[] RowVersion);

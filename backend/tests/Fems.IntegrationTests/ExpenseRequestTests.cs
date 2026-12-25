@@ -8,6 +8,7 @@ using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
 using Fems.Domain.Settings;
 using Fems.Domain.Vehicles;
+using Fems.Infrastructure.Expenses;
 using Fems.IntegrationTests.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -80,6 +81,96 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
         decimal? Read(string name) =>
             request.GetProperty(name) is { ValueKind: JsonValueKind.Number } value ? value.GetDecimal() : null;
         return (Read("vatRate"), Read("taxableAmount"), Read("vatAmount"));
+    }
+
+    [Fact]
+    public async Task SentRequest_GetsANumber_AndKeepsWhatWasSent()
+    {
+        var person = await CreatePersonAsync();
+        var (id, draft) = await CompleteDraftAsync(person);
+        draft.GetProperty("requestNo").ValueKind.Should().Be(JsonValueKind.Null);
+
+        var sent = await (await SubmitAsync(person, id, draft)).Content.ReadFromJsonAsync<JsonElement>();
+
+        var number = sent.GetProperty("requestNo").GetString();
+        number.Should().MatchRegex($"^REQ-{Today.Year}-[0-9]{{6}}$");
+        await using var db = database.CreateContext();
+        var version = await db.Set<ExpenseRequestVersion>().SingleAsync(v => v.RequestId == id);
+        version.VersionNo.Should().Be(1);
+        var content = JsonDocument.Parse(version.Content).RootElement;
+        content.GetProperty("RequestNo").GetString().Should().Be(number);
+        content.GetProperty("TotalAmount").GetDecimal().Should().Be(230.50m);
+        content.GetProperty("Attachments").GetArrayLength().Should().Be(1);
+
+        var category = await db.Set<ExpenseCategory>().SingleAsync(c => c.Id == person.CategoryId);
+        var name = category.NameEn;
+        content.GetProperty("CategoryPolicyVersion").GetInt32().Should().Be(category.PolicyVersion);
+        category.NameEn = "Renamed later";
+        await db.SaveChangesAsync();
+        try
+        {
+            var later = await person.Client.GetFromJsonAsync<JsonElement>($"{Url}/{id}");
+            later.GetProperty("category").GetProperty("nameEn").GetString().Should().Be(name);
+        }
+        finally
+        {
+            category.NameEn = name; // The other tests share the categories.
+            await db.SaveChangesAsync();
+        }
+
+        var change = () => db.Database.ExecuteSqlAsync(
+            $"UPDATE ExpenseRequestVersions SET Content = '' WHERE Id = {version.Id}");
+        await change.Should().ThrowAsync<Exception>().WithMessage("*cannot be changed*");
+    }
+
+    [Fact]
+    public async Task RequestsSentAtTheSameTime_GetDifferentNumbers()
+    {
+        var people = new List<(Person Person, long Id, JsonElement Draft)>();
+        for (var i = 0; i < 6; i++)
+        {
+            var person = await CreatePersonAsync();
+            var (id, draft) = await CompleteDraftAsync(person);
+            people.Add((person, id, draft));
+        }
+
+        var responses = await Task.WhenAll(people.Select(p => SubmitAsync(p.Person, p.Id, p.Draft)));
+
+        var numbers = new List<string>();
+        foreach (var response in responses)
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            numbers.Add(body.GetProperty("requestNo").GetString()!);
+        }
+
+        numbers.Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task Numbers_StartAtOneEachYear_AlsoWhenAskedTogether_AndARolledBackOneIsUsedAgain()
+    {
+        const int Year = 2099;
+        await using (var clean = database.CreateContext())
+        {
+            await clean.Set<RequestNumberSequence>().Where(s => s.Year >= Year).ExecuteDeleteAsync();
+        }
+
+        async Task<string> TakeAsync(int year, bool keep)
+        {
+            await using var db = database.CreateContext();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var number = await RequestNumbers.NextAsync(db, year, DateTime.UtcNow, null, default);
+            if (keep) await transaction.CommitAsync();
+            return number;
+        }
+
+        var numbers = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => TakeAsync(Year, keep: true)));
+
+        numbers.Should().BeEquivalentTo(Enumerable.Range(1, 8).Select(n => $"REQ-{Year}-{n:D6}"));
+        (await TakeAsync(Year, keep: false)).Should().Be("REQ-2099-000009");
+        (await TakeAsync(Year, keep: true)).Should().Be("REQ-2099-000009");
+        (await TakeAsync(Year + 1, keep: true)).Should().Be("REQ-2100-000001");
     }
 
     [Fact]

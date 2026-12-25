@@ -40,7 +40,12 @@ public static class AuditCatalog
 
     /// <summary>The list of permissions comes from the program. The permissions of a role are logged with the role.</summary>
     public static IReadOnlySet<Type> LoggedElsewhere { get; } =
-        new HashSet<Type> { typeof(Permission), typeof(RolePermission) };
+        new HashSet<Type>
+        {
+            typeof(Permission), typeof(RolePermission),
+            // A version is itself a history that cannot be changed; the number is logged with its request.
+            typeof(ExpenseRequestVersion), typeof(RequestNumberSequence),
+        };
 
     private static readonly HashSet<string> Technical =
     [

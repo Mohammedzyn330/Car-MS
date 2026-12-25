@@ -5,13 +5,13 @@ import i18n from '../../i18n'
 import { clickButton } from '../../test/clickButton'
 
 const draft = {
-  id: 3, requestType: 'Reimbursement', status: 'Draft', vehicle: null, category: null, expenseDate: null, totalAmount: null, hasVat: false, odometer: null,
+  id: 3, requestNo: null, requestType: 'Reimbursement', status: 'Draft', vehicle: null, category: null, expenseDate: null, totalAmount: null, hasVat: false, odometer: null,
   vatRate: null, taxableAmount: null, vatAmount: null,
   supplier: null, supplierName: null, remarks: null, attachments: [], createdAt: '2026-01-02T10:00:00Z',
   submittedAt: null, rowVersion: 'AAE=',
 }
 const sent = {
-  ...draft, id: 4, status: 'Submitted', category: { id: 1, nameEn: 'Diesel', nameAr: 'ديزل' }, totalAmount: 230.5,
+  ...draft, id: 4, requestNo: 'REQ-2026-000007', status: 'Submitted', category: { id: 1, nameEn: 'Diesel', nameAr: 'ديزل' }, totalAmount: 230.5,
   expenseDate: '2026-01-02', hasVat: true, vatRate: 15, taxableAmount: 200.43, vatAmount: 30.07, remarks: 'Trip to the site', attachments: [{ id: 9, kind: 'Invoice', fileName: 'bill.pdf' }],
 }
 
@@ -55,6 +55,7 @@ describe('my requests', () => {
     expect(await screen.findByText('Not sent yet')).toBeInTheDocument()
     expect(screen.getByText('Sent')).toBeInTheDocument()
     expect(screen.getByText('SAR 230.50')).toBeInTheDocument()
+    expect(screen.getByText('REQ-2026-000007')).toBeInTheDocument()
     expect(screen.getByText('No amount yet')).toBeInTheDocument()
   })
 

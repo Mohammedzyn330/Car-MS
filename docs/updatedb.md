@@ -25,6 +25,30 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddRequestNumbers
+- **Task:** TASKS.md #2.5 — request numbers, category snapshot and kept versions
+- **Apply:** the command above
+- **Added tables:**
+  - `ExpenseRequestVersions` — what was sent, one row per sending; a trigger refuses changes and deletes
+    - `Id` bigint, NOT NULL, PK, identity
+    - `RequestId` bigint, NOT NULL, FK `ExpenseRequests`
+    - `VersionNo` int, NOT NULL — unique together with `RequestId`
+    - `Content` nvarchar(max), NOT NULL — the request and its files as JSON
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+  - `RequestNumberSequences` — the last number given in a year
+    - `Id` bigint, NOT NULL, PK, identity
+    - `Year` int, NOT NULL, unique
+    - `LastNumber` int, NOT NULL
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+- **Added / changed columns on existing tables:**
+  - `ExpenseRequests.RequestNo` nvarchar(20), NULL, unique when set — empty for a draft
+  - `ExpenseRequests.CurrentVersion` int, NOT NULL, default 0
+  - `ExpenseRequests.CategoryNameEn` nvarchar(100), NULL — copied at sending
+  - `ExpenseRequests.CategoryNameAr` nvarchar(100), NULL — copied at sending
+  - `ExpenseRequests.CategoryPolicyVersion` int, NULL — copied at sending
+  - Requests sent before this have no number and no kept version (only invented test data)
+- **Removed:** none
+
 ### 2026-12-25 · Iqra · AddExpenseVat
 - **Task:** TASKS.md #2.4 — the server splits the VAT-inclusive total into the amount without VAT and the VAT
 - **Apply:** the command above

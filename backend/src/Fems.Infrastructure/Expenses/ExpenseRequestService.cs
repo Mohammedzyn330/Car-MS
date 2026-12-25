@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Linq.Expressions;
+using System.Text.Json;
 using Fems.Application.Common;
 using Fems.Application.Expenses;
 using Fems.Application.Files;
@@ -80,6 +81,7 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
             await SplitVatAsync(request, cancellationToken);
             request.RequestStatus = RequestStatus.Submitted;
             request.SubmittedAt = clock.UtcNow;
+            await KeepAsSentAsync(request, cancellationToken);
         }, cancellationToken);
 
     public async Task DeleteAsync(long id, byte[] rowVersion, CancellationToken cancellationToken)
@@ -192,6 +194,43 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         request.SupplierName = input.SupplierId is null ? Text.Clean(input.SupplierName) : null;
         request.Remarks = Text.Clean(input.Remarks);
         await SplitVatAsync(request, cancellationToken);
+    }
+
+    /// <summary>Gives the number and keeps what was sent (BRD 7.3: previous versions are preserved).</summary>
+    private async Task KeepAsSentAsync(ExpenseRequest request, CancellationToken cancellationToken)
+    {
+        var category = await db.Set<ExpenseCategory>().AsNoTracking()
+            .SingleAsync(c => c.Id == request.CategoryId, cancellationToken);
+        (request.CategoryNameEn, request.CategoryNameAr, request.CategoryPolicyVersion) =
+            (category.NameEn, category.NameAr, category.PolicyVersion);
+        request.CurrentVersion++;
+
+        var vehicle = await db.Set<Vehicle>().Where(v => v.Id == request.VehicleId).Select(v => v.PlateNumber)
+            .SingleAsync(cancellationToken);
+        var supplier = await db.Set<Vendor>().Where(v => v.Id == request.SupplierId).Select(v => v.Name)
+            .SingleOrDefaultAsync(cancellationToken);
+        var attachments = await db.Set<ExpenseAttachment>()
+            .Where(a => a.RequestId == request.Id && a.RemovedAt == null).OrderBy(a => a.Id)
+            .Select(a => new { a.Id, Kind = a.Kind.ToString(), a.FileId, a.File!.OriginalName, a.File.Sha256 })
+            .ToListAsync(cancellationToken);
+
+        // Last, because from here on others who send wait for this transaction.
+        request.RequestNo ??= await RequestNumbers.NextAsync(
+            db, clock.Today.Year, clock.UtcNow, currentUser.UserId, cancellationToken);
+        db.Add(new ExpenseRequestVersion
+        {
+            RequestId = request.Id,
+            VersionNo = request.CurrentVersion,
+            Content = JsonSerializer.Serialize(new
+            {
+                request.RequestNo, RequestType = request.RequestType.ToString(), request.RequesterEmployeeId,
+                request.ActualUserEmployeeId, request.VehicleId, VehiclePlate = vehicle, request.CategoryId,
+                request.CategoryNameEn, request.CategoryNameAr, request.CategoryPolicyVersion, request.ExpenseDate,
+                request.TotalAmount, request.HasVat, request.VatRate, request.TaxableAmount, request.VatAmount,
+                request.Odometer, request.SupplierId, SupplierName = supplier ?? request.SupplierName,
+                request.Remarks, request.SubmittedAt, Attachments = attachments,
+            }),
+        });
     }
 
     private async Task SplitVatAsync(ExpenseRequest request, CancellationToken cancellationToken)
@@ -320,10 +359,12 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         await records.SingleOrDefaultAsync(cancellationToken) ?? throw new NotFoundException();
 
     private Expression<Func<ExpenseRequest, ExpenseRequestView>> ToView() => r => new ExpenseRequestView(
-        r.Id, r.RequestType, r.RequestStatus,
+        r.Id, r.RequestNo, r.RequestType, r.RequestStatus,
         r.Vehicle == null ? null
             : new Reference(r.Vehicle.Id, r.Vehicle.PlateNumber + " · " + r.Vehicle.Brand + " " + r.Vehicle.Model),
-        r.Category == null ? null : new LookupReference(r.Category.Id, r.Category.NameEn, r.Category.NameAr),
+        r.Category == null ? null
+            : new LookupReference(
+                r.Category.Id, r.CategoryNameEn ?? r.Category.NameEn, r.CategoryNameAr ?? r.Category.NameAr),
         r.ExpenseDate, r.TotalAmount, r.HasVat, r.VatRate, r.TaxableAmount, r.VatAmount, r.Odometer,
         r.Supplier == null ? null : new Reference(r.Supplier.Id, r.Supplier.Name),
         r.SupplierName, r.Remarks,

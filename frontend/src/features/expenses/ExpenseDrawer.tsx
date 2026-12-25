@@ -50,6 +50,7 @@ function Sent({ request }: { request: ExpenseRequest }) {
   const advance = request.requestType === 'Advance'
   const money = (amount: number | null) => (amount === null ? null : formatMoney(amount))
   const rows: [string, string | null | undefined][] = [
+    [t('expenses.number'), request.requestNo],
     [t('expenses.vehicle'), request.vehicle?.name],
     [t('expenses.category'), request.category && toReference(request.category, i18n.language).name],
     [t(advance ? 'expenses.expectedDate' : 'expenses.date'), request.expenseDate && formatDate(request.expenseDate)],

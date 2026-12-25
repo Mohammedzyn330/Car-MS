@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Fems.Infrastructure.Persistence.Configurations;
 
 internal sealed class ExpenseRequestConfiguration
-    : IEntityTypeConfiguration<ExpenseRequest>, IEntityTypeConfiguration<ExpenseAttachment>
+    : IEntityTypeConfiguration<ExpenseRequest>, IEntityTypeConfiguration<ExpenseAttachment>,
+        IEntityTypeConfiguration<ExpenseRequestVersion>, IEntityTypeConfiguration<RequestNumberSequence>
 {
     public void Configure(EntityTypeBuilder<ExpenseRequest> request)
     {
@@ -23,6 +24,10 @@ internal sealed class ExpenseRequestConfiguration
         request.Property(r => r.VatAmount).HasPrecision(18, 2);
         request.Property(r => r.SupplierName).HasMaxLength(150);
         request.Property(r => r.Remarks).HasMaxLength(1000);
+        request.Property(r => r.RequestNo).HasMaxLength(20);
+        request.Property(r => r.CategoryNameEn).HasMaxLength(100);
+        request.Property(r => r.CategoryNameAr).HasMaxLength(100);
+        request.HasIndex(r => r.RequestNo).IsUnique();
         request.HasIndex(r => r.RequesterEmployeeId);
         request.HasIndex(r => new { r.VehicleId, r.ExpenseDate });
         request.HasOne(r => r.RequesterEmployee).WithMany().HasForeignKey(r => r.RequesterEmployeeId)
@@ -31,6 +36,20 @@ internal sealed class ExpenseRequestConfiguration
         request.HasOne(r => r.Vehicle).WithMany().HasForeignKey(r => r.VehicleId).OnDelete(DeleteBehavior.Restrict);
         request.HasOne(r => r.Category).WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Restrict);
         request.HasOne(r => r.Supplier).WithMany().HasForeignKey(r => r.SupplierId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<ExpenseRequestVersion> version)
+    {
+        // The trigger refuses changes and deletes. EF must know it is there to save new rows.
+        version.ToTable("ExpenseRequestVersions", table => table.HasTrigger("TR_ExpenseRequestVersions_AppendOnly"));
+        version.HasIndex(v => new { v.RequestId, v.VersionNo }).IsUnique();
+        version.HasOne(v => v.Request).WithMany().HasForeignKey(v => v.RequestId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<RequestNumberSequence> sequence)
+    {
+        sequence.ToTable("RequestNumberSequences");
+        sequence.HasIndex(s => s.Year).IsUnique();
     }
 
     public void Configure(EntityTypeBuilder<ExpenseAttachment> attachment)
