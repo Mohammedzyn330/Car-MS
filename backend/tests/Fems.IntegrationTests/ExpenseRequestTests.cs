@@ -2,16 +2,18 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Fems.Application.Access;
+using Fems.Application.Settings;
 using Fems.Domain.Access;
 using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
+using Fems.Domain.Settings;
 using Fems.Domain.Vehicles;
 using Fems.IntegrationTests.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fems.IntegrationTests;
 
-/// <summary>Reimbursement drafts and their submission (task 2.2).</summary>
+/// <summary>Drafts and their submission: reimbursement (task 2.2) and advance (task 2.3).</summary>
 [Collection(DatabaseCollection.Name)]
 public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared) : IClassFixture<SharedApi>
 {
@@ -221,6 +223,118 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
             .Should().Equal(person.VehicleId);
         choices.GetProperty("categories").EnumerateArray().Select(c => c.GetProperty("id").GetInt64())
             .Should().Contain(person.CategoryId);
+    }
+
+    [Fact]
+    public async Task Advance_IsSentWithoutAnInvoice_OnceAdvancesAreSetUp()
+    {
+        var person = await CreatePersonAsync();
+        var input = AdvanceInput(person);
+        var draft = await CreateAsync(person, input);
+        var id = draft.GetProperty("id").GetInt64();
+        draft.GetProperty("requestType").GetString().Should().Be("Advance");
+        draft.GetProperty("hasVat").GetBoolean().Should().BeFalse();
+
+        (await RefusedAsync(await SubmitAsync(person, id, draft))).Code.Should().Be("advance_not_set_up");
+
+        await WithAdvanceRulesAsync("500", "30", async () =>
+        {
+            var choices = await person.Client.GetFromJsonAsync<JsonElement>($"{Url}/choices");
+            choices.GetProperty("advancesOpen").GetBoolean().Should().BeTrue();
+            choices.GetProperty("advanceMaxAmount").GetDecimal().Should().Be(500);
+
+            var response = await SubmitAsync(person, id, draft);
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+        });
+    }
+
+    [Fact]
+    public async Task Advance_NeedsBothSettings_AndStaysWithinTheLimit()
+    {
+        var person = await CreatePersonAsync();
+        var input = AdvanceInput(person);
+        input["totalAmount"] = 500.01m;
+        var draft = await CreateAsync(person, input);
+        var id = draft.GetProperty("id").GetInt64();
+
+        await WithAdvanceRulesAsync("500", null, async () =>
+            (await RefusedAsync(await SubmitAsync(person, id, draft))).Code.Should().Be("advance_not_set_up"));
+        await WithAdvanceRulesAsync("500", "30", async () =>
+        {
+            (await RefusedAsync(await SubmitAsync(person, id, draft)))
+                .Should().Be(("above_advance_limit", "totalAmount"));
+
+            input["totalAmount"] = 500m;
+            input["rowVersion"] = Version(draft);
+            draft = await UpdateAsync(person, id, input);
+            (await SubmitAsync(person, id, draft)).StatusCode.Should().Be(HttpStatusCode.OK);
+        });
+    }
+
+    [Fact]
+    public async Task Advance_RefusesAPastDayAndAnInvoice_AndKeepsItsType()
+    {
+        var person = await CreatePersonAsync();
+        var input = AdvanceInput(person);
+        input["expenseDate"] = Today.AddDays(-1);
+        (await RefusedAsync(await person.Client.PostAsJsonAsync(Url, input)))
+            .Should().Be(("date_in_past", "expenseDate"));
+
+        input["expenseDate"] = Today;
+        var draft = await CreateAsync(person, input);
+        var id = draft.GetProperty("id").GetInt64();
+        (await RefusedAsync(await UploadAsync(person.Client, $"{Url}/{id}/attachments?kind=Invoice"))).Code
+            .Should().Be("invoice_not_for_advance");
+        await AttachAsync(person, id, "Support");
+
+        var other = await person.Client.GetFromJsonAsync<JsonElement>($"{Url}/{id}");
+        var changed = await UpdateAsync(person, id, Input(person, other));
+        changed.GetProperty("requestType").GetString().Should().Be("Advance");
+    }
+
+    [Fact]
+    public async Task Advance_NeedsAVehicleAssignedOnTheExpectedDay()
+    {
+        var person = await CreatePersonAsync(to: Today.AddDays(2));
+        var input = AdvanceInput(person);
+        var draft = await CreateAsync(person, input);
+        var id = draft.GetProperty("id").GetInt64();
+
+        await WithAdvanceRulesAsync("500", "30", async () =>
+            (await RefusedAsync(await SubmitAsync(person, id, draft)))
+                .Should().Be(("vehicle_not_authorized", "vehicleId")));
+    }
+
+    private static Dictionary<string, object?> AdvanceInput(Person person)
+    {
+        var input = Input(person);
+        input["requestType"] = "Advance";
+        input["expenseDate"] = Today.AddDays(5);
+        input["totalAmount"] = 400m;
+        return input;
+    }
+
+    /// <summary>The settings are shared by all tests, so they are cleared again.</summary>
+    private async Task WithAdvanceRulesAsync(string? maxAmount, string? days, Func<Task> test)
+    {
+        await SetSettingAsync(SettingKeys.AdvanceMaxAmount, maxAmount);
+        await SetSettingAsync(SettingKeys.AdvanceSettlementDays, days);
+        try
+        {
+            await test();
+        }
+        finally
+        {
+            await SetSettingAsync(SettingKeys.AdvanceMaxAmount, null);
+            await SetSettingAsync(SettingKeys.AdvanceSettlementDays, null);
+        }
+    }
+
+    private async Task SetSettingAsync(string key, string? value)
+    {
+        await using var db = database.CreateContext();
+        await db.Set<SystemSetting>().Where(s => s.Key == key)
+            .ExecuteUpdateAsync(u => u.SetProperty(s => s.Value, value));
     }
 
     private async Task SetRequiresSupplierAsync(long categoryId, bool value)

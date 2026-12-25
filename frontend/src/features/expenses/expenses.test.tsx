@@ -5,7 +5,7 @@ import i18n from '../../i18n'
 import { clickButton } from '../../test/clickButton'
 
 const draft = {
-  id: 3, status: 'Draft', vehicle: null, category: null, expenseDate: null, totalAmount: null, hasVat: false, odometer: null,
+  id: 3, requestType: 'Reimbursement', status: 'Draft', vehicle: null, category: null, expenseDate: null, totalAmount: null, hasVat: false, odometer: null,
   supplier: null, supplierName: null, remarks: null, attachments: [], createdAt: '2026-01-02T10:00:00Z',
   submittedAt: null, rowVersion: 'AAE=',
 }
@@ -23,7 +23,7 @@ function stubApi(requests: object[]) {
       permissions: ['expense.create', 'expense.view.own'],
     },
     '/api/expense-requests': requests,
-    '/api/expense-requests/choices': { vehicles: [{ id: 2, name: '1234 ABC · Toyota Hilux' }], categories: [], suppliers: [] },
+    '/api/expense-requests/choices': { vehicles: [{ id: 2, name: '1234 ABC · Toyota Hilux' }], categories: [], suppliers: [], advancesOpen: false, advanceMaxAmount: null },
   }
   vi.stubGlobal('fetch', (address: string, init: RequestInit) => {
     const path = address.split('?')[0]
@@ -79,6 +79,21 @@ describe('my requests', () => {
 
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({ path: '/api/expense-requests', method: 'POST', body: { hasVat: false } })
+  })
+
+  it('asks for an advance without a receipt or VAT, and says when advances are closed', async () => {
+    const saved = stubApi([])
+    open()
+    await clickButton(/Ask for an advance/)
+
+    expect(await screen.findByLabelText('Day you expect to pay')).toBeInTheDocument()
+    expect(screen.getByText(/Advances are not open yet/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add receipt/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('The receipt has VAT')).not.toBeInTheDocument()
+    await clickButton(/Save for later/)
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]).toMatchObject({ body: { requestType: 'Advance' } })
   })
 
   it('saves the draft first when a receipt is chosen', async () => {

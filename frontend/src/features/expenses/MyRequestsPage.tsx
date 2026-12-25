@@ -1,4 +1,4 @@
-import { EditOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons'
+import { EditOutlined, EyeOutlined, PlusOutlined, WalletOutlined } from '@ant-design/icons'
 import { Button, Card, Spin, Typography } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,7 +6,7 @@ import { formatDate } from '../../components/dates'
 import { ErrorResult } from '../../components/ErrorResult'
 import { StatusTag } from '../../components/StatusTag'
 import { useLoad } from '../../hooks/useLoad'
-import { listRequests, type ExpenseRequest } from '../../services/expenses'
+import { listRequests, type ExpenseRequest, type RequestType } from '../../services/expenses'
 import { toReference } from '../../services/pickLists'
 import { useCan } from '../session/SessionContext'
 import { ExpenseDrawer } from './ExpenseDrawer'
@@ -16,7 +16,7 @@ export function MyRequestsPage() {
   const { t, i18n } = useTranslation()
   const canCreate = useCan('expense.create')
   const { data, error, loading, reload } = useLoad(listRequests)
-  const [open, setOpen] = useState<{ request?: ExpenseRequest }>()
+  const [open, setOpen] = useState<{ type: RequestType; request?: ExpenseRequest }>()
 
   return (
     <Card className="list-card dated-list request-list">
@@ -25,9 +25,14 @@ export function MyRequestsPage() {
           {t('expenses.title')}
         </Typography.Title>
         {canCreate && !error && (
-          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => setOpen({})}>
-            {t('expenses.add')}
-          </Button>
+          <div className="list-actions">
+            <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => setOpen({ type: 'Reimbursement' })}>
+              {t('expenses.add')}
+            </Button>
+            <Button size="large" icon={<WalletOutlined />} onClick={() => setOpen({ type: 'Advance' })}>
+              {t('expenses.addAdvance')}
+            </Button>
+          </div>
         )}
       </div>
       {error && <ErrorResult error={error} onRetry={reload} />}
@@ -45,6 +50,7 @@ export function MyRequestsPage() {
               <StatusTag
                 look={request.status === 'Draft' ? 'info' : 'waiting'} label={t(`requestStatus.${request.status}`)}
               />
+              <div>{t(`requestType.${request.requestType}`)}</div>
               <div className="request-amount">
                 <bdi>{request.totalAmount === null ? t('expenses.noAmount') : formatMoney(request.totalAmount)}</bdi>
               </div>
@@ -59,7 +65,7 @@ export function MyRequestsPage() {
             </div>
             <Button
               icon={request.status === 'Draft' ? <EditOutlined /> : <EyeOutlined />}
-              onClick={() => setOpen({ request })}
+              onClick={() => setOpen({ type: request.requestType, request })}
             >
               {t(request.status === 'Draft' ? 'expenses.continue' : 'expenses.view')}
             </Button>
@@ -68,6 +74,7 @@ export function MyRequestsPage() {
       </ul>
       {open && (
         <ExpenseDrawer
+          type={open.type}
           request={open.request}
           onClose={() => {
             setOpen(undefined)

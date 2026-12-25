@@ -56,6 +56,9 @@ public static class RuleCodes
     public const string AmountWrong = "amount_wrong";
     public const string NeededToSubmit = "needed_to_submit";
     public const string InvoiceNeeded = "invoice_needed";
+    public const string InvoiceNotForAdvance = "invoice_not_for_advance";
+    public const string AdvanceNotSetUp = "advance_not_set_up";
+    public const string AboveAdvanceLimit = "above_advance_limit";
     public const string VehicleNotActive = "vehicle_not_active";
     public const string VehicleNotAuthorized = "vehicle_not_authorized";
 }

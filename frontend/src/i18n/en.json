@@ -234,6 +234,18 @@
     "vehicle_not_authorized": {
       "title": "This vehicle was not assigned to you on that day",
       "text": "Check the vehicle and the date, or ask your administrator."
+    },
+    "invoice_not_for_advance": {
+      "title": "No receipt yet",
+      "text": "For an advance, add the receipt after you have paid."
+    },
+    "advance_not_set_up": {
+      "title": "Advances are not open yet",
+      "text": "Ask your administrator to set them up."
+    },
+    "above_advance_limit": {
+      "title": "This is more than an advance can be",
+      "text": "Ask for a smaller amount."
     }
   },
   "menu": {
@@ -788,14 +800,27 @@
     "sent": "Your request was sent",
     "delete": "Delete draft",
     "deleteTitle": "Delete this draft?",
-    "deleteText": "It disappears from your list."
+    "deleteText": "It disappears from your list.",
+    "addAdvance": "Ask for an advance",
+    "advanceRequest": "Advance request",
+    "advancesClosed": "Advances are not open yet. You can save this, but you cannot send it until your administrator sets them up.",
+    "quotation": "Price quote",
+    "quotationHelp": "If you have a price quote from the workshop or shop, add it here. PDF, JPG or PNG.",
+    "addQuotation": "Add price quote",
+    "expectedDate": "Day you expect to pay",
+    "advanceAmount": "How much do you need? (SAR)",
+    "advanceAmountHelp": "Your best estimate, with VAT.",
+    "advanceMaxHelp": "Your best estimate, with VAT. At most {{amount}}.",
+    "purpose": "What do you need the money for?",
+    "purposeHelp": "For example: new tyres before the trip to Dammam."
   },
   "requestStatus": {
     "Draft": "Not sent yet",
     "Submitted": "Sent"
   },
   "requestType": {
-    "Reimbursement": "Reimbursement"
+    "Reimbursement": "Reimbursement",
+    "Advance": "Advance"
   },
   "attachmentKind": {
     "Invoice": "Receipt",

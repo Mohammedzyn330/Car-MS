@@ -17,14 +17,16 @@ public sealed record ExpenseRequestInput(
     long? SupplierId,
     [MaxLength(150)] string? SupplierName,
     [MaxLength(1000)] string? Remarks,
-    byte[]? RowVersion);
+    byte[]? RowVersion,
+    // Chosen when the request is made; a later change is ignored.
+    [EnumDataType(typeof(ExpenseRequestType))] ExpenseRequestType RequestType = ExpenseRequestType.Reimbursement);
 
 public sealed record RowVersionInput([Required] byte[]? RowVersion);
 
 public sealed record AttachmentView(long Id, AttachmentKind Kind, string FileName);
 
 public sealed record ExpenseRequestView(
-    long Id, RequestStatus Status, Reference? Vehicle, LookupReference? Category, DateOnly? ExpenseDate,
+    long Id, ExpenseRequestType RequestType, RequestStatus Status, Reference? Vehicle, LookupReference? Category, DateOnly? ExpenseDate,
     decimal? TotalAmount, bool HasVat, int? Odometer, Reference? Supplier, string? SupplierName, string? Remarks,
     IReadOnlyList<AttachmentView> Attachments, DateTime CreatedAt, DateTime? SubmittedAt, byte[] RowVersion);
 
@@ -33,8 +35,10 @@ public sealed record CategoryChoice(
     bool RequiresSupplier);
 
 /// <summary>What the form offers.</summary>
+/// <param name="AdvancesOpen">False until management has set the highest advance and the days to settle it.</param>
 public sealed record ExpenseChoices(
-    IReadOnlyList<Reference> Vehicles, IReadOnlyList<CategoryChoice> Categories, IReadOnlyList<Reference> Suppliers);
+    IReadOnlyList<Reference> Vehicles, IReadOnlyList<CategoryChoice> Categories, IReadOnlyList<Reference> Suppliers,
+    bool AdvancesOpen, decimal? AdvanceMaxAmount);
 
 /// <summary>The signed-in employee's own requests. Nobody else's can be reached here.</summary>
 public interface IExpenseRequestService

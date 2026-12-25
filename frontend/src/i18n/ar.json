@@ -234,6 +234,18 @@
     "vehicle_not_authorized": {
       "title": "لم تكن هذه المركبة مسندة إليك في ذلك اليوم",
       "text": "تأكد من المركبة والتاريخ، أو اسأل المسؤول."
+    },
+    "invoice_not_for_advance": {
+      "title": "لا يوجد إيصال بعد",
+      "text": "في السلفة، يضاف الإيصال بعد أن تدفع."
+    },
+    "advance_not_set_up": {
+      "title": "السلف غير متاحة بعد",
+      "text": "اطلب من المسؤول تجهيزها."
+    },
+    "above_advance_limit": {
+      "title": "المبلغ أكبر من الحد المسموح للسلفة",
+      "text": "اطلب مبلغًا أقل."
     }
   },
   "menu": {
@@ -453,7 +465,7 @@
     "vehicle": "المركبة",
     "number": "رقم المركبة",
     "plate": "رقم اللوحة",
-    "plateHelp": "مثل \u20661234 ABC\u2069",
+    "plateHelp": "مثل ⁦1234 ABC⁩",
     "brand": "الماركة",
     "brandHelp": "مثل تويوتا",
     "model": "الطراز",
@@ -788,14 +800,27 @@
     "sent": "تم إرسال طلبك",
     "delete": "حذف المسودة",
     "deleteTitle": "حذف هذه المسودة؟",
-    "deleteText": "ستختفي من قائمتك."
+    "deleteText": "ستختفي من قائمتك.",
+    "addAdvance": "طلب سلفة",
+    "advanceRequest": "طلب سلفة",
+    "advancesClosed": "السلف غير متاحة بعد. يمكنك حفظ الطلب، لكن لا يمكنك إرساله حتى يجهزها المسؤول.",
+    "quotation": "عرض السعر",
+    "quotationHelp": "إذا كان لديك عرض سعر من الورشة أو المحل فأضفه هنا. PDF أو JPG أو PNG.",
+    "addQuotation": "إضافة عرض السعر",
+    "expectedDate": "اليوم المتوقع للدفع",
+    "advanceAmount": "كم المبلغ الذي تحتاجه؟ (ريال)",
+    "advanceAmountHelp": "تقديرك للمبلغ، شاملًا الضريبة.",
+    "advanceMaxHelp": "تقديرك للمبلغ، شاملًا الضريبة. بحد أقصى {{amount}}.",
+    "purpose": "لماذا تحتاج المبلغ؟",
+    "purposeHelp": "مثلًا: إطارات جديدة قبل السفر إلى الدمام."
   },
   "requestStatus": {
     "Draft": "لم يُرسل بعد",
     "Submitted": "تم الإرسال"
   },
   "requestType": {
-    "Reimbursement": "تعويض"
+    "Reimbursement": "تعويض",
+    "Advance": "سلفة"
   },
   "attachmentKind": {
     "Invoice": "إيصال",

@@ -13,20 +13,26 @@ import { useLoad } from '../../hooks/useLoad'
 import { toApiError, type ApiError } from '../../services/apiClient'
 import {
   attachFile, attachmentUrl, deleteDraft, loadChoices, removeAttachment, saveDraft, submitRequest,
-  type Attachment, type ExpenseChoices, type ExpenseInput, type ExpenseRequest,
+  type Attachment, type ExpenseChoices, type ExpenseInput, type ExpenseRequest, type RequestType,
 } from '../../services/expenses'
 import { toReference } from '../../services/pickLists'
 import { formatMoney } from './money'
 
 interface Props {
+  type: RequestType
   /** Nothing for a new request. */
   request?: ExpenseRequest
   onClose: () => void
 }
 
-export function ExpenseDrawer({ request, onClose }: Props) {
+export function ExpenseDrawer({ type, request, onClose }: Props) {
   const { t } = useTranslation()
-  const title = t(request ? 'expenses.request' : 'expenses.add')
+  const advance = type === 'Advance'
+  const title = t(
+    request
+      ? advance ? 'expenses.advanceRequest' : 'expenses.request'
+      : advance ? 'expenses.addAdvance' : 'expenses.add',
+  )
 
   if (request && request.status !== 'Draft') {
     return (
@@ -35,21 +41,22 @@ export function ExpenseDrawer({ request, onClose }: Props) {
       </Drawer>
     )
   }
-  return <DraftForm title={title} request={request} onClose={onClose} />
+  return <DraftForm type={type} title={title} request={request} onClose={onClose} />
 }
 
 /** A request that was sent is only shown. */
 function Sent({ request }: { request: ExpenseRequest }) {
   const { t, i18n } = useTranslation()
+  const advance = request.requestType === 'Advance'
   const rows: [string, string | null | undefined][] = [
     [t('expenses.vehicle'), request.vehicle?.name],
     [t('expenses.category'), request.category && toReference(request.category, i18n.language).name],
-    [t('expenses.date'), request.expenseDate && formatDate(request.expenseDate)],
-    [t('expenses.amount'), request.totalAmount === null ? null : formatMoney(request.totalAmount)],
-    [t('expenses.hasVat'), t(request.hasVat ? 'assignmentTypes.yes' : 'assignmentTypes.no')],
+    [t(advance ? 'expenses.expectedDate' : 'expenses.date'), request.expenseDate && formatDate(request.expenseDate)],
+    [t(advance ? 'expenses.advanceAmount' : 'expenses.amount'), request.totalAmount === null ? null : formatMoney(request.totalAmount)],
+    [t('expenses.hasVat'), advance ? null : t(request.hasVat ? 'assignmentTypes.yes' : 'assignmentTypes.no')],
     [t('expenses.supplier'), request.supplier?.name ?? request.supplierName],
     [t('expenses.odometer'), request.odometer?.toLocaleString('en')],
-    [t('expenses.remarks'), request.remarks],
+    [t(advance ? 'expenses.purpose' : 'expenses.remarks'), request.remarks],
   ]
 
   return (
@@ -90,7 +97,8 @@ function Attachments({ request, onRemove }: { request: ExpenseRequest; onRemove?
   )
 }
 
-function DraftForm({ title, request, onClose }: Props & { title: string }) {
+function DraftForm({ type, title, request, onClose }: Props & { title: string }) {
+  const advance = type === 'Advance'
   const { t, i18n } = useTranslation()
   const { message, modal } = App.useApp()
   const [form] = Form.useForm<ExpenseInput>()
@@ -115,7 +123,7 @@ function DraftForm({ title, request, onClose }: Props & { title: string }) {
   /** Saves what is on the screen, and returns the draft as the server has it now. */
   const save = async () => {
     await form.validateFields()
-    const saved = await saveDraft(form.getFieldsValue(), draft)
+    const saved = await saveDraft({ ...form.getFieldsValue(), requestType: type }, draft)
     setDraft(saved)
     return saved
   }
@@ -180,6 +188,9 @@ function DraftForm({ title, request, onClose }: Props & { title: string }) {
     }
   }
 
+  const advanceHelp = (max: number | null) =>
+    max === null ? t('expenses.advanceAmountHelp') : t('expenses.advanceMaxHelp', { amount: formatMoney(max) })
+
   const hasReceipt = draft?.attachments.some((file) => file.kind === 'Invoice') === true
 
   return (
@@ -213,6 +224,9 @@ function DraftForm({ title, request, onClose }: Props & { title: string }) {
       )}
       {choices.error && <ErrorResult error={choices.error} onRetry={choices.reload} />}
       {choices.loading && !choices.data && <Spin />}
+      {advance && choices.data && !choices.data.advancesOpen && (
+        <Alert className="form-message" type="warning" showIcon title={t('expenses.advancesClosed')} />
+      )}
       {choices.data && (
         <Form<ExpenseInput>
           form={form}
@@ -223,25 +237,28 @@ function DraftForm({ title, request, onClose }: Props & { title: string }) {
           onValuesChange={(changed: Partial<ExpenseInput>) => {
             form.setFields(Object.keys(changed).map((name) => ({ name: name as keyof ExpenseInput, errors: [] })))
             const category = choices.data?.categories.find((item) => item.id === changed.categoryId)
-            if (category) form.setFieldValue('hasVat', category.vatByDefault)
+            if (category && !advance) form.setFieldValue('hasVat', category.vatByDefault)
           }}
         >
           <Typography.Title level={2} className="receipt-title">
-            {t('expenses.receipt')}
+            {t(advance ? 'expenses.quotation' : 'expenses.receipt')}
           </Typography.Title>
-          <p className="secondary">{t('expenses.receiptHelp')}</p>
+          <p className="secondary">{t(advance ? 'expenses.quotationHelp' : 'expenses.receiptHelp')}</p>
           {draft && <Attachments request={draft} onRemove={(file) => void run(async () => {
             setDraft(await removeAttachment(draft.id, file.id))
           })} />}
           <div className="receipt-buttons">
-            <FileButton
-              type={hasReceipt ? undefined : 'primary'} icon={<CameraOutlined />}
-              accept="image/jpeg,image/png,application/pdf"
-              label={t('expenses.addReceipt')} onFile={(file) => attach('Invoice', file)}
-            />
+            {!advance && (
+              <FileButton
+                type={hasReceipt ? undefined : 'primary'} icon={<CameraOutlined />}
+                accept="image/jpeg,image/png,application/pdf"
+                label={t('expenses.addReceipt')} onFile={(file) => attach('Invoice', file)}
+              />
+            )}
             <FileButton
               icon={<UploadOutlined />} accept="image/jpeg,image/png,application/pdf"
-              label={t('expenses.addOther')} onFile={(file) => attach('Support', file)}
+              label={t(advance ? 'expenses.addQuotation' : 'expenses.addOther')}
+              onFile={(file) => attach('Support', file)}
             />
           </div>
           {choices.data.vehicles.length === 0 && (
@@ -259,12 +276,16 @@ function DraftForm({ title, request, onClose }: Props & { title: string }) {
               showSearch optionFilterProp="label"
             />
           </Field>
-          <DateField name="expenseDate" label={t('expenses.date')} max={companyToday()} />
+          <DateField
+            name="expenseDate" label={t(advance ? 'expenses.expectedDate' : 'expenses.date')}
+            min={advance ? companyToday() : undefined} max={advance ? undefined : companyToday()}
+          />
           <NumberField
-            name="totalAmount" label={t('expenses.amount')} help={t('expenses.amountHelp')}
+            name="totalAmount" label={t(advance ? 'expenses.advanceAmount' : 'expenses.amount')}
+            help={advance ? advanceHelp(choices.data.advanceMaxAmount) : t('expenses.amountHelp')}
             min={0.01} max={999_999_999.99} decimals={2}
           />
-          <SwitchField name="hasVat" label={t('expenses.hasVat')} help={t('expenses.hasVatHelp')} />
+          {!advance && <SwitchField name="hasVat" label={t('expenses.hasVat')} help={t('expenses.hasVatHelp')} />}
           <Field name="supplierId" label={t(needsSupplier ? 'expenses.supplierNeeded' : 'expenses.supplier')}>
             <Select
               allowClear showSearch optionFilterProp="label" placeholder={t('form.choose')}
@@ -273,7 +294,10 @@ function DraftForm({ title, request, onClose }: Props & { title: string }) {
           </Field>
           {!supplierId && <TextField name="supplierName" label={t('expenses.supplierName')} maxLength={150} />}
           <NumberField name="odometer" label={t('expenses.odometer')} min={0} max={9_999_999} />
-          <Field name="remarks" label={t('expenses.remarks')} help={t('expenses.remarksHelp')}>
+          <Field
+            name="remarks" label={t(advance ? 'expenses.purpose' : 'expenses.remarks')}
+            help={t(advance ? 'expenses.purposeHelp' : 'expenses.remarksHelp')}
+          >
             <Input.TextArea maxLength={1000} rows={3} dir="auto" />
           </Field>
         </Form>

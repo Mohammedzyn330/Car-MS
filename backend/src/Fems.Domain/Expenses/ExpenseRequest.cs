@@ -8,6 +8,7 @@ namespace Fems.Domain.Expenses;
 public enum ExpenseRequestType
 {
     Reimbursement,
+    Advance,
 }
 
 /// <summary>About approval only. Finance and payment have statuses of their own (decision Q20).</summary>
@@ -40,9 +41,10 @@ public sealed class ExpenseRequest : Entity
 
     public ExpenseCategory? Category { get; }
 
+    /// <summary>For an advance: the day the employee expects to pay.</summary>
     public DateOnly? ExpenseDate { get; set; }
 
-    /// <summary>In SAR, VAT included.</summary>
+    /// <summary>In SAR, VAT included. For an advance: the estimate.</summary>
     public decimal? TotalAmount { get; set; }
 
     public bool HasVat { get; set; }

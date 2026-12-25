@@ -1,10 +1,13 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using Fems.Application.Common;
 using Fems.Application.Expenses;
 using Fems.Application.Files;
 using Fems.Application.Organization;
+using Fems.Application.Settings;
 using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
+using Fems.Domain.Settings;
 using Fems.Domain.Vehicles;
 using Fems.Infrastructure.MasterData;
 using Fems.Infrastructure.Persistence;
@@ -42,7 +45,8 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
             .ToListAsync(cancellationToken);
         var suppliers = await db.Set<Vendor>().Where(v => v.IsActive).OrderBy(v => v.Name)
             .Select(v => new Reference(v.Id, v.Name)).ToListAsync(cancellationToken);
-        return new ExpenseChoices(vehicles, categories, suppliers);
+        var (open, maxAmount) = await AdvanceRulesAsync(cancellationToken);
+        return new ExpenseChoices(vehicles, categories, suppliers, open, maxAmount);
     }
 
     public async Task<ExpenseRequestView> CreateAsync(ExpenseRequestInput input, CancellationToken cancellationToken)
@@ -50,7 +54,7 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         var employeeId = await EmployeeIdAsync(cancellationToken);
         var request = new ExpenseRequest
         {
-            RequestType = ExpenseRequestType.Reimbursement,
+            RequestType = input.RequestType,
             RequesterEmployeeId = employeeId,
             ActualUserEmployeeId = employeeId,
         };
@@ -91,6 +95,12 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         long id, AttachmentKind kind, FileUpload upload, CancellationToken cancellationToken) =>
         ChangeDraftAsync(id, async request =>
         {
+            // The invoices of an advance come with its settlement.
+            if (request.RequestType == ExpenseRequestType.Advance && kind == AttachmentKind.Invoice)
+            {
+                throw new RuleException(RuleCodes.InvoiceNotForAdvance);
+            }
+
             var file = await files.AddAsync(upload, FileType.Documents, cancellationToken);
             db.Add(new ExpenseAttachment { RequestId = request.Id, Kind = kind, FileId = file.Id });
         }, cancellationToken);
@@ -150,7 +160,7 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
             throw new RuleException(RuleCodes.AmountWrong, "totalAmount");
         }
 
-        if (input.ExpenseDate > clock.Today) throw new RuleException(RuleCodes.DateInFuture, "expenseDate");
+        CheckDate(request.RequestType, input.ExpenseDate);
         if (input.VehicleId is { } vehicleId && vehicleId != request.VehicleId
             && !await MyVehicles(request.RequesterEmployeeId).AnyAsync(v => v.Id == vehicleId, cancellationToken))
         {
@@ -173,7 +183,8 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         request.CategoryId = input.CategoryId;
         request.ExpenseDate = input.ExpenseDate;
         request.TotalAmount = input.TotalAmount;
-        request.HasVat = input.HasVat;
+        // VAT is known only from the invoice.
+        request.HasVat = request.RequestType == ExpenseRequestType.Reimbursement && input.HasVat;
         request.Odometer = input.Odometer;
         request.SupplierId = input.SupplierId;
         request.SupplierName = input.SupplierId is null ? Text.Clean(input.SupplierName) : null;
@@ -188,7 +199,7 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         var date = request.ExpenseDate ?? throw Missing("expenseDate");
         if (request.TotalAmount is null) throw Missing("totalAmount");
         if (request.Remarks is null) throw Missing("remarks");
-        if (date > clock.Today) throw new RuleException(RuleCodes.DateInFuture, "expenseDate");
+        CheckDate(request.RequestType, date);
 
         var category = await SelectableCategories().SingleOrDefaultAsync(c => c.Id == categoryId, cancellationToken)
             ?? throw new RuleException(RuleCodes.UnknownReference, "categoryId");
@@ -208,12 +219,46 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
             throw new RuleException(RuleCodes.VehicleNotAuthorized, "vehicleId");
         }
 
+        if (request.RequestType == ExpenseRequestType.Advance)
+        {
+            var (open, maxAmount) = await AdvanceRulesAsync(cancellationToken);
+            if (!open) throw new RuleException(RuleCodes.AdvanceNotSetUp);
+            if (request.TotalAmount > maxAmount) throw new RuleException(RuleCodes.AboveAdvanceLimit, "totalAmount");
+            return; // A quotation is not required until the company's policy is known.
+        }
+
         // A missing invoice needs the Finance Manager (decision Q18); that exception comes with approval.
         if (!await db.Set<ExpenseAttachment>().AnyAsync(
             a => a.RequestId == request.Id && a.Kind == AttachmentKind.Invoice && a.RemovedAt == null, cancellationToken))
         {
             throw new RuleException(RuleCodes.InvoiceNeeded, "invoice");
         }
+    }
+
+    /// <summary>A reimbursement was already paid; an advance is for what is still to come.</summary>
+    private void CheckDate(ExpenseRequestType type, DateOnly? date)
+    {
+        if (type == ExpenseRequestType.Advance && date < clock.Today)
+        {
+            throw new RuleException(RuleCodes.DateInPast, "expenseDate");
+        }
+
+        if (type == ExpenseRequestType.Reimbursement && date > clock.Today)
+        {
+            throw new RuleException(RuleCodes.DateInFuture, "expenseDate");
+        }
+    }
+
+    /// <summary>Advances are open once both numbers of decision Q2 are set.</summary>
+    private async Task<(bool Open, decimal? MaxAmount)> AdvanceRulesAsync(CancellationToken cancellationToken)
+    {
+        var values = await db.Set<SystemSetting>().AsNoTracking()
+            .Where(s => s.Key == SettingKeys.AdvanceMaxAmount || s.Key == SettingKeys.AdvanceSettlementDays)
+            .ToDictionaryAsync(s => s.Key, s => s.Value, cancellationToken);
+        decimal? maxAmount = values.GetValueOrDefault(SettingKeys.AdvanceMaxAmount) is { } text
+            ? decimal.Parse(text, CultureInfo.InvariantCulture)
+            : null;
+        return (maxAmount is not null && values.GetValueOrDefault(SettingKeys.AdvanceSettlementDays) is not null, maxAmount);
     }
 
     private static RuleException Missing(string field) => new(RuleCodes.NeededToSubmit, field);
@@ -256,7 +301,7 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         await records.SingleOrDefaultAsync(cancellationToken) ?? throw new NotFoundException();
 
     private Expression<Func<ExpenseRequest, ExpenseRequestView>> ToView() => r => new ExpenseRequestView(
-        r.Id, r.RequestStatus,
+        r.Id, r.RequestType, r.RequestStatus,
         r.Vehicle == null ? null
             : new Reference(r.Vehicle.Id, r.Vehicle.PlateNumber + " · " + r.Vehicle.Brand + " " + r.Vehicle.Model),
         r.Category == null ? null : new LookupReference(r.Category.Id, r.Category.NameEn, r.Category.NameAr),
