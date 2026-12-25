@@ -74,7 +74,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.5 | Request numbering (`REQ-YYYY-000123`), category/policy snapshot, versions | Iqra | in progress |
 | 2.6 | Duplicate invoice flag (supplier + invoice no. + date + amount + file hash), never silent | Iqra | in progress |
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | in progress |
-| 2.8 | Phase 2 QA + demo | — | todo |
+| 2.8 | Phase 2 QA + demo | Iqra | in progress |
 
 ## Phase 3 — Approval workflow (FR-013–015)
 Exit: correct route is applied; unauthorized/self-approval is blocked.
