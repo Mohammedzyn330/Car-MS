@@ -160,6 +160,7 @@ Big questions only (see `CLAUDE.md`). Format: date · task # · question · reco
 - 2026-12-25 · 2.2 · BRD 6.3 says the vehicle must be active "or an authorized exception must be documented". Today only an `Active` vehicle can be claimed, so a repair bill cannot be sent while the vehicle is "Under maintenance". Recommendation: allow `Active` and `Under maintenance`.
 - 2026-12-25 · 2.2 · BRD 6.3 allows a "controlled exception" when the employee was not assigned to the vehicle on that day. Who may allow it? Today it is refused. Recommendation: the approver allows it during approval, with a written reason (build in Phase 3).
 - 2026-12-25 · 2.2 · May someone file a request for another employee who paid (BRD 6.2 "actual user")? Today everyone files only their own. Recommendation: keep it so; the money goes back to the person who signed in.
+- 2026-12-25 · 2.3 · When must an advance request have a quotation or supporting document (BRD 5.B "where policy requires it")? Recommendation: a switch on each expense category, "Quotation needed for an advance", which the admin can change; it starts off. Until the answer a document can be attached to an advance but is never required.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
