@@ -46,6 +46,43 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
     }
 
     [Fact]
+    public async Task Vat_IsSplitByTheServer_AndKeptOnceSent()
+    {
+        var person = await CreatePersonAsync();
+        var (id, draft) = await CompleteDraftAsync(person);
+        Amounts(draft).Should().Be((15m, 200.43m, 30.07m));
+
+        var input = Input(person, draft);
+        input["hasVat"] = false;
+        input["vatAmount"] = 99m; // What the sender says about VAT is not listened to.
+        draft = await UpdateAsync(person, id, input);
+        Amounts(draft).Should().Be((null, 230.50m, 0m));
+
+        draft = await UpdateAsync(person, id, Input(person, draft));
+        await SetSettingAsync(SettingKeys.VatRate, "5");
+        try
+        {
+            var sent = await (await SubmitAsync(person, id, draft)).Content.ReadFromJsonAsync<JsonElement>();
+            Amounts(sent).Should().Be((5m, 219.52m, 10.98m)); // The rate of the day it is sent.
+
+            await SetSettingAsync(SettingKeys.VatRate, "15");
+            Amounts(await person.Client.GetFromJsonAsync<JsonElement>($"{Url}/{id}"))
+                .Should().Be((5m, 219.52m, 10.98m));
+        }
+        finally
+        {
+            await SetSettingAsync(SettingKeys.VatRate, "15");
+        }
+    }
+
+    private static (decimal? Rate, decimal? Taxable, decimal? Vat) Amounts(JsonElement request)
+    {
+        decimal? Read(string name) =>
+            request.GetProperty(name) is { ValueKind: JsonValueKind.Number } value ? value.GetDecimal() : null;
+        return (Read("vatRate"), Read("taxableAmount"), Read("vatAmount"));
+    }
+
+    [Fact]
     public async Task SubmittedRequest_CannotBeChanged()
     {
         var person = await CreatePersonAsync();
@@ -234,6 +271,7 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
         var id = draft.GetProperty("id").GetInt64();
         draft.GetProperty("requestType").GetString().Should().Be("Advance");
         draft.GetProperty("hasVat").GetBoolean().Should().BeFalse();
+        Amounts(draft).Should().Be((null, null, null));
 
         (await RefusedAsync(await SubmitAsync(person, id, draft))).Code.Should().Be("advance_not_set_up");
 

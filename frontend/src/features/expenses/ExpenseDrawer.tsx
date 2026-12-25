@@ -48,12 +48,15 @@ export function ExpenseDrawer({ type, request, onClose }: Props) {
 function Sent({ request }: { request: ExpenseRequest }) {
   const { t, i18n } = useTranslation()
   const advance = request.requestType === 'Advance'
+  const money = (amount: number | null) => (amount === null ? null : formatMoney(amount))
   const rows: [string, string | null | undefined][] = [
     [t('expenses.vehicle'), request.vehicle?.name],
     [t('expenses.category'), request.category && toReference(request.category, i18n.language).name],
     [t(advance ? 'expenses.expectedDate' : 'expenses.date'), request.expenseDate && formatDate(request.expenseDate)],
     [t(advance ? 'expenses.advanceAmount' : 'expenses.amount'), request.totalAmount === null ? null : formatMoney(request.totalAmount)],
     [t('expenses.hasVat'), advance ? null : t(request.hasVat ? 'assignmentTypes.yes' : 'assignmentTypes.no')],
+    [t('expenses.taxable'), request.vatRate === null ? null : money(request.taxableAmount)],
+    [t('expenses.vat', { rate: request.vatRate }), request.vatRate === null ? null : money(request.vatAmount)],
     [t('expenses.supplier'), request.supplier?.name ?? request.supplierName],
     [t('expenses.odometer'), request.odometer?.toLocaleString('en')],
     [t(advance ? 'expenses.purpose' : 'expenses.remarks'), request.remarks],

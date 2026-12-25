@@ -742,7 +742,10 @@
       "DeletedAt": "Deleted at",
       "RequestId": "Request",
       "Kind": "Kind of file",
-      "RemovedAt": "Removed at"
+      "RemovedAt": "Removed at",
+      "VatRate": "VAT rate",
+      "TaxableAmount": "Amount without VAT",
+      "VatAmount": "VAT amount"
     }
   },
   "menuGroup": {
@@ -812,7 +815,9 @@
     "advanceAmountHelp": "Your best estimate, with VAT.",
     "advanceMaxHelp": "Your best estimate, with VAT. At most {{amount}}.",
     "purpose": "What do you need the money for?",
-    "purposeHelp": "For example: new tyres before the trip to Dammam."
+    "purposeHelp": "For example: new tyres before the trip to Dammam.",
+    "taxable": "Amount without VAT",
+    "vat": "VAT ({{rate}}%)"
   },
   "requestStatus": {
     "Draft": "Not sent yet",

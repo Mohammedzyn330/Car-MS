@@ -534,6 +534,10 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<decimal?>("TaxableAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal?>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -543,6 +547,14 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
                     b.Property<long?>("UpdatedBy")
                         .HasColumnType("bigint");
+
+                    b.Property<decimal?>("VatAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("VatRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<long?>("VehicleId")
                         .HasColumnType("bigint");
@@ -562,6 +574,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.ToTable("ExpenseRequests", null, t =>
                         {
                             t.HasCheckConstraint("CK_ExpenseRequests_TotalAmount", "TotalAmount IS NULL OR TotalAmount > 0");
+
+                            t.HasCheckConstraint("CK_ExpenseRequests_Vat", "TaxableAmount + VatAmount = TotalAmount");
                         });
                 });
 

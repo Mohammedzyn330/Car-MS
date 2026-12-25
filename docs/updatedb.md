@@ -25,6 +25,18 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-25 · Iqra · AddExpenseVat
+- **Task:** TASKS.md #2.4 — the server splits the VAT-inclusive total into the amount without VAT and the VAT
+- **Apply:** the command above
+- **Added tables:** none
+- **Added / changed columns on existing tables:**
+  - `ExpenseRequests.VatRate` decimal(5,2), NULL — the rate used, in percent; NULL when there is no VAT, and for advances
+  - `ExpenseRequests.TaxableAmount` decimal(18,2), NULL — total without VAT; NULL without a total, and for advances
+  - `ExpenseRequests.VatAmount` decimal(18,2), NULL — 0 when there is no VAT; NULL without a total, and for advances
+  - Check constraint `CK_ExpenseRequests_Vat`: `TaxableAmount + VatAmount = TotalAmount`
+  - Requests saved before this stay empty in the three columns (only invented test data); a draft fills them when it is saved again
+- **Removed:** none
+
 ### 2026-12-25 · Iqra · AddExpenseRequests
 - **Task:** TASKS.md #2.2 — reimbursement requests with drafts
 - **Apply:** the command above

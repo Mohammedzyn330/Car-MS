@@ -76,6 +76,8 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         {
             Expect(request, rowVersion);
             await CheckCompleteAsync(request, cancellationToken);
+            // Again: the rate may have changed since the draft was saved. From now on it is kept.
+            await SplitVatAsync(request, cancellationToken);
             request.RequestStatus = RequestStatus.Submitted;
             request.SubmittedAt = clock.UtcNow;
         }, cancellationToken);
@@ -189,6 +191,23 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         request.SupplierId = input.SupplierId;
         request.SupplierName = input.SupplierId is null ? Text.Clean(input.SupplierName) : null;
         request.Remarks = Text.Clean(input.Remarks);
+        await SplitVatAsync(request, cancellationToken);
+    }
+
+    private async Task SplitVatAsync(ExpenseRequest request, CancellationToken cancellationToken)
+    {
+        (request.VatRate, request.TaxableAmount, request.VatAmount) = (null, null, null);
+        if (request.RequestType != ExpenseRequestType.Reimbursement || request.TotalAmount is not { } total) return;
+
+        if (request.HasVat)
+        {
+            var rate = await db.Set<SystemSetting>().Where(s => s.Key == SettingKeys.VatRate).Select(s => s.Value)
+                .SingleAsync(cancellationToken);
+            request.VatRate = decimal.Parse(rate!, CultureInfo.InvariantCulture);
+        }
+
+        var split = VatSplit.FromTotal(total, request.VatRate ?? 0);
+        (request.TaxableAmount, request.VatAmount) = (split.Taxable, split.Vat);
     }
 
     /// <summary>Everything a request needs before others have to look at it (BRD 6.2 and 6.3).</summary>
@@ -305,7 +324,7 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         r.Vehicle == null ? null
             : new Reference(r.Vehicle.Id, r.Vehicle.PlateNumber + " · " + r.Vehicle.Brand + " " + r.Vehicle.Model),
         r.Category == null ? null : new LookupReference(r.Category.Id, r.Category.NameEn, r.Category.NameAr),
-        r.ExpenseDate, r.TotalAmount, r.HasVat, r.Odometer,
+        r.ExpenseDate, r.TotalAmount, r.HasVat, r.VatRate, r.TaxableAmount, r.VatAmount, r.Odometer,
         r.Supplier == null ? null : new Reference(r.Supplier.Id, r.Supplier.Name),
         r.SupplierName, r.Remarks,
         db.Set<ExpenseAttachment>().Where(a => a.RequestId == r.Id && a.RemovedAt == null).OrderBy(a => a.Id)

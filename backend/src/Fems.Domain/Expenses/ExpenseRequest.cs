@@ -49,6 +49,16 @@ public sealed class ExpenseRequest : Entity
 
     public bool HasVat { get; set; }
 
+    // Worked out by the server from the total. Empty for an advance: its VAT is known only from the invoice.
+
+    /// <summary>The rate that was used, in percent. Empty when there is no VAT.</summary>
+    public decimal? VatRate { get; set; }
+
+    /// <summary>The total without VAT.</summary>
+    public decimal? TaxableAmount { get; set; }
+
+    public decimal? VatAmount { get; set; }
+
     public int? Odometer { get; set; }
 
     public long? SupplierId { get; set; }

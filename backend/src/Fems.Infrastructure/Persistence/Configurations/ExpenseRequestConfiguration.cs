@@ -11,10 +11,16 @@ internal sealed class ExpenseRequestConfiguration
     public void Configure(EntityTypeBuilder<ExpenseRequest> request)
     {
         request.ToTable("ExpenseRequests", table =>
-            table.HasCheckConstraint("CK_ExpenseRequests_TotalAmount", "TotalAmount IS NULL OR TotalAmount > 0"));
+        {
+            table.HasCheckConstraint("CK_ExpenseRequests_TotalAmount", "TotalAmount IS NULL OR TotalAmount > 0");
+            table.HasCheckConstraint("CK_ExpenseRequests_Vat", "TaxableAmount + VatAmount = TotalAmount");
+        });
         request.Property(r => r.RequestType).HasConversion<string>().HasMaxLength(20);
         request.Property(r => r.RequestStatus).HasConversion<string>().HasMaxLength(30);
         request.Property(r => r.TotalAmount).HasPrecision(18, 2);
+        request.Property(r => r.VatRate).HasPrecision(5, 2);
+        request.Property(r => r.TaxableAmount).HasPrecision(18, 2);
+        request.Property(r => r.VatAmount).HasPrecision(18, 2);
         request.Property(r => r.SupplierName).HasMaxLength(150);
         request.Property(r => r.Remarks).HasMaxLength(1000);
         request.HasIndex(r => r.RequesterEmployeeId);
