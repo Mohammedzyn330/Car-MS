@@ -69,12 +69,12 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 |---|------|-------|--------|
 | 2.1 | Secure file storage (outside web root, storage interface, type/size/content checks, authorized download) | Iqra | review |
 | 2.2 | Reimbursement request: form, validations (amount > 0, no future date, vehicle authorized on date), drafts | Iqra | review |
-| 2.3 | Advance request: estimated amount, expected date, quotation per policy | Iqra | in progress |
-| 2.4 | Server-side VAT split from VAT-inclusive total (configurable rate) + tests | Iqra | in progress |
-| 2.5 | Request numbering (`REQ-YYYY-000123`), category/policy snapshot, versions | Iqra | in progress |
-| 2.6 | Duplicate invoice flag (supplier + invoice no. + date + amount + file hash), never silent | Iqra | in progress |
-| 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | in progress |
-| 2.8 | Phase 2 QA + demo | Iqra | in progress |
+| 2.3 | Advance request: estimated amount, expected date, quotation per policy | Iqra | review |
+| 2.4 | Server-side VAT split from VAT-inclusive total (configurable rate) + tests | Iqra | review |
+| 2.5 | Request numbering (`REQ-YYYY-000123`), category/policy snapshot, versions | Iqra | review |
+| 2.6 | Duplicate invoice flag (supplier + invoice no. + date + amount + file hash), never silent | Iqra | review |
+| 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | review |
+| 2.8 | Phase 2 QA + demo | Iqra | review |
 
 ## Phase 3 — Approval workflow (FR-013–015)
 Exit: correct route is applied; unauthorized/self-approval is blocked.
@@ -166,6 +166,7 @@ Big questions only (see `CLAUDE.md`). Format: date · task # · question · reco
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-25 · Iqra · 2.3 to 2.8 in review. Browser check: Iqra reported that everything is fine; Claude did not see the screens (no extension connected), and which languages and screen sizes were covered is not recorded. Camera on a real phone still to do (Q24). Next: Mohammed reviews PRs #19 to #26 in order with `docs/Phase2-Demo.md`; then Phase 3.
 - 2026-12-25 · Iqra · 2.8 in progress: demo guide `docs/Phase2-Demo.md`; all tests pass (77 unit, 214 integration, 57 frontend); the employee flows were walked through the running API (drafts, refusals, VAT, number, duplicate mark, advance closed, no access to admin), with no fault found. Still open: the browser check of 2.3 to 2.7 (English and Arabic, desktop and phone); then fix what it finds and mark the pull requests ready.
 - 2026-12-25 · Iqra · 2.7 built and tested, NOT seen in a browser yet: the draft form is three steps as in UX-Screens 3.2 (receipt, vehicle, date; amount; check and send), with "Take photo" on touch devices and "Choose receipt file"; step 3 saves the draft and shows the VAT the server worked out; "My requests" has a filter All / Not sent / Sent. No database changes. Left out: search in the list and more statuses (come with approval). Next: browser check of 2.3 to 2.7, then 2.8.
 - 2026-12-25 · Iqra · 2.6 built and tested, browser check still to do: at send, a reimbursement is marked (`DuplicateSuspected`) when the receipt file is the same as in a sent request, or the supplier and receipt number are the same, or (unless the numbers differ) the supplier, date and amount. Nothing is refused. Receipt number and date are optional. Iqra's choice: they are asked once on the request, not per file as in Phase0-Design 4.4. 4 new columns (`docs/updatedb.md`). For 3.7 and 4.1: show which request it matches. 1 new question for Mohammed. Next: browser check of 2.3 to 2.6.
