@@ -71,6 +71,7 @@ public static class RuleCodes
     public const string ApproverMissing = "approver_missing";
     public const string NotWaitingForYou = "not_waiting_for_you";
     public const string ReasonNeeded = "reason_needed";
+    public const string NoQuestion = "no_question";
     public const string NoRoute = "no_route";
     public const string NoApprover = "no_approver";
     public const string PriorityTaken = "priority_taken";

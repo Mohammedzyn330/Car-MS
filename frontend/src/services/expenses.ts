@@ -8,16 +8,17 @@ export type Attachment = z.infer<typeof attachmentSchema>
 
 const requestSchema = z.object({
   id: z.number(), requestNo: z.string().nullable(), requestType: z.enum(['Reimbursement', 'Advance']), 
-  status: z.enum(['Draft', 'Submitted', 'PendingApproval', 'CorrectionRequired', 'Approved', 'Rejected']), vehicle: referenceSchema.nullable(),
+  status: z.enum(['Draft', 'Submitted', 'PendingApproval', 'CorrectionRequired', 'Resubmitted', 'Approved', 'Rejected']), vehicle: referenceSchema.nullable(),
   category: lookupSchema.nullable(), expenseDate: optional, totalAmount: z.number().nullable(), hasVat: z.boolean(),
   vatRate: z.number().nullable(), taxableAmount: z.number().nullable(), vatAmount: z.number().nullable(),
   odometer: z.number().nullable(), supplier: referenceSchema.nullable(), supplierName: optional, remarks: optional,
   attachments: z.array(attachmentSchema), createdAt: z.string(), submittedAt: optional, rowVersion: z.string(),
   invoiceNumber: optional, invoiceDate: optional, duplicateSuspected: z.boolean(),
   decisions: z.array(z.object({
-    action: z.enum(['Approve', 'Reject', 'RequestCorrection', 'RequestInformation']), by: z.string(), remarks: optional,
-    at: z.string(),
+    action: z.enum(['Approve', 'Reject', 'RequestCorrection', 'RequestInformation', 'ProvideInformation', 'Resubmit']),
+    by: z.string(), remarks: optional, at: z.string(),
   })),
+  currentVersion: z.number(),
 })
 export type ExpenseRequest = z.infer<typeof requestSchema>
 export type RequestType = ExpenseRequest['requestType']
@@ -63,6 +64,24 @@ export const saveDraft = (input: ExpenseInput, draft?: ExpenseRequest) =>
 
 export const submitRequest = ({ id, rowVersion }: ExpenseRequest) =>
   request(`${path}/${id}/submit`, { method: 'POST', body: { rowVersion }, parse })
+
+/** The question of an approver, as long as nobody answered it or decided after it. The server checks it again. */
+export function openQuestion({ status, decisions }: ExpenseRequest) {
+  const last = decisions.at(-1)
+  const waits = status === 'Submitted' || status === 'PendingApproval' || status === 'Resubmitted'
+  return waits && last?.action === 'RequestInformation' ? last : undefined
+}
+
+export const sendAnswer = (id: number, text: string) =>
+  request(`${path}/${id}/answer`, { method: 'POST', body: { text }, parse })
+
+const versionSchema = z.object({
+  versionNo: z.number(), sentAt: z.string(), vehicle: z.string(), category: lookupSchema, expenseDate: z.string(),
+  totalAmount: z.number(), remarks: optional,
+})
+
+export const listEarlierVersions = (id: number) =>
+  request(`${path}/${id}/versions`, { parse: (body) => z.array(versionSchema).parse(body) })
 
 export const deleteDraft = ({ id, rowVersion }: ExpenseRequest) =>
   request(`${path}/${id}/delete`, { method: 'POST', body: { rowVersion }, parse: () => undefined })

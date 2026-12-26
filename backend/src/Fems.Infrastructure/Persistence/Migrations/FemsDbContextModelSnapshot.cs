@@ -361,7 +361,7 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         {
                             t.HasTrigger("TR_ApprovalHistory_AppendOnly");
 
-                            t.HasCheckConstraint("CK_ApprovalHistory_Remarks", "Action = 'Approve' OR Remarks IS NOT NULL");
+                            t.HasCheckConstraint("CK_ApprovalHistory_Remarks", "Action IN ('Approve', 'Resubmit') OR Remarks IS NOT NULL");
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);

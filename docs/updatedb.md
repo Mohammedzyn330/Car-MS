@@ -25,6 +25,16 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-26 · Iqra · AddResubmission
+- **Task:** TASKS.md #3.4 and #3.5 — correct and send again, answer a question
+- **Apply:** the command above
+- **Added tables / columns:** none
+- **Changed:**
+  - `ApprovalHistory` — check constraint `CK_ApprovalHistory_Remarks`: `Remarks` may now also be empty for Resubmit
+  - `ApprovalHistory.Action` — no change of the column; new values ProvideInformation, Resubmit
+  - `ExpenseRequests.RequestStatus` — no change of the column; new value Resubmitted
+- **Removed:** none
+
 ### 2026-12-26 · Iqra · AddApprovalHistory
 - **Task:** TASKS.md #3.3 — approve, reject, send back, ask for information
 - **Apply:** the command above. Routes that exist already get the branch and department where the employee works today

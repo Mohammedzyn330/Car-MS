@@ -298,6 +298,10 @@
     "reason_needed": {
       "title": "يرجى كتابة السبب",
       "text": "يحتاج الموظف إلى معرفة السبب."
+    },
+    "no_question": {
+      "title": "لا يوجد سؤال للإجابة عنه",
+      "text": "تمت الإجابة من قبل، أو اتُّخذ قرار. أغلق وانظر إلى قائمتك مرة أخرى."
     }
   },
   "menu": {
@@ -917,7 +921,17 @@
     "stepCheck": "راجع وأرسل",
     "all": "الكل",
     "noneHere": "لا يوجد شيء هنا.",
-    "decisions": "القرارات"
+    "decisions": "السجل",
+    "correct": "تصحيح",
+    "correctTitle": "يرجى تصحيح هذا الطلب",
+    "correctHelp": "غيّر ما هو خطأ، ثم أرسله مرة أخرى.",
+    "question": "سؤال لك",
+    "answer": "إجابتك",
+    "answerHelp": "يمكنك أيضًا إضافة ملف، مثل صورة.",
+    "sendAnswer": "إرسال الإجابة",
+    "answered": "تم إرسال إجابتك",
+    "earlier": "ما أرسلته من قبل",
+    "giveAnswer": "إجابة"
   },
   "requestStatus": {
     "Draft": "لم يُرسل بعد",
@@ -925,7 +939,8 @@
     "PendingApproval": "قيد الاعتماد",
     "CorrectionRequired": "يرجى التصحيح",
     "Approved": "معتمد",
-    "Rejected": "مرفوض"
+    "Rejected": "مرفوض",
+    "Resubmitted": "أُرسل مرة أخرى"
   },
   "requestType": {
     "Reimbursement": "تعويض",
@@ -991,6 +1006,8 @@
     "Approve": "تم الاعتماد",
     "Reject": "تم الرفض",
     "RequestCorrection": "أُعيد للتصحيح",
-    "RequestInformation": "طُلبت معلومات"
+    "RequestInformation": "طُلبت معلومات",
+    "ProvideInformation": "تمت الإجابة",
+    "Resubmit": "تم التصحيح والإرسال مرة أخرى"
   }
 }

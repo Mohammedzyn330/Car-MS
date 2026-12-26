@@ -4,6 +4,7 @@ using Fems.Domain.Access;
 using Fems.Domain.Approvals;
 using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
+using Fems.Infrastructure.Expenses;
 using Fems.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -53,6 +54,55 @@ public sealed class ApprovalRouter(FemsDbContext db, ICurrentUser currentUser, C
                     State = planned.State,
                     ByBackup = planned.ByBackup,
                     Approvers = [.. planned.Approvers.Select(id => new ApprovalStepApprover { UserId = id })],
+                }),
+            ],
+        });
+    }
+
+    /// <summary>
+    /// The route of a corrected request. After a change of the amount, vehicle or category it starts again; otherwise
+    /// what was approved stays approved, and it goes on with the step that sent it back (decision Q19).
+    /// </summary>
+    public async Task AddRouteAgainAsync(ExpenseRequest request, CancellationToken cancellationToken)
+    {
+        var old = await db.Set<ApprovalRouteSnapshot>().AsNoTracking().Include(r => r.Steps).ThenInclude(s => s.Approvers)
+            .SingleAsync(r => r.RequestId == request.Id && r.RequestVersionNo == request.CurrentVersion, cancellationToken);
+        var sent = await db.Set<ExpenseRequestVersion>().AsNoTracking()
+            .SingleAsync(v => v.RequestId == request.Id && v.VersionNo == request.CurrentVersion, cancellationToken);
+        var returnedBy = old.Steps.Single(s => s.State == ApprovalStepState.Active);
+        db.Add(new ApprovalHistory
+        {
+            RequestId = request.Id,
+            StepId = returnedBy.Id,
+            StepOrder = returnedBy.StepOrder,
+            ActorUserId = currentUser.UserId!.Value,
+            Action = ApprovalAction.Resubmit,
+            FromStatus = RequestStatus.CorrectionRequired,
+            ToStatus = RequestStatus.Resubmitted,
+        });
+
+        if (SentContent.Read(sent).NeedsNewApproval(request))
+        {
+            await AddRouteAsync(request, request.CurrentVersion + 1, cancellationToken);
+            return;
+        }
+
+        db.Add(new ApprovalRouteSnapshot
+        {
+            RequestId = request.Id,
+            RequestVersionNo = request.CurrentVersion + 1,
+            WorkflowId = old.WorkflowId,
+            BranchId = old.BranchId,
+            DepartmentId = old.DepartmentId,
+            Steps =
+            [
+                .. old.Steps.Select(s => new ApprovalStep
+                {
+                    StepOrder = s.StepOrder,
+                    WorkflowStepId = s.WorkflowStepId,
+                    State = s.State,
+                    ByBackup = s.ByBackup,
+                    Approvers = [.. s.Approvers.Select(a => new ApprovalStepApprover { UserId = a.UserId })],
                 }),
             ],
         });

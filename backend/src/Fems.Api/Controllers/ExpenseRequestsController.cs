@@ -47,6 +47,18 @@ public sealed class ExpenseRequestsController(IExpenseRequestService service) : 
         long id, RowVersionInput input, CancellationToken cancellationToken) =>
         Ok(await service.SubmitAsync(id, input.RowVersion!, cancellationToken));
 
+    [HttpPost("{id:long}/answer")]
+    [RequirePermission(PermissionKeys.ExpenseCreate)]
+    public async Task<ActionResult<ExpenseRequestView>> Answer(
+        long id, AnswerInput input, CancellationToken cancellationToken) =>
+        Ok(await service.AnswerAsync(id, input, cancellationToken));
+
+    [HttpGet("{id:long}/versions")]
+    [RequirePermission(PermissionKeys.ExpenseViewOwn, PermissionKeys.ExpenseCreate)]
+    public async Task<ActionResult<IReadOnlyList<EarlierVersion>>> Versions(
+        long id, CancellationToken cancellationToken) =>
+        Ok(await service.EarlierVersionsAsync(id, cancellationToken));
+
     [HttpPost("{id:long}/delete")]
     [RequirePermission(PermissionKeys.ExpenseCreate)]
     public async Task<IActionResult> Delete(long id, RowVersionInput input, CancellationToken cancellationToken)

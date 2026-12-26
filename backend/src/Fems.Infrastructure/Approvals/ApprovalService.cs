@@ -36,7 +36,7 @@ public sealed class ApprovalService(
             throw new RuleException(RuleCodes.NotWaitingForYou);
         }
 
-        var action = input.Action!.Value;
+        var action = (ApprovalAction)input.Action!.Value;
         var remarks = Text.Clean(input.Remarks);
         if (action != ApprovalAction.Approve && remarks is null)
         {
@@ -122,7 +122,7 @@ public sealed class ApprovalService(
     }
 
     private static ApprovalStep? ActiveStep(ExpenseRequest request, ApprovalRouteSnapshot route) =>
-        request.RequestStatus is RequestStatus.Submitted or RequestStatus.PendingApproval
+        request.RequestStatus.WaitsForApproval()
             ? route.Steps.SingleOrDefault(s => s.State == ApprovalStepState.Active)
             : null;
 

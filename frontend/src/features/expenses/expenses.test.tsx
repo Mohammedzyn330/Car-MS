@@ -9,6 +9,7 @@ const draft = {
   vatRate: null, taxableAmount: null, vatAmount: null,
   supplier: null, supplierName: null, remarks: null, attachments: [], createdAt: '2026-01-02T10:00:00Z',
   submittedAt: null, rowVersion: 'AAE=', invoiceNumber: null, invoiceDate: null, duplicateSuspected: false, decisions: [],
+  currentVersion: 1,
 }
 const sent = {
   ...draft, duplicateSuspected: true, id: 4, requestNo: 'REQ-2026-000007', status: 'Submitted', category: { id: 1, nameEn: 'Diesel', nameAr: 'ديزل' }, totalAmount: 230.5,
@@ -16,9 +17,10 @@ const sent = {
 }
 
 /** Answers by address, and remembers what was saved. */
-function stubApi(requests: object[], categories: object[] = [], refusal?: object) {
+function stubApi(requests: object[], categories: object[] = [], refusal?: object, more: Record<string, unknown> = {}) {
   const saved: { path: string; method: string; body: unknown }[] = []
   const lists: Record<string, unknown> = {
+    ...more,
     '/api/auth/session': {
       email: 'a@example.test', name: null, roles: [], idleMinutes: 30, language: i18n.language, mustChangePassword: false,
       permissions: ['expense.create', 'expense.view.own'],
@@ -91,10 +93,66 @@ describe('my requests', () => {
     expect(screen.queryByText('No amount yet')).not.toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: /View/ })[1])
 
-    const decisions = await screen.findByRole('region', { name: 'Decisions' })
+    const decisions = await screen.findByRole('region', { name: 'History' })
     const items = within(decisions).getAllByRole('listitem')
     expect(items[0]).toHaveTextContent(/Rejected.*Private trip.*Omar Ali · 04\/01\/2026, 13:00/)
     expect(items[1]).toHaveTextContent(/Asked for information.*Which trip\?/)
+  })
+
+  it('opens a request that was sent back with the reason, and does not offer to delete it', async () => {
+    stubApi([{
+      ...sent, status: 'CorrectionRequired',
+      decisions: [{ action: 'RequestCorrection', by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'The photo is not readable' }],
+    }])
+    open()
+    expect(await screen.findByText('Please correct')).toBeInTheDocument()
+
+    await clickButton(/Correct it/)
+
+    expect(await screen.findByText('Please correct this request')).toBeInTheDocument()
+    expect(screen.getByText('The photo is not readable')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Next/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Delete draft/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the question of an approver and sends the answer', async () => {
+    const question = { action: 'RequestInformation', by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'Which trip?' }
+    const saved = stubApi([{ ...sent, decisions: [question] }])
+    open()
+    expect(await screen.findByText('Question for you')).toBeInTheDocument()
+    await clickButton(/Answer$/)
+
+    const area = await screen.findByRole('region', { name: 'Question for you' })
+    expect(within(area).getByText('Which trip?')).toBeInTheDocument()
+    expect(within(area).getByRole('button', { name: /Send answer/ })).toBeDisabled()
+    fireEvent.change(within(area).getByLabelText('Your answer'), { target: { value: 'To the site' } })
+    fireEvent.click(within(area).getByRole('button', { name: /Send answer/ }))
+
+    await waitFor(() => expect(saved).toEqual([
+      { path: '/api/expense-requests/4/answer', method: 'POST', body: { text: 'To the site' } },
+    ]))
+  })
+
+  it('shows no question once it was answered, and what was sent before a correction', async () => {
+    const step = { by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'Which trip?' }
+    stubApi([{
+      ...sent, status: 'Resubmitted', currentVersion: 2,
+      decisions: [
+        { ...step, action: 'RequestInformation' },
+        { ...step, action: 'ProvideInformation', at: '2026-01-04T10:00:00Z', remarks: 'To the site' },
+      ],
+    }], [], undefined, {
+      '/api/expense-requests/4/versions': [{
+        versionNo: 1, sentAt: '2026-01-02T10:00:00Z', vehicle: '1234 ABC', category: sent.category,
+        expenseDate: '2026-01-02', totalAmount: 199, remarks: null,
+      }],
+    })
+    open()
+    await clickButton(/View/)
+
+    const earlier = await screen.findByRole('region', { name: 'What you sent before' })
+    expect(await within(earlier).findByText('SAR 199.00')).toBeInTheDocument()
+    expect(screen.queryByText('Question for you')).not.toBeInTheDocument()
   })
 
   it('shows only the requests of the chosen status', async () => {

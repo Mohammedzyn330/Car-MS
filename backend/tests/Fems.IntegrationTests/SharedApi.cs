@@ -36,6 +36,7 @@ public sealed class SharedApi(TestDatabase database) : IAsyncLifetime
         {
             ["ConnectionStrings:Default"] = database.ConnectionString,
             ["Auth:LoginRequestsPerMinute"] = requestsPerMinute.ToString(),
+            ["Files:UploadsPerMinute"] = "1000",
         },
         Clock);
 
