@@ -100,7 +100,7 @@ Exit: correct route is applied; unauthorized/self-approval is blocked.
 |---|------|-------|--------|
 | 3.1 | Admin workflow builder: workflows, rules, steps (versioned); seed BRD thresholds as editable defaults (Q1) | — | todo |
 | 3.2 | Routing engine + route snapshot at submission; tests at threshold boundaries | Iqra | in-progress |
-| 3.3 | Approve / reject / request correction / request information, mandatory remarks, append-only history | — | todo |
+| 3.3 | Approve / reject / request correction / request information, mandatory remarks, append-only history | Iqra | in-progress |
 | 3.4 | Locked rules: no self-approval, scope check, re-route on material change after approval; tests | — | todo |
 | 3.5 | Correction & resubmission flow (restart point per decision 0.2), version history | — | todo |
 | 3.6 | Missing-invoice exception (Finance Manager permission, reason, audit); traffic-fine liability decision | — | todo |
