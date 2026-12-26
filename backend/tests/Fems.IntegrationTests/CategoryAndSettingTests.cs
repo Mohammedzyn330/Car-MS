@@ -237,7 +237,7 @@ public sealed class CategoryAndSettingTests(TestDatabase database, SharedApi sha
         return new()
         {
             ["nameEn"] = $"Category {code}", ["nameAr"] = $"فئة {code}", ["parentId"] = parentId,
-            ["vatApplicableByDefault"] = true, ["requiresSupplier"] = false, ["isFine"] = false, ["isActive"] = true,
+            ["vatApplicableByDefault"] = true, ["requiresSupplier"] = false, ["advanceNeedsQuotation"] = false, ["isFine"] = false, ["isActive"] = true,
         };
     }
 

@@ -16,7 +16,7 @@ const sent = {
 }
 
 /** Answers by address, and remembers what was saved. */
-function stubApi(requests: object[]) {
+function stubApi(requests: object[], categories: object[] = [], refusal?: object) {
   const saved: { path: string; method: string; body: unknown }[] = []
   const lists: Record<string, unknown> = {
     '/api/auth/session': {
@@ -24,13 +24,14 @@ function stubApi(requests: object[]) {
       permissions: ['expense.create', 'expense.view.own'],
     },
     '/api/expense-requests': requests,
-    '/api/expense-requests/choices': { vehicles: [{ id: 2, name: '1234 ABC · Toyota Hilux' }], categories: [], suppliers: [], advancesOpen: false, advanceMaxAmount: null },
+    '/api/expense-requests/choices': { vehicles: [{ id: 2, name: '1234 ABC · Toyota Hilux' }], categories, suppliers: [], advancesOpen: false, advanceMaxAmount: null },
   }
   vi.stubGlobal('fetch', (address: string, init: RequestInit) => {
     const path = address.split('?')[0]
     if (init.method !== 'GET') {
       const body = init.body instanceof FormData ? init.body : (JSON.parse(String(init.body)) as unknown)
       saved.push({ path, method: init.method ?? '', body })
+      if (refusal && path.endsWith('/submit')) return Promise.resolve(Response.json(refusal, { status: 409 }))
       return Promise.resolve(Response.json(draft))
     }
     return Promise.resolve(Response.json(lists[path] ?? []))
@@ -126,6 +127,29 @@ describe('my requests', () => {
 
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({ body: { requestType: 'Advance' } })
+  })
+
+  it('asks for a price quote when the category needs one, and leads back to it', async () => {
+    const tyres = {
+      id: 1, nameEn: 'Tyres', nameAr: 'إطارات', groupNameEn: null, groupNameAr: null, vatByDefault: true,
+      requiresSupplier: false, advanceNeedsQuotation: true,
+    }
+    stubApi(
+      [{ ...draft, requestType: 'Advance', category: { id: 1, nameEn: 'Tyres', nameAr: 'إطارات' } }], [tyres],
+      { code: 'quotation_needed', field: 'quotation' },
+    )
+    open()
+    await clickButton(/Continue/)
+    expect(await screen.findByText(/This category needs a price quote. Add it in step 1/)).toBeInTheDocument()
+
+    await clickButton(/Next/)
+    await clickButton(/Next/)
+    await screen.findByText('Step 3 of 3: Check and send')
+    await clickButton(/Send$/)
+    fireEvent.click(await within((await screen.findAllByText('Send this request?'))[0].closest<HTMLElement>('.ant-modal')!).findByRole('button', { name: 'Send' }))
+
+    expect(await screen.findByText('The price quote is missing')).toBeInTheDocument()
+    expect(screen.getByText('Step 1 of 3: Price quote')).toBeInTheDocument()
   })
 
   it('saves the draft first when a receipt is chosen', async () => {

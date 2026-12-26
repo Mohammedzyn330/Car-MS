@@ -1,3 +1,4 @@
+using Fems.Domain.Common;
 using Fems.Domain.Files;
 
 namespace Fems.Application.Files;
@@ -23,4 +24,10 @@ public interface IFileStore
     Task<StoredFile> AddAsync(FileUpload upload, IReadOnlyList<FileType> allowed, CancellationToken cancellationToken);
 
     Task<FileDownload> OpenAsync(long fileId, CancellationToken cancellationToken);
+
+    /// <summary>The same for a receipt or document, and the activity log says who opened it.</summary>
+    /// <param name="record">The record the file belongs to.</param>
+    /// <param name="recordName">How people call that record. Null when it has no name yet.</param>
+    Task<FileDownload> OpenAndLogAsync(
+        long fileId, Entity record, string? recordName, CancellationToken cancellationToken);
 }

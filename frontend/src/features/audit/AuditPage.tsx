@@ -15,7 +15,7 @@ import { entryName, fieldLabel, recordLabel, valueLabel, whoLabel } from './audi
 const PAGE_SIZE = 20
 
 const looks = {
-  Added: 'good', Changed: 'info', Removed: 'bad', SignedIn: 'good', SignInFailed: 'bad', SignedOut: 'off',
+  Added: 'good', Changed: 'info', Removed: 'bad', SignedIn: 'good', SignInFailed: 'bad', SignedOut: 'off', Opened: 'info',
 } as const
 
 /** Who did what, and when. Only for reading. */

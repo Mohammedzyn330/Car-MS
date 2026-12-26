@@ -24,7 +24,7 @@ public sealed class ExpenseCategoryService(FemsDbContext db, IAccessService acce
     protected override Expression<Func<ExpenseCategory, ExpenseCategoryView>> ToView => c => new ExpenseCategoryView(
         c.Id, c.NameEn, c.NameAr, c.Description,
         c.Parent == null ? null : new LookupReference(c.Parent.Id, c.Parent.NameEn, c.Parent.NameAr),
-        c.VatApplicableByDefault, c.RequiresSupplier, c.IsFine, c.PolicyVersion, c.IsActive,
+        c.VatApplicableByDefault, c.RequiresSupplier, c.AdvanceNeedsQuotation, c.IsFine, c.PolicyVersion, c.IsActive,
         c.Parent == null || c.Parent.IsActive, c.RowVersion);
 
     protected override IQueryable<ExpenseCategory> InScope(DataScope scope) => Db.Set<ExpenseCategory>();
@@ -55,6 +55,7 @@ public sealed class ExpenseCategoryService(FemsDbContext db, IAccessService acce
         category.ParentId = input.ParentId;
         category.VatApplicableByDefault = input.VatApplicableByDefault;
         category.RequiresSupplier = input.RequiresSupplier;
+        category.AdvanceNeedsQuotation = input.AdvanceNeedsQuotation;
         category.IsFine = parent?.IsFine ?? input.IsFine;
         category.IsActive = input.IsActive;
         if (category.Id == 0) return;

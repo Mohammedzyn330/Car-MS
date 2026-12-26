@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Fems.Application.Access;
 using Fems.Domain.Access;
+using Fems.Domain.Audit;
 using Fems.Domain.Files;
 using Fems.Domain.Organization;
 using Fems.Domain.Settings;
@@ -46,6 +47,30 @@ public sealed class FileTests(TestDatabase database, SharedApi shared) : IClassF
 
         var documents = await client.GetFromJsonAsync<JsonElement>($"/api/vehicles/{setup.VehicleId}/documents");
         documents[0].GetProperty("fileName").GetString().Should().Be("فاتورة.pdf");
+    }
+
+    [Fact]
+    public async Task OpeningADocument_IsInTheActivityLog_ButNotThePhoto()
+    {
+        var setup = await CreateAsync();
+        var client = await SignInAsync();
+        (await client.GetAsync(setup.FileUrl)).StatusCode.Should().Be(HttpStatusCode.NotFound); // No file yet.
+        await UploadAsync(client, setup.FileUrl, "استمارة.pdf", Pdf);
+        await UploadAsync(client, setup.PhotoUrl, "car.png", Png);
+
+        (await client.GetAsync(setup.FileUrl)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync(setup.PhotoUrl)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        await using var db = database.CreateContext();
+        var plate = await db.Set<Vehicle>().Where(v => v.Id == setup.VehicleId).Select(v => v.PlateNumber).SingleAsync();
+        var row = await db.Set<AuditLog>().OrderByDescending(l => l.Id)
+            .FirstAsync(l => l.Action == AuditAction.Opened);
+        (row.EntityType, row.EntityId).Should().Be(("VehicleDocument", setup.DocumentId));
+        row.EntityName.Should().StartWith($"{plate} · ");
+        row.NewValues.Should().Be("{\"FileId\":\"استمارة.pdf\"}");
+        row.UserId.Should().NotBeNull();
+        (await db.Set<AuditLog>().CountAsync(l => l.Action == AuditAction.Opened && l.EntityId == setup.DocumentId
+            && l.EntityType == "VehicleDocument")).Should().Be(1);
     }
 
     [Fact]

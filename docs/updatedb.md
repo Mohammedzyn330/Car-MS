@@ -25,6 +25,14 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-26 · Iqra · AddAdvanceQuotationSwitch
+- **Task:** TASKS.md #2.9 — a switch per category: a price quote is needed for an advance (Q55)
+- **Apply:** the command above
+- **Added tables:** none
+- **Added / changed columns on existing tables:**
+  - `ExpenseCategories.AdvanceNeedsQuotation` bit, NOT NULL, default 0 — off for every category at the start
+- **Removed:** none
+
 ### 2026-12-25 · Iqra · AddDuplicateCheck
 - **Task:** TASKS.md #2.6 — mark a receipt that looks like one sent before
 - **Apply:** the command above

@@ -23,6 +23,10 @@ const entries = [
     ...entry, id: 6, entityType: 'VendorBankDetails', entityName: 'Workshop · W1',
     oldValues: { Iban: '***7519', BankName: '***' }, newValues: { Iban: '***1234', BankName: '***' },
   },
+  {
+    ...entry, id: 5, action: 'Opened', entityType: 'ExpenseAttachment', entityName: 'REQ-2026-000007', oldValues: {},
+    newValues: { FileId: 'bill.pdf' },
+  },
 ]
 
 function stubApi(permissions = ['audit.view']) {
@@ -79,6 +83,15 @@ describe('activity log', () => {
     const dialog = within(await screen.findByRole('dialog'))
     expect(dialog.getByText('***7519')).toBeInTheDocument()
     expect(dialog.getAllByText('Hidden')).toHaveLength(2)
+  })
+
+  it('shows who opened a receipt, and which file', async () => {
+    stubApi()
+    open()
+    const opened = within(await row('REQ-2026-000007'))
+    expect(opened.getByText('File opened')).toBeInTheDocument()
+    await userEvent.click(opened.getByRole('button', { name: /details/i }))
+    expect(await screen.findByText('bill.pdf')).toBeInTheDocument()
   })
 
   it('asks the server for one kind of event', async () => {

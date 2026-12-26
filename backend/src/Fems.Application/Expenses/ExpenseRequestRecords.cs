@@ -36,7 +36,7 @@ public sealed record ExpenseRequestView(
 
 public sealed record CategoryChoice(
     long Id, string NameEn, string NameAr, string? GroupNameEn, string? GroupNameAr, bool VatByDefault,
-    bool RequiresSupplier);
+    bool RequiresSupplier, bool AdvanceNeedsQuotation);
 
 /// <summary>What the form offers.</summary>
 /// <param name="AdvancesOpen">False until management has set the highest advance and the days to settle it.</param>

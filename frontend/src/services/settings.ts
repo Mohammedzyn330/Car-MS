@@ -12,6 +12,7 @@ const categorySchema = z.object({
   parent: lookupSchema.nullable(),
   vatApplicableByDefault: z.boolean(),
   requiresSupplier: z.boolean(),
+  advanceNeedsQuotation: z.boolean(),
   isFine: z.boolean(),
   policyVersion: z.number(),
   isActive: z.boolean(),

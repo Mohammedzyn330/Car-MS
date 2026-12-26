@@ -27,7 +27,10 @@ public sealed class VehicleFileService(FemsDbContext db, VehicleAccess vehicles,
     {
         await vehicles.EnsureVisibleAsync(vehicleId, cancellationToken);
         var document = await FindDocumentAsync(vehicleId, documentId, cancellationToken);
-        return await files.OpenAsync(document.FileId ?? throw new NotFoundException(), cancellationToken);
+        var plate = await db.Set<Vehicle>().Where(v => v.Id == vehicleId).Select(v => v.PlateNumber)
+            .SingleAsync(cancellationToken);
+        return await files.OpenAndLogAsync(
+            document.FileId ?? throw new NotFoundException(), document, $"{plate} · {document.Type}", cancellationToken);
     }
 
     public async Task SetPhotoAsync(long vehicleId, FileUpload upload, CancellationToken cancellationToken)

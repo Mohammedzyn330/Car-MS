@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { request } from './apiClient'
 import { toQuery } from './resource'
 
-export const auditActions = ['Added', 'Changed', 'Removed', 'SignedIn', 'SignInFailed', 'SignedOut'] as const
+export const auditActions = ['Added', 'Changed', 'Removed', 'SignedIn', 'SignInFailed', 'SignedOut', 'Opened'] as const
 
 const values = z.record(z.string(), z.string())
 const entrySchema = z.object({
