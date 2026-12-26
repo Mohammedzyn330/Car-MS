@@ -76,7 +76,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | review |
 | 2.8 | Phase 2 QA + demo | Iqra | review |
 | 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | Iqra | review |
-| 2.10 | A second admin confirms important roles and password resets (Q47), before go-live; design agreed with Iqra on 2026-12-26, see below | Iqra | todo |
+| 2.10 | A second admin confirms important roles and password resets (Q47), before go-live; design agreed with Iqra on 2026-12-26, see below | Iqra | in-progress |
 
 ### 2.9 — what to fix
 Found by Mohammed's review (all of 1.1 to 3.1, on the branch of 3.1). "Seen" = reproduced in the running app; "read" = from the code.
@@ -177,8 +177,9 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 ## Questions for Mohammed
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
-- 2026-12-26 · 3.3 · The same person can be the approver of two steps of one request, for example the department manager who is also the Finance Manager. Do they approve twice, or does their first approval count for both? Recommendation: twice, one decision per step, so the history shows every level and nothing is skipped silently. Until answered, both steps are kept.
-- 2026-12-26 · 3.6 · When the employee is liable for a traffic fine (Q3), what happens to their request? Recommendation: the company does not pay it, so the request is rejected with that reason. The other way is to pay the fine first and take it from the salary, which needs a new process. Until answered, such a request cannot be approved; the Finance Manager can reject it.
+| 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | Iqra | in-progress |
+| 2.10 | A second admin confirms important roles and password resets (Q47), before go-live; design in PR #29 | Iqra | in-progress |
+- 2026-12-26 · 2.10 · Q47 covers giving someone a role that can approve, pay or administer. It does not cover adding such a permission to a role that people already have, for example "approve" to Employee: everyone with that role gets it at once. Should that change also wait for a second admin? Recommendation: yes, otherwise the new check is easy to get around. Until answered, only what Q47 says is built.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
