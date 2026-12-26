@@ -1,4 +1,5 @@
 using Fems.Domain.Access;
+using Fems.Domain.Approvals;
 using Fems.Domain.Common;
 using Fems.Domain.Expenses;
 using Fems.Domain.Files;
@@ -36,6 +37,9 @@ public static class AuditCatalog
         [typeof(StoredFile)] = [nameof(StoredFile.OriginalName)],
         [typeof(ExpenseRequest)] = [nameof(ExpenseRequest.RequesterEmployeeId), nameof(ExpenseRequest.CategoryId)],
         [typeof(ExpenseAttachment)] = [nameof(ExpenseAttachment.FileId)],
+        [typeof(ApprovalWorkflow)] = [nameof(ApprovalWorkflow.Name)],
+        [typeof(ApprovalWorkflowRule)] = [nameof(ApprovalWorkflowRule.WorkflowId), nameof(ApprovalWorkflowRule.Priority)],
+        [typeof(ApprovalWorkflowStep)] = [nameof(ApprovalWorkflowStep.WorkflowId), nameof(ApprovalWorkflowStep.StepOrder)],
     };
 
     /// <summary>The list of permissions comes from the program. The permissions of a role are logged with the role.</summary>

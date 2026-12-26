@@ -61,4 +61,10 @@ public static class RuleCodes
     public const string AboveAdvanceLimit = "above_advance_limit";
     public const string VehicleNotActive = "vehicle_not_active";
     public const string VehicleNotAuthorized = "vehicle_not_authorized";
+    public const string RuleNeeded = "rule_needed";
+    public const string StepForEveryAmount = "step_for_every_amount";
+    public const string AmountRangeWrong = "amount_range_wrong";
+    public const string ApproverCannotApprove = "approver_cannot_approve";
+    public const string ApproverMissing = "approver_missing";
+    public const string PriorityTaken = "priority_taken";
 }

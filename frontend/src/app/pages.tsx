@@ -1,8 +1,9 @@
 import {
-  ApartmentOutlined, AppstoreOutlined, BankOutlined, CarOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
+  ApartmentOutlined, AppstoreOutlined, AuditOutlined, BankOutlined, CarOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
   TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined, WalletOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
+import { WorkflowsPage } from '../features/approvals/WorkflowsPage'
 import { RolesPage } from '../features/access/RolesPage'
 import { MyRequestsPage } from '../features/expenses/MyRequestsPage'
 import { UsersPage } from '../features/access/UsersPage'
@@ -64,6 +65,10 @@ export const pages: PageInfo[] = [
   {
     group: 'admin', path: '/roles', label: 'roles', icon: <SafetyCertificateOutlined />,
     permissions: ['admin.roles.manage'], element: <RolesPage />,
+  },
+  {
+    group: 'admin', path: '/approval-routes', label: 'approvalRoutes', icon: <AuditOutlined />,
+    permissions: ['admin.workflows.manage'], element: <WorkflowsPage />,
   },
   {
     group: 'admin', path: '/settings', label: 'settings', icon: <SettingOutlined />,
