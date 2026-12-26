@@ -75,7 +75,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.6 | Duplicate invoice flag (supplier + invoice no. + date + amount + file hash), never silent | Iqra | review |
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | review |
 | 2.8 | Phase 2 QA + demo | Iqra | review |
-| 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | — | todo |
+| 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | Iqra | in-progress |
 
 ### 2.9 — what to fix
 Found by Mohammed's review (all of 1.1 to 3.1, on the branch of 3.1). "Seen" = reproduced in the running app; "read" = from the code.
