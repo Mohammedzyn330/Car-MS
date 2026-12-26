@@ -377,6 +377,59 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
     }
 
     [Fact]
+    public async Task Admin_CannotNameThemselvesAsBackup_ButAnotherAdminCan()
+    {
+        var (admin, _, userId) = await shared.SignInWithUserAsync(
+            [PermissionKeys.AdminUsersManage, PermissionKeys.AdminRolesManage], ScopeType.All, null, SharedApi.LongAgo);
+        var other = await AdminAsync();
+        var path = $"/api/users/{(await CreateUserAsync(other)).Id}/backups";
+        var input = new Dictionary<string, object?>
+        {
+            ["backupUserId"] = userId, ["validFrom"] = Today, ["validTo"] = Today.AddDays(5),
+        };
+
+        (await RefusedAsync(admin, path, input)).Should().Be(("you_as_backup", "backupUserId"));
+        var given = await SendAsync(other, HttpMethod.Post, path, input, HttpStatusCode.Created);
+
+        var end = new Dictionary<string, object?> { ["validTo"] = Today.AddDays(6), ["rowVersion"] = Version(given) };
+        (await RefusedAsync(admin, $"{path}/{Id(given)}/end", end, HttpMethod.Put)).Should().Be(("you_as_backup", "validTo"));
+        end["validTo"] = null;
+        (await RefusedAsync(admin, $"{path}/{Id(given)}/end", end, HttpMethod.Put)).Should().Be(("you_as_backup", "validTo"));
+        end["validTo"] = Today.AddDays(2);
+        var shorter = await SendAsync(admin, HttpMethod.Put, $"{path}/{Id(given)}/end", end, HttpStatusCode.OK);
+        end["rowVersion"] = Version(shorter);
+        end["validTo"] = Today.AddDays(9);
+        var longer = await SendAsync(other, HttpMethod.Put, $"{path}/{Id(given)}/end", end, HttpStatusCode.OK);
+        await SendAsync(admin, HttpMethod.Put, $"{path}/{Id(given)}/end",
+            new() { ["endNow"] = true, ["rowVersion"] = Version(longer) }, HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Admin_CannotChangeTheEmployeeOfTheirOwnLogin_ButAnotherAdminCan()
+    {
+        var (admin, _, userId) = await shared.SignInWithUserAsync(
+            [PermissionKeys.AdminUsersManage, PermissionKeys.AdminRolesManage], ScopeType.All, null, SharedApi.LongAgo);
+        var other = await AdminAsync();
+        var path = $"/api/users/{userId}";
+        var (first, second) = (await CreateEmployeeAsync(), await CreateEmployeeAsync());
+        var current = await admin.GetFromJsonAsync<JsonElement>(path);
+
+        Dictionary<string, object?> Input(long? employeeId)
+        {
+            var input = UserInput(current.GetProperty("email").GetString());
+            (input["temporaryPassword"], input["employeeId"], input["rowVersion"]) = (null, employeeId, Version(current));
+            return input;
+        }
+
+        (await RefusedAsync(admin, path, Input(first), HttpMethod.Put)).Should().Be(("own_employee_link", "employeeId"));
+        current = await SendAsync(other, HttpMethod.Put, path, Input(first), HttpStatusCode.OK);
+        (await RefusedAsync(admin, path, Input(second), HttpMethod.Put)).Should().Be(("own_employee_link", "employeeId"));
+        (await RefusedAsync(admin, path, Input(null), HttpMethod.Put)).Should().Be(("own_employee_link", "employeeId"));
+        // Everything else about the own login may still change.
+        await SendAsync(admin, HttpMethod.Put, path, Input(first), HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Admin_CannotAddPermissionsToAnOwnRole_ButAnotherAdminCan()
     {
         var (admin, _, userId) = await shared.SignInWithUserAsync(

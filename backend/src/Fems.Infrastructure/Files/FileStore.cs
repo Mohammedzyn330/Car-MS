@@ -1,17 +1,21 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Fems.Application.Common;
 using Fems.Application.Files;
 using Fems.Application.Settings;
+using Fems.Domain.Audit;
+using Fems.Domain.Common;
 using Fems.Domain.Files;
 using Fems.Domain.Settings;
+using Fems.Infrastructure.Audit;
 using Fems.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fems.Infrastructure.Files;
 
-public sealed class FileStore(FemsDbContext db, IFileStorage storage) : IFileStore
+public sealed class FileStore(FemsDbContext db, IFileStorage storage, ICurrentUser currentUser) : IFileStore
 {
     public async Task<StoredFile> AddAsync(
         FileUpload upload, IReadOnlyList<FileType> allowed, CancellationToken cancellationToken)
@@ -45,6 +49,29 @@ public sealed class FileStore(FemsDbContext db, IFileStorage storage) : IFileSto
         var content = storage.Open(file.StoragePath)
             ?? throw new InvalidOperationException($"Stored file {file.Id} is missing on disk.");
         return new FileDownload(file.OriginalName, file.ContentType, content);
+    }
+
+    public async Task<FileDownload> OpenAndLogAsync(
+        long fileId, Entity record, string? recordName, CancellationToken cancellationToken)
+    {
+        var file = await OpenAsync(fileId, cancellationToken);
+        try
+        {
+            db.Add(new AuditLog
+            {
+                UserId = currentUser.UserId, Action = AuditAction.Opened,
+                EntityType = record.GetType().Name, EntityId = record.Id, EntityName = recordName ?? file.Name,
+                NewValues = JsonSerializer.Serialize(new { FileId = file.Name }, AuditLogInterceptor.Json),
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            return file;
+        }
+        catch
+        {
+            // Nobody opens a file without a trace.
+            await file.Content.DisposeAsync();
+            throw;
+        }
     }
 
     private async Task<long> MaxBytesAsync(CancellationToken cancellationToken)

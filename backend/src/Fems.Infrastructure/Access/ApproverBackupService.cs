@@ -11,7 +11,8 @@ namespace Fems.Infrastructure.Access;
 /// <summary>
 /// Only names the backup. Whether the backup may approve a request is checked when they approve it (Phase 3).
 /// </summary>
-public sealed class ApproverBackupService(FemsDbContext db, CompanyClock clock, IAccessService access)
+public sealed class ApproverBackupService(
+    FemsDbContext db, CompanyClock clock, IAccessService access, ICurrentUser currentUser)
     : UserDatedRecordService<ApproverBackup, ApproverBackupInput, ApproverBackupView>(db, clock, access)
 {
     protected override (string Code, string Field) Overlap => (RuleCodes.BackupOverlaps, "validFrom");
@@ -51,6 +52,28 @@ public sealed class ApproverBackupService(FemsDbContext db, CompanyClock clock, 
         {
             UserId = ownerId, BackupUserId = input.BackupUserId, ValidFrom = input.ValidFrom, ValidTo = input.ValidTo,
         };
+    }
+
+    protected override Task CheckRulesAsync(ApproverBackup record, CancellationToken cancellationToken)
+    {
+        RefuseYourself(record);
+        return base.CheckRulesAsync(record, cancellationToken);
+    }
+
+    /// <summary>
+    /// An admin who stands in for others can approve in their place, so another admin must decide that. A later last
+    /// day is the same as naming again (decision Q46).
+    /// </summary>
+    private void RefuseYourself(ApproverBackup record)
+    {
+        if (record.BackupUserId != currentUser.UserId) return;
+        if (record.Id == 0) throw new RuleException(RuleCodes.YouAsBackup, "backupUserId");
+
+        var lastDay = Db.Entry(record).Property(r => r.ValidTo);
+        if (lastDay.OriginalValue is { } before && !(lastDay.CurrentValue <= before))
+        {
+            throw new RuleException(RuleCodes.YouAsBackup, "validTo");
+        }
     }
 
     /// <summary>One backup at a time, so it is always clear who approves.</summary>

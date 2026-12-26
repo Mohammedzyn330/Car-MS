@@ -4,6 +4,7 @@ using System.Text.Json;
 using Fems.Application.Access;
 using Fems.Application.Settings;
 using Fems.Domain.Access;
+using Fems.Domain.Audit;
 using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
 using Fems.Domain.Settings;
@@ -184,6 +185,17 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
     }
 
     [Fact]
+    public async Task SameReceiptNumberAndAmount_IsMarked_AlsoWhenASupplierIsMissing()
+    {
+        var (first, second) = (SharedApi.NewCode(), SharedApi.NewCode());
+
+        (await SendReceiptAsync(null, first, NewFile())).Should().BeFalse();
+        (await SendReceiptAsync(null, first, NewFile())).Should().BeTrue();
+        (await SendReceiptAsync("Workshop", second, NewFile())).Should().BeFalse();
+        (await SendReceiptAsync(null, second, NewFile())).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task SameReceiptFile_IsMarked_WhoeverSendsIt()
     {
         var file = NewFile();
@@ -262,6 +274,53 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
         input["expenseDate"] = Today.AddDays(-7);
         draft = await UpdateAsync(person, id, input);
         (await SubmitAsync(person, id, draft)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Vehicle_UnderMaintenance_IsAccepted_ButNotTheOtherStatuses()
+    {
+        foreach (var status in Enum.GetValues<VehicleStatus>())
+        {
+            var person = await CreatePersonAsync();
+            var (id, draft) = await CompleteDraftAsync(person);
+            await using var db = database.CreateContext();
+            await db.Set<Vehicle>().Where(v => v.Id == person.VehicleId)
+                .ExecuteUpdateAsync(u => u.SetProperty(v => v.Status, status));
+
+            var response = await SubmitAsync(person, id, draft);
+
+            if (status is VehicleStatus.Active or VehicleStatus.UnderMaintenance)
+            {
+                response.StatusCode.Should().Be(HttpStatusCode.OK, status.ToString());
+            }
+            else
+            {
+                (await RefusedAsync(response)).Should().Be(("vehicle_not_active", "vehicleId"), status.ToString());
+            }
+        }
+    }
+
+    [Fact]
+    public async Task OpeningAReceipt_IsInTheActivityLog()
+    {
+        var person = await CreatePersonAsync();
+        var (id, draft) = await CompleteDraftAsync(person);
+        var attachment = draft.GetProperty("attachments")[0].GetProperty("id").GetInt64();
+        var url = $"{Url}/{id}/attachments/{attachment}";
+        var stranger = await CreatePersonAsync();
+
+        (await person.Client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var sent = await (await SubmitAsync(person, id, draft)).Content.ReadFromJsonAsync<JsonElement>();
+        (await person.Client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await stranger.Client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        await using var db = database.CreateContext();
+        var userId = await db.Users.Where(u => u.EmployeeId == person.EmployeeId).Select(u => u.Id).SingleAsync();
+        var rows = await db.Set<AuditLog>().Where(l => l.EntityType == "ExpenseAttachment" && l.EntityId == attachment
+            && l.Action == AuditAction.Opened).OrderBy(l => l.Id).ToListAsync();
+        rows.Should().HaveCount(2).And.OnlyContain(r => r.UserId == userId && r.CorrelationId != null
+            && r.NewValues == "{\"FileId\":\"receipt.pdf\"}");
+        rows.Select(r => r.EntityName).Should().Equal("receipt.pdf", sent.GetProperty("requestNo").GetString());
     }
 
     [Fact]
@@ -437,6 +496,52 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
             draft = await UpdateAsync(person, id, input);
             (await SubmitAsync(person, id, draft)).StatusCode.Should().Be(HttpStatusCode.OK);
         });
+    }
+
+    [Fact]
+    public async Task Advance_NeedsAQuotation_WhenTheCategorySaysSo()
+    {
+        var person = await CreatePersonAsync();
+        await SetNeedsQuotationAsync(person.CategoryId, true);
+        try
+        {
+            var draft = await CreateAsync(person, AdvanceInput(person));
+            var id = draft.GetProperty("id").GetInt64();
+            var choices = await person.Client.GetFromJsonAsync<JsonElement>($"{Url}/choices");
+            choices.GetProperty("categories").EnumerateArray()
+                .Single(c => c.GetProperty("id").GetInt64() == person.CategoryId)
+                .GetProperty("advanceNeedsQuotation").GetBoolean().Should().BeTrue();
+
+            await WithAdvanceRulesAsync("500", "30", async () =>
+            {
+                (await RefusedAsync(await SubmitAsync(person, id, draft)))
+                    .Should().Be(("quotation_needed", "quotation"));
+
+                draft = await AttachAsync(person, id, "Support");
+                var quotation = draft.GetProperty("attachments")[0].GetProperty("id").GetInt64();
+                var removed = await person.Client.PostAsync($"{Url}/{id}/attachments/{quotation}/remove", null);
+                draft = await removed.Content.ReadFromJsonAsync<JsonElement>();
+                (await RefusedAsync(await SubmitAsync(person, id, draft))).Code.Should().Be("quotation_needed");
+
+                draft = await AttachAsync(person, id, "Support");
+                (await SubmitAsync(person, id, draft)).StatusCode.Should().Be(HttpStatusCode.OK);
+            });
+
+            // The switch is about advances only.
+            var (paidId, paid) = await CompleteDraftAsync(person);
+            (await SubmitAsync(person, paidId, paid)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            await SetNeedsQuotationAsync(person.CategoryId, false); // The other tests share the categories.
+        }
+    }
+
+    private async Task SetNeedsQuotationAsync(long categoryId, bool value)
+    {
+        await using var db = database.CreateContext();
+        await db.Set<ExpenseCategory>().Where(c => c.Id == categoryId)
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.AdvanceNeedsQuotation, value));
     }
 
     [Fact]

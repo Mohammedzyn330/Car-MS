@@ -123,6 +123,18 @@
       "title": "Choose someone else",
       "text": "A user cannot be their own backup."
     },
+    "you_as_backup": {
+      "title": "Ask another administrator",
+      "text": "You cannot name yourself as a backup or make it last longer. Another administrator must do it."
+    },
+    "own_employee_link": {
+      "title": "Ask another administrator",
+      "text": "You cannot change which employee your own sign-in belongs to. Another administrator must do it."
+    },
+    "quotation_needed": {
+      "title": "The price quote is missing",
+      "text": "This category needs a price quote. Add it in step 1, then send again."
+    },
     "backup_overlaps": {
       "title": "There is already a backup",
       "text": "There is a backup on these days. End it first, or choose other days."
@@ -586,6 +598,8 @@
     "vatHelp": "A new request starts like this. The employee can change it.",
     "supplier": "Needs a supplier",
     "supplierHelp": "The employee must choose the shop or workshop",
+    "quotation": "Price quote needed for an advance",
+    "quotationHelp": "The employee must add a price quote before asking for an advance",
     "fine": "Traffic fines",
     "fineHelp": "For each fine someone decides who pays: the company or the employee",
     "policyVersion": "Version"
@@ -643,7 +657,8 @@
       "Removed": "Removed",
       "SignedIn": "Signed in",
       "SignInFailed": "Login failed",
-      "SignedOut": "Signed out"
+      "SignedOut": "Signed out",
+      "Opened": "File opened"
     },
     "record": {
       "User": "User",
@@ -721,6 +736,7 @@
       "ParentId": "Belongs to",
       "VatApplicableByDefault": "Usually has VAT",
       "RequiresSupplier": "Needs a supplier",
+      "AdvanceNeedsQuotation": "Price quote needed for an advance",
       "IsFine": "Traffic fines",
       "PolicyVersion": "Version",
       "VehicleNo": "Vehicle number",
@@ -854,6 +870,7 @@
     "advancesClosed": "Advances are not open yet. You can save this, but you cannot send it until your administrator sets them up.",
     "quotation": "Price quote",
     "quotationHelp": "If you have a price quote from the workshop or shop, add it here. PDF, JPG or PNG.",
+    "quotationNeeded": "This category needs a price quote. Add it in step 1.",
     "addQuotation": "Add price quote",
     "expectedDate": "Day you expect to pay",
     "advanceAmount": "How much do you need? (SAR)",

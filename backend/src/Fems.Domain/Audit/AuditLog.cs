@@ -8,6 +8,9 @@ public enum AuditAction
     SignedIn,
     SignInFailed,
     SignedOut,
+
+    /// <summary>Someone opened a receipt or document.</summary>
+    Opened,
 }
 
 /// <summary>

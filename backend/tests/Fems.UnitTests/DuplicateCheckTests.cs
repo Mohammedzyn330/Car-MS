@@ -14,10 +14,25 @@ public sealed class DuplicateCheckTests
     [InlineData("Al Noor Workshop", null, 1, 100, false)]
     [InlineData("Al Noor Workshop", null, 0, 101, false)]
     [InlineData("Other Workshop", "INV77", 0, 100, false)]
-    [InlineData(null, "INV77", 0, 100, false)]
+    [InlineData(null, "INV77", 0, 250, true)] // No supplier: same number and date (Q48).
+    [InlineData(" - ", "INV77", 3, 100, true)] // Or same number and amount.
+    [InlineData(null, "INV77", 3, 250, false)] // The number alone is not enough.
+    [InlineData(null, "INV78", 0, 100, false)]
+    [InlineData(null, null, 0, 100, false)] // Equal amounts on one day are too common.
     public void Receipt_IsComparedBySupplierNumberDateAndAmount(
         string? supplier, string? number, int daysLater, int amount, bool same)
     {
-        new ReceiptFacts(supplier, number, Day.AddDays(daysLater), amount).LooksLike(Sent).Should().Be(same);
+        var receipt = new ReceiptFacts(supplier, number, Day.AddDays(daysLater), amount);
+
+        receipt.LooksLike(Sent).Should().Be(same);
+        Sent.LooksLike(receipt).Should().Be(same);
     }
+
+    [Theory]
+    [InlineData("INV77", 0, true)]
+    [InlineData("INV78", 0, false)]
+    [InlineData(null, 0, false)]
+    public void Receipts_WithoutAnySupplier_AreComparedByNumber(string? number, int daysLater, bool same) =>
+        new ReceiptFacts(null, number, Day.AddDays(daysLater), 100m).LooksLike(Sent with { Supplier = null })
+            .Should().Be(same);
 }

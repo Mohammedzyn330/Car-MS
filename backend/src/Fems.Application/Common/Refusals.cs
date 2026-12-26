@@ -30,6 +30,8 @@ public static class RuleCodes
     public const string OwnRolePermissions = "own_role_permissions";
     public const string AlreadyHasRole = "already_has_role";
     public const string OwnBackup = "own_backup";
+    public const string YouAsBackup = "you_as_backup";
+    public const string OwnEmployeeLink = "own_employee_link";
     public const string BackupOverlaps = "backup_overlaps";
     public const string DateInPast = "date_in_past";
     public const string EndBeforeStart = "end_before_start";
@@ -56,6 +58,7 @@ public static class RuleCodes
     public const string AmountWrong = "amount_wrong";
     public const string NeededToSubmit = "needed_to_submit";
     public const string InvoiceNeeded = "invoice_needed";
+    public const string QuotationNeeded = "quotation_needed";
     public const string InvoiceNotForAdvance = "invoice_not_for_advance";
     public const string AdvanceNotSetUp = "advance_not_set_up";
     public const string AboveAdvanceLimit = "above_advance_limit";

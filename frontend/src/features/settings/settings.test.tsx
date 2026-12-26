@@ -7,7 +7,7 @@ import { clickButton } from '../../test/clickButton'
 
 const group = {
   id: 1, rowVersion: 'AAE=', nameEn: 'Fuel', nameAr: 'وقود', description: null, parent: null, vatApplicableByDefault: true,
-  requiresSupplier: false, isFine: false, policyVersion: 1, isActive: true, isGroupActive: true,
+  requiresSupplier: false, advanceNeedsQuotation: false, isFine: false, policyVersion: 1, isActive: true, isGroupActive: true,
 }
 const item = {
   ...group, id: 2, rowVersion: 'AAI=', nameEn: 'Diesel', nameAr: 'ديزل', isGroupActive: false,
@@ -66,6 +66,8 @@ describe('categories and settings', () => {
     await userEvent.type(await screen.findByLabelText('Name in English'), 'Oil')
     await userEvent.type(screen.getByLabelText('Name in Arabic'), 'زيت')
     expect(screen.getByLabelText('Traffic fines')).toBeInTheDocument()
+    expect(screen.getByLabelText('Price quote needed for an advance')).not.toBeChecked()
+    await userEvent.click(screen.getByLabelText('Price quote needed for an advance'))
 
     await userEvent.click(screen.getByLabelText('Belongs to'))
     await userEvent.click(await screen.findByTitle('Fuel'))
@@ -73,7 +75,7 @@ describe('categories and settings', () => {
     await clickButton(/Save/)
 
     expect(await screen.findByText(/or it belongs to a main group/)).toBeInTheDocument()
-    expect(saved[0].body).toMatchObject({ nameEn: 'Oil', parentId: 1, vatApplicableByDefault: true })
+    expect(saved[0].body).toMatchObject({ nameEn: 'Oil', parentId: 1, vatApplicableByDefault: true, advanceNeedsQuotation: true })
   })
 
   it('shows what is not set yet, and saves numbers and switches as text', async () => {

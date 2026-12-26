@@ -126,7 +126,10 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
   const choices = useLoad(loadChoices)
   const categoryId = Form.useWatch('categoryId', form)
   const supplierId = Form.useWatch('supplierId', form)
-  const needsSupplier = choices.data?.categories.find((category) => category.id === categoryId)?.requiresSupplier
+  const chosenCategory = choices.data?.categories.find((category) => category.id === categoryId)
+  const needsSupplier = chosenCategory?.requiresSupplier
+  const quotationMissing = advance && chosenCategory?.advanceNeedsQuotation === true
+    && !draft?.attachments.some((file) => file.kind === 'Support')
 
   const show = (caught: unknown) => {
     const refused = toApiError(caught)
@@ -136,7 +139,7 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
       form.setFields([{ name, errors: [t(`error.${refused.code}.text`)] }])
       showField(name)
     } else {
-      if (field === 'invoice') setStep(0)
+      if (field === 'invoice' || field === 'quotation') setStep(0)
       setError(refused)
     }
   }
@@ -340,7 +343,10 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
           />
           </div>
           <div hidden={step !== 1}>
-          <Field name="categoryId" label={t('expenses.category')}>
+          <Field
+            name="categoryId" label={t('expenses.category')}
+            help={quotationMissing ? t('expenses.quotationNeeded') : undefined}
+          >
             <Select
               placeholder={t('form.choose')} options={categoryOptions(choices.data, i18n.language)}
               showSearch optionFilterProp="label"

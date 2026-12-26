@@ -43,7 +43,8 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
             .OrderBy(c => c.Parent == null ? c.NameEn : c.Parent.NameEn).ThenBy(c => c.NameEn)
             .Select(c => new CategoryChoice(
                 c.Id, c.NameEn, c.NameAr, c.Parent == null ? null : c.Parent.NameEn,
-                c.Parent == null ? null : c.Parent.NameAr, c.VatApplicableByDefault, c.RequiresSupplier))
+                c.Parent == null ? null : c.Parent.NameAr, c.VatApplicableByDefault, c.RequiresSupplier,
+                c.AdvanceNeedsQuotation))
             .ToListAsync(cancellationToken);
         var suppliers = await db.Set<Vendor>().Where(v => v.IsActive).OrderBy(v => v.Name)
             .Select(v => new Reference(v.Id, v.Name)).ToListAsync(cancellationToken);
@@ -124,7 +125,9 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
         var employeeId = await EmployeeIdAsync(cancellationToken);
         if (!await Own(employeeId).AnyAsync(r => r.Id == id, cancellationToken)) throw new NotFoundException();
         var attachment = await FindAttachmentAsync(id, attachmentId, cancellationToken);
-        return await files.OpenAsync(attachment.FileId, cancellationToken);
+        var requestNo = await db.Set<ExpenseRequest>().Where(r => r.Id == id).Select(r => r.RequestNo)
+            .SingleAsync(cancellationToken);
+        return await files.OpenAndLogAsync(attachment.FileId, attachment, requestNo, cancellationToken);
     }
 
     private async Task<ExpenseRequestView> ChangeDraftAsync(
@@ -313,8 +316,9 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
             throw Missing("supplierId");
         }
 
-        if (!await db.Set<Vehicle>().AnyAsync(
-            v => v.Id == vehicleId && v.Status == VehicleStatus.Active, cancellationToken))
+        // In the workshop is when most is spent on a vehicle (decision Q50).
+        if (!await db.Set<Vehicle>().AnyAsync(v => v.Id == vehicleId
+            && (v.Status == VehicleStatus.Active || v.Status == VehicleStatus.UnderMaintenance), cancellationToken))
         {
             throw new RuleException(RuleCodes.VehicleNotActive, "vehicleId");
         }
@@ -329,15 +333,19 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
             var (open, maxAmount) = await AdvanceRulesAsync(cancellationToken);
             if (!open) throw new RuleException(RuleCodes.AdvanceNotSetUp);
             if (request.TotalAmount > maxAmount) throw new RuleException(RuleCodes.AboveAdvanceLimit, "totalAmount");
-            return; // A quotation is not required until the company's policy is known.
+            if (category.AdvanceNeedsQuotation && !await HasFileAsync(AttachmentKind.Support))
+            {
+                throw new RuleException(RuleCodes.QuotationNeeded, "quotation");
+            }
+
+            return;
         }
 
         // A missing invoice needs the Finance Manager (decision Q18); that exception comes with approval.
-        if (!await db.Set<ExpenseAttachment>().AnyAsync(
-            a => a.RequestId == request.Id && a.Kind == AttachmentKind.Invoice && a.RemovedAt == null, cancellationToken))
-        {
-            throw new RuleException(RuleCodes.InvoiceNeeded, "invoice");
-        }
+        if (!await HasFileAsync(AttachmentKind.Invoice)) throw new RuleException(RuleCodes.InvoiceNeeded, "invoice");
+
+        Task<bool> HasFileAsync(AttachmentKind kind) => db.Set<ExpenseAttachment>().AnyAsync(
+            a => a.RequestId == request.Id && a.Kind == kind && a.RemovedAt == null, cancellationToken);
     }
 
     /// <summary>A reimbursement was already paid; an advance is for what is still to come.</summary>

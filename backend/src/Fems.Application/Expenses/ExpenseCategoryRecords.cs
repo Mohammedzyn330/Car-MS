@@ -12,6 +12,7 @@ public sealed record ExpenseCategoryInput(
     long? ParentId,
     bool VatApplicableByDefault,
     bool RequiresSupplier,
+    bool AdvanceNeedsQuotation,
     bool IsFine,
     bool IsActive,
     byte[]? RowVersion) : IMasterDataInput;
@@ -19,4 +20,4 @@ public sealed record ExpenseCategoryInput(
 /// <param name="IsGroupActive">An item cannot be used while its group is switched off. True for a group.</param>
 public sealed record ExpenseCategoryView(
     long Id, string NameEn, string NameAr, string? Description, LookupReference? Parent, bool VatApplicableByDefault,
-    bool RequiresSupplier, bool IsFine, int PolicyVersion, bool IsActive, bool IsGroupActive, byte[] RowVersion);
+    bool RequiresSupplier, bool AdvanceNeedsQuotation, bool IsFine, int PolicyVersion, bool IsActive, bool IsGroupActive, byte[] RowVersion);
