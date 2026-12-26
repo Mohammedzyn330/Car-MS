@@ -1,0 +1,33 @@
+using System.ComponentModel.DataAnnotations;
+using Fems.Domain.Approvals;
+using Fems.Domain.Expenses;
+
+namespace Fems.Application.Approvals;
+
+/// <param name="StepId">
+/// The step the approver saw. If someone else decided in the meantime, the decision is refused instead of counting
+/// for the next step.
+/// </param>
+public sealed record DecisionInput(
+    [Required] long? StepId,
+    [Required, EnumDataType(typeof(ApprovalAction))] ApprovalAction? Action,
+    [MaxLength(1000)] string? Remarks);
+
+public sealed record DecisionView(
+    ApprovalAction Action, int StepOrder, string By, string? OnBehalfOf, string? Remarks, DateTime At);
+
+public sealed record ApprovalStepView(
+    int StepOrder, ApprovalStepState State, bool ByBackup, IReadOnlyList<string> Approvers);
+
+/// <param name="StepId">The step that waits for the signed-in user, or null when there is nothing to decide.</param>
+public sealed record ApprovalView(
+    long RequestId, string? RequestNo, RequestStatus Status, string Requester, long? StepId,
+    IReadOnlyList<ApprovalStepView> Steps, IReadOnlyList<DecisionView> Decisions);
+
+/// <summary>For approvers. A request in which the user has no part is "not found".</summary>
+public interface IApprovalService
+{
+    Task<ApprovalView> GetAsync(long requestId, CancellationToken cancellationToken);
+
+    Task<ApprovalView> DecideAsync(long requestId, DecisionInput input, CancellationToken cancellationToken);
+}

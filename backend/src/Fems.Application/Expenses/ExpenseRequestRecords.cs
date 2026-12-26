@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Fems.Application.Common;
 using Fems.Application.Files;
 using Fems.Application.Organization;
+using Fems.Domain.Approvals;
 using Fems.Domain.Expenses;
 
 namespace Fems.Application.Expenses;
@@ -32,7 +33,11 @@ public sealed record ExpenseRequestView(
     decimal? TotalAmount, bool HasVat,
     decimal? VatRate, decimal? TaxableAmount, decimal? VatAmount, int? Odometer, Reference? Supplier, string? SupplierName, string? Remarks,
     IReadOnlyList<AttachmentView> Attachments, DateTime CreatedAt, DateTime? SubmittedAt, byte[] RowVersion,
-    string? InvoiceNumber, DateOnly? InvoiceDate, bool DuplicateSuspected);
+    string? InvoiceNumber, DateOnly? InvoiceDate, bool DuplicateSuspected,
+    IReadOnlyList<RequestDecision> Decisions);
+
+/// <summary>What an approver decided or asked, oldest first.</summary>
+public sealed record RequestDecision(ApprovalAction Action, string By, string? Remarks, DateTime At);
 
 public sealed record CategoryChoice(
     long Id, string NameEn, string NameAr, string? GroupNameEn, string? GroupNameAr, bool VatByDefault,

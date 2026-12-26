@@ -42,6 +42,8 @@ public sealed class ApprovalRouter(FemsDbContext db, ICurrentUser currentUser, C
             RequestId = request.Id,
             RequestVersionNo = versionNo,
             WorkflowId = rule.WorkflowId,
+            BranchId = employee.BranchId,
+            DepartmentId = employee.DepartmentId,
             Steps =
             [
                 .. plan.Select((planned, index) => new ApprovalStep

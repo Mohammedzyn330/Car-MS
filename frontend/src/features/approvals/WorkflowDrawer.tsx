@@ -52,7 +52,7 @@ export function WorkflowDrawer({ workflow, choices, onClose }: Props) {
       <TextField name="name" label={t('field.name')} required maxLength={100} />
       <SwitchField name="isActive" label={t('workflows.inUse')} />
 
-      <Typography.Title level={2} className="workflow-heading">{t('workflows.steps')}</Typography.Title>
+      <Typography.Title level={2} className="drawer-heading">{t('workflows.steps')}</Typography.Title>
       <Form.List name="steps">
         {(fields, { add, remove }) => (
           <>
@@ -101,7 +101,7 @@ export function WorkflowDrawer({ workflow, choices, onClose }: Props) {
         )}
       </Form.List>
 
-      <Typography.Title level={2} className="workflow-heading">{t('workflows.usedFor')}</Typography.Title>
+      <Typography.Title level={2} className="drawer-heading">{t('workflows.usedFor')}</Typography.Title>
       <p className="secondary">{t('workflows.usedForHelp')}</p>
       <Form.List name="rules">
         {(fields, { add, remove }) => (

@@ -50,7 +50,11 @@ export function valueLabel(t: TFunction, type: string, field: string, value: str
       return t(`approverType.${value as keyof Texts['approverType']}`)
     case 'ScopeRule':
       return t(`approverScope.${value as keyof Texts['approverScope']}`)
+    case 'Action':
+      return t(`approvalAction.${value as keyof Texts['approvalAction']}`)
     case 'RequestStatus':
+    case 'FromStatus':
+    case 'ToStatus':
       return t(`requestStatus.${value as keyof Texts['requestStatus']}`)
     case 'RequestType':
       return t(`requestType.${value as keyof Texts['requestType']}`)

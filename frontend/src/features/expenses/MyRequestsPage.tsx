@@ -12,13 +12,22 @@ import { useCan } from '../session/SessionContext'
 import { ExpenseDrawer } from './ExpenseDrawer'
 import { formatMoney } from './money'
 
+/** "Sent" is every request that is not a draft, whatever was decided. */
+type Filter = 'all' | 'draft' | 'sent'
+
+const statusLooks = {
+  Draft: 'info', Submitted: 'waiting', PendingApproval: 'waiting', CorrectionRequired: 'info', Approved: 'good',
+  Rejected: 'bad',
+} as const
+
 export function MyRequestsPage() {
   const { t, i18n } = useTranslation()
   const canCreate = useCan('expense.create')
   const { data, error, loading, reload } = useLoad(listRequests)
-  const [filter, setFilter] = useState<'all' | ExpenseRequest['status']>('all')
-  const shown = data?.filter((request) => filter === 'all' || request.status === filter)
-  const count = (status: ExpenseRequest['status']) => data?.filter((request) => request.status === status).length ?? 0
+  const [filter, setFilter] = useState<Filter>('all')
+  const matching = (wanted: Filter) =>
+    data?.filter(({ status }) => wanted === 'all' || (status === 'Draft') === (wanted === 'draft')) ?? []
+  const shown = matching(filter)
   const [open, setOpen] = useState<{ type: RequestType; request?: ExpenseRequest }>()
 
   return (
@@ -46,14 +55,14 @@ export function MyRequestsPage() {
           className="request-filter" size="large" block value={filter} onChange={setFilter}
           options={[
             { value: 'all' as const, label: `${t('expenses.all')} (${data.length})` },
-            { value: 'Draft' as const, label: `${t('requestStatus.Draft')} (${count('Draft')})` },
-            { value: 'Submitted' as const, label: `${t('requestStatus.Submitted')} (${count('Submitted')})` },
+            { value: 'draft' as const, label: `${t('requestStatus.Draft')} (${matching('draft').length})` },
+            { value: 'sent' as const, label: `${t('requestStatus.Submitted')} (${matching('sent').length})` },
           ]}
         />
       )}
-      {data !== undefined && data.length > 0 && shown?.length === 0 && <p>{t('expenses.noneHere')}</p>}
+      {data !== undefined && data.length > 0 && shown.length === 0 && <p>{t('expenses.noneHere')}</p>}
       <ul>
-        {shown?.map((request) => (
+        {shown.map((request) => (
           <li key={request.id}>
             <div className="dated-text">
               <strong>
@@ -61,9 +70,7 @@ export function MyRequestsPage() {
                   {request.category ? toReference(request.category, i18n.language).name : t('expenses.noCategory')}
                 </bdi>
               </strong>{' '}
-              <StatusTag
-                look={request.status === 'Draft' ? 'info' : 'waiting'} label={t(`requestStatus.${request.status}`)}
-              />
+              <StatusTag look={statusLooks[request.status]} label={t(`requestStatus.${request.status}`)} />
               {request.duplicateSuspected && <StatusTag look="waiting" label={t('expenses.toCheck')} />}
               <div>{t(`requestType.${request.requestType}`)}</div>
               {request.requestNo && (

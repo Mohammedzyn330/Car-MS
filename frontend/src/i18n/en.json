@@ -290,6 +290,14 @@
     "priority_taken": {
       "title": "This priority is already used",
       "text": "Give each condition its own priority number."
+    },
+    "not_waiting_for_you": {
+      "title": "This is not waiting for you any more",
+      "text": "Someone else has decided, or the request has changed. Open it again to see what happened."
+    },
+    "reason_needed": {
+      "title": "Please write a reason",
+      "text": "The employee needs to know why."
     }
   },
   "menu": {
@@ -690,7 +698,8 @@
       "ExpenseAttachment": "Request file",
       "ApprovalWorkflow": "Approval route",
       "ApprovalWorkflowRule": "Condition of a route",
-      "ApprovalWorkflowStep": "Step of a route"
+      "ApprovalWorkflowStep": "Step of a route",
+      "ApprovalHistory": "Decision about a request"
     },
     "reason": {
       "UnknownEmail": "No account has this email",
@@ -814,7 +823,12 @@
       "StepOrder": "Step number",
       "ApproverType": "Approver",
       "ScopeRule": "Who with this role",
-      "WorkflowId": "Route"
+      "WorkflowId": "Route",
+      "ActorUserId": "Decided by",
+      "OnBehalfOfUserId": "As backup of",
+      "Action": "Decision",
+      "FromStatus": "Status before",
+      "ToStatus": "Status after"
     }
   },
   "menuGroup": {
@@ -902,11 +916,16 @@
     "stepAmount": "Amount",
     "stepCheck": "Check and send",
     "all": "All",
-    "noneHere": "Nothing here."
+    "noneHere": "Nothing here.",
+    "decisions": "Decisions"
   },
   "requestStatus": {
     "Draft": "Not sent yet",
-    "Submitted": "Sent"
+    "Submitted": "Sent",
+    "PendingApproval": "Being approved",
+    "CorrectionRequired": "Please correct",
+    "Approved": "Approved",
+    "Rejected": "Rejected"
   },
   "requestType": {
     "Reimbursement": "Reimbursement",
@@ -967,5 +986,11 @@
     "Any": "Any branch",
     "SameBranch": "Same branch",
     "SameDepartment": "Same department"
+  },
+  "approvalAction": {
+    "Approve": "Approved",
+    "Reject": "Rejected",
+    "RequestCorrection": "Sent back to correct",
+    "RequestInformation": "Asked for information"
   }
 }
