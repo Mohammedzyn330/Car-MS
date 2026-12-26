@@ -34,9 +34,16 @@ public sealed record ExpenseRequestView(
     decimal? VatRate, decimal? TaxableAmount, decimal? VatAmount, int? Odometer, Reference? Supplier, string? SupplierName, string? Remarks,
     IReadOnlyList<AttachmentView> Attachments, DateTime CreatedAt, DateTime? SubmittedAt, byte[] RowVersion,
     string? InvoiceNumber, DateOnly? InvoiceDate, bool DuplicateSuspected,
-    IReadOnlyList<RequestDecision> Decisions);
+    IReadOnlyList<RequestDecision> Decisions, int CurrentVersion);
 
-/// <summary>What an approver decided or asked, oldest first.</summary>
+public sealed record AnswerInput([Required, MaxLength(1000)] string Text);
+
+/// <summary>What was sent before the last correction.</summary>
+public sealed record EarlierVersion(
+    int VersionNo, DateTime SentAt, string Vehicle, LookupReference Category, DateOnly ExpenseDate, decimal TotalAmount,
+    string? Remarks);
+
+/// <summary>What was decided, asked and answered, oldest first.</summary>
 public sealed record RequestDecision(ApprovalAction Action, string By, string? Remarks, DateTime At);
 
 public sealed record CategoryChoice(
@@ -63,6 +70,12 @@ public interface IExpenseRequestService
     Task<ExpenseRequestView> UpdateAsync(long id, ExpenseRequestInput input, CancellationToken cancellationToken);
 
     Task<ExpenseRequestView> SubmitAsync(long id, byte[] rowVersion, CancellationToken cancellationToken);
+
+    /// <summary>Answers the question an approver asked.</summary>
+    Task<ExpenseRequestView> AnswerAsync(long id, AnswerInput input, CancellationToken cancellationToken);
+
+    /// <summary>Newest first; empty when nothing was corrected.</summary>
+    Task<IReadOnlyList<EarlierVersion>> EarlierVersionsAsync(long id, CancellationToken cancellationToken);
 
     Task DeleteAsync(long id, byte[] rowVersion, CancellationToken cancellationToken);
 

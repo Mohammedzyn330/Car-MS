@@ -549,7 +549,8 @@ input[dir='auto'] {
   margin-block-end: 12px;
 }
 
-.decisions {
+.decisions,
+.question {
   margin-block-end: 24px;
 }
 

@@ -15,9 +15,15 @@ public enum ApprovalAction
 
     /// <summary>A question to the employee. The request stays at the same step.</summary>
     RequestInformation,
+
+    /// <summary>The employee answered the question.</summary>
+    ProvideInformation,
+
+    /// <summary>The employee corrected the request and sent it again.</summary>
+    Resubmit,
 }
 
-/// <summary>What an approver decided (BRD 7.3). A row is never changed or deleted.</summary>
+/// <summary>What an approver decided, and what the employee did about it (BRD 7.3). A row is never changed or deleted.</summary>
 public sealed class ApprovalHistory : Entity
 {
     public required long RequestId { get; init; }
@@ -39,6 +45,6 @@ public sealed class ApprovalHistory : Entity
 
     public required RequestStatus ToStatus { get; init; }
 
-    /// <summary>Always there, except when approving.</summary>
+    /// <summary>Always there, except when approving or sending again.</summary>
     public string? Remarks { get; init; }
 }

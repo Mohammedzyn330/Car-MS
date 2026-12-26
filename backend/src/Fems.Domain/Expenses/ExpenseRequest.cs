@@ -25,10 +25,19 @@ public enum RequestStatus
     /// <summary>An approver sent it back to the employee.</summary>
     CorrectionRequired,
 
+    /// <summary>Corrected and sent again; no approver has decided since.</summary>
+    Resubmitted,
+
     /// <summary>Everyone agreed. This is not a payment.</summary>
     Approved,
 
     Rejected,
+}
+
+public static class RequestStatusExtensions
+{
+    public static bool WaitsForApproval(this RequestStatus status) =>
+        status is RequestStatus.Submitted or RequestStatus.PendingApproval or RequestStatus.Resubmitted;
 }
 
 /// <summary>A claim for money. While it is a draft, most of it may still be empty.</summary>

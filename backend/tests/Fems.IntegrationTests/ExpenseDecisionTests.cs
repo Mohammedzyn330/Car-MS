@@ -84,8 +84,11 @@ public sealed partial class ExpenseRequestTests
         var own = await person.Client.GetFromJsonAsync<JsonElement>($"{Url}/{id}");
         own.GetProperty("status").GetString().Should().Be(status);
         own.GetProperty("decisions")[0].GetProperty("remarks").GetString().Should().Be("The photo is not readable");
-        (await RefusedAsync(await person.Client.PutAsJsonAsync($"{Url}/{id}", Input(person, own)))).Code
-            .Should().Be("not_draft");
+        if (action == "Reject")
+        {
+            (await RefusedAsync(await person.Client.PutAsJsonAsync($"{Url}/{id}", Input(person, own)))).Code
+                .Should().Be("not_draft");
+        }
     }
 
     [Fact]

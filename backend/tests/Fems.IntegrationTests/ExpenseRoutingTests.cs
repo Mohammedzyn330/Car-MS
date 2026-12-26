@@ -164,11 +164,11 @@ public sealed partial class ExpenseRequestTests
         return id;
     }
 
-    private async Task<List<ApprovalStep>> RouteAsync(long requestId)
+    private async Task<List<ApprovalStep>> RouteAsync(long requestId, int version = 1)
     {
         await using var db = database.CreateContext();
         var route = await db.Set<ApprovalRouteSnapshot>().AsNoTracking().Include(r => r.Steps)
-            .ThenInclude(s => s.Approvers).SingleAsync(r => r.RequestId == requestId && r.RequestVersionNo == 1);
+            .ThenInclude(s => s.Approvers).SingleAsync(r => r.RequestId == requestId && r.RequestVersionNo == version);
         return [.. route.Steps.OrderBy(s => s.StepOrder)];
     }
 

@@ -84,17 +84,68 @@ public sealed class ExpenseRequestService(
             await CheckCompleteAsync(request, cancellationToken);
             // Again: the rate may have changed since the draft was saved. From now on it is kept.
             await SplitVatAsync(request, cancellationToken);
-            request.RequestStatus = RequestStatus.Submitted;
             request.SubmittedAt = clock.UtcNow;
-            await router.AddRouteAsync(request, request.CurrentVersion + 1, cancellationToken);
+            if (request.RequestStatus == RequestStatus.CorrectionRequired)
+            {
+                await router.AddRouteAgainAsync(request, cancellationToken);
+                request.RequestStatus = RequestStatus.Resubmitted;
+            }
+            else
+            {
+                await router.AddRouteAsync(request, request.CurrentVersion + 1, cancellationToken);
+                request.RequestStatus = RequestStatus.Submitted;
+            }
+
             await KeepAsSentAsync(request, cancellationToken);
         }, cancellationToken);
+
+    public async Task<ExpenseRequestView> AnswerAsync(
+        long id, AnswerInput input, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var request = await LockAsync(id, await EmployeeIdAsync(cancellationToken), cancellationToken);
+        var question = await OpenQuestionAsync(request, cancellationToken)
+            ?? throw new RuleException(RuleCodes.NoQuestion);
+        db.Add(new ApprovalHistory
+        {
+            RequestId = id,
+            StepId = question.StepId,
+            StepOrder = question.StepOrder,
+            ActorUserId = currentUser.UserId!.Value,
+            Action = ApprovalAction.ProvideInformation,
+            FromStatus = request.RequestStatus,
+            ToStatus = request.RequestStatus,
+            Remarks = input.Text.Trim(),
+        });
+        await db.SaveOrExplainAsync(cancellationToken);
+        var view = await GetAsync(id, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return view;
+    }
+
+    public async Task<IReadOnlyList<EarlierVersion>> EarlierVersionsAsync(long id, CancellationToken cancellationToken)
+    {
+        var request = await Own(await EmployeeIdAsync(cancellationToken)).AsNoTracking()
+            .SingleOrDefaultAsync(r => r.Id == id, cancellationToken) ?? throw new NotFoundException();
+        var versions = await db.Set<ExpenseRequestVersion>().AsNoTracking()
+            .Where(v => v.RequestId == id && v.VersionNo < request.CurrentVersion)
+            .OrderByDescending(v => v.VersionNo).ToListAsync(cancellationToken);
+        return
+        [
+            .. versions.Select(v => (v.VersionNo, Sent: SentContent.Read(v))).Select(v => new EarlierVersion(
+                v.VersionNo, v.Sent.SubmittedAt, v.Sent.VehiclePlate,
+                new LookupReference(v.Sent.CategoryId, v.Sent.CategoryNameEn, v.Sent.CategoryNameAr), v.Sent.ExpenseDate,
+                v.Sent.TotalAmount, v.Sent.Remarks)),
+        ];
+    }
 
     public async Task DeleteAsync(long id, byte[] rowVersion, CancellationToken cancellationToken)
     {
         var employeeId = await EmployeeIdAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var request = await LockDraftAsync(id, employeeId, cancellationToken);
+        var request = await LockAsync(id, employeeId, cancellationToken);
+        // A request that was sent once stays, also when it has to be corrected.
+        if (request.RequestStatus != RequestStatus.Draft) throw new RuleException(RuleCodes.NotDraft);
         Expect(request, rowVersion);
         request.DeletedAt = clock.UtcNow;
         await db.SaveOrExplainAsync(cancellationToken);
@@ -103,8 +154,15 @@ public sealed class ExpenseRequestService(
 
     public Task<ExpenseRequestView> AttachAsync(
         long id, AttachmentKind kind, FileUpload upload, CancellationToken cancellationToken) =>
-        ChangeDraftAsync(id, async request =>
+        ChangeAsync(id, async request =>
         {
+            // A question of an approver may be answered with a file; the receipt itself stays as it was sent.
+            if (!IsOpen(request)
+                && (kind != AttachmentKind.Support || await OpenQuestionAsync(request, cancellationToken) is null))
+            {
+                throw new RuleException(RuleCodes.NotDraft);
+            }
+
             // The invoices of an advance come with its settlement.
             if (request.RequestType == ExpenseRequestType.Advance && kind == AttachmentKind.Invoice)
             {
@@ -134,12 +192,30 @@ public sealed class ExpenseRequestService(
         return await files.OpenAndLogAsync(attachment.FileId, attachment, requestNo, cancellationToken);
     }
 
-    private async Task<ExpenseRequestView> ChangeDraftAsync(
+    private Task<ExpenseRequestView> ChangeDraftAsync(
+        long id, Func<ExpenseRequest, Task> change, CancellationToken cancellationToken) =>
+        ChangeAsync(id, request => IsOpen(request) ? change(request) : throw new RuleException(RuleCodes.NotDraft),
+            cancellationToken);
+
+    /// <summary>The employee may still change it: it was never sent, or an approver sent it back.</summary>
+    private static bool IsOpen(ExpenseRequest request) =>
+        request.RequestStatus is RequestStatus.Draft or RequestStatus.CorrectionRequired;
+
+    /// <summary>The question of an approver, as long as nobody answered it or decided after it.</summary>
+    private async Task<ApprovalHistory?> OpenQuestionAsync(ExpenseRequest request, CancellationToken cancellationToken)
+    {
+        if (!request.RequestStatus.WaitsForApproval()) return null;
+        var last = await db.Set<ApprovalHistory>().AsNoTracking().Where(h => h.RequestId == request.Id)
+            .OrderByDescending(h => h.Id).FirstOrDefaultAsync(cancellationToken);
+        return last?.Action == ApprovalAction.RequestInformation ? last : null;
+    }
+
+    private async Task<ExpenseRequestView> ChangeAsync(
         long id, Func<ExpenseRequest, Task> change, CancellationToken cancellationToken)
     {
         var employeeId = await EmployeeIdAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var request = await LockDraftAsync(id, employeeId, cancellationToken);
+        var request = await LockAsync(id, employeeId, cancellationToken);
         await change(request);
         await db.SaveOrExplainAsync(cancellationToken);
         var view = await GetAsync(id, cancellationToken);
@@ -147,14 +223,16 @@ public sealed class ExpenseRequestService(
         return view;
     }
 
-    /// <summary>Holds the row until the transaction ends, so a draft cannot change while it is being submitted.</summary>
-    private async Task<ExpenseRequest> LockDraftAsync(long id, long employeeId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Holds the row until the transaction ends, so it cannot change while it is being sent, and nobody decides
+    /// while it changes.
+    /// </summary>
+    private async Task<ExpenseRequest> LockAsync(long id, long employeeId, CancellationToken cancellationToken)
     {
         await db.Database.ExecuteSqlAsync(
             $"SELECT Id FROM ExpenseRequests WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}", cancellationToken);
-        var request = await Own(employeeId).SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
+        return await Own(employeeId).SingleOrDefaultAsync(r => r.Id == id, cancellationToken)
             ?? throw new NotFoundException();
-        return request.RequestStatus == RequestStatus.Draft ? request : throw new RuleException(RuleCodes.NotDraft);
     }
 
     private void Expect(ExpenseRequest request, byte[]? rowVersion) =>
@@ -436,5 +514,6 @@ public sealed class ExpenseRequestService(
             where h.RequestId == r.Id
             orderby h.Id
             select new RequestDecision(
-                h.Action, u.Employee == null ? u.Email : u.Employee.Name, h.Remarks, h.CreatedAt)).ToList());
+                h.Action, u.Employee == null ? u.Email : u.Employee.Name, h.Remarks, h.CreatedAt)).ToList(),
+        r.CurrentVersion);
 }

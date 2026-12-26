@@ -4,13 +4,22 @@ using Fems.Domain.Expenses;
 
 namespace Fems.Application.Approvals;
 
+/// <summary>The actions of <see cref="ApprovalAction"/> that belong to an approver.</summary>
+public enum ApproverDecision
+{
+    Approve = ApprovalAction.Approve,
+    Reject = ApprovalAction.Reject,
+    RequestCorrection = ApprovalAction.RequestCorrection,
+    RequestInformation = ApprovalAction.RequestInformation,
+}
+
 /// <param name="StepId">
 /// The step the approver saw. If someone else decided in the meantime, the decision is refused instead of counting
 /// for the next step.
 /// </param>
 public sealed record DecisionInput(
     [Required] long? StepId,
-    [Required, EnumDataType(typeof(ApprovalAction))] ApprovalAction? Action,
+    [Required, EnumDataType(typeof(ApproverDecision))] ApproverDecision? Action,
     [MaxLength(1000)] string? Remarks);
 
 public sealed record DecisionView(

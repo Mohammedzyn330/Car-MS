@@ -2,7 +2,7 @@ import {
   ArrowLeftOutlined, ArrowRightOutlined, CameraOutlined, DeleteOutlined, PaperClipOutlined, SaveOutlined, SendOutlined, UploadOutlined,
 } from '@ant-design/icons'
 import { Alert, App, Button, Drawer, Form, Input, Select, Spin, Typography } from 'antd'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DateField } from '../../components/DateField'
 import { companyToday, formatDate, formatMoment } from '../../components/dates'
@@ -13,7 +13,8 @@ import { FileButton } from '../../components/FileButton'
 import { useLoad } from '../../hooks/useLoad'
 import { toApiError, type ApiError } from '../../services/apiClient'
 import {
-  attachFile, attachmentUrl, deleteDraft, loadChoices, removeAttachment, saveDraft, submitRequest,
+  attachFile, attachmentUrl, deleteDraft, listEarlierVersions, loadChoices, openQuestion, removeAttachment, saveDraft,
+  sendAnswer, submitRequest,
   type Attachment, type ExpenseChoices, type ExpenseInput, type ExpenseRequest, type RequestType,
 } from '../../services/expenses'
 import { toReference } from '../../services/pickLists'
@@ -21,6 +22,7 @@ import { formatMoney } from './money'
 
 const actionLooks = {
   Approve: 'good', Reject: 'bad', RequestCorrection: 'info', RequestInformation: 'waiting',
+  ProvideInformation: 'info', Resubmit: 'info',
 } as const
 
 interface Props {
@@ -39,10 +41,10 @@ export function ExpenseDrawer({ type, request, onClose }: Props) {
       : advance ? 'expenses.addAdvance' : 'expenses.add',
   )
 
-  if (request && request.status !== 'Draft') {
+  if (request && request.status !== 'Draft' && request.status !== 'CorrectionRequired') {
     return (
       <Drawer open size={560} title={title} onClose={onClose}>
-        <Sent request={request} />
+        <Sent sent={request} onClose={onClose} />
       </Drawer>
     )
   }
@@ -50,17 +52,89 @@ export function ExpenseDrawer({ type, request, onClose }: Props) {
 }
 
 /** A request that was sent is only shown. */
-function Sent({ request }: { request: ExpenseRequest }) {
+function Sent({ sent, onClose }: { sent: ExpenseRequest; onClose: () => void }) {
   const { t } = useTranslation()
+  const [request, setRequest] = useState(sent)
   return (
     <>
+      {openQuestion(request) && <Answer request={request} onChange={setRequest} onSent={onClose} />}
       {request.duplicateSuspected && (
         <Alert className="form-message" type="warning" showIcon title={t('expenses.duplicate')} />
       )}
       <Decisions request={request} />
       <Details request={request} />
       <Attachments request={request} />
+      {request.currentVersion > 1 && <EarlierVersions id={request.id} />}
     </>
+  )
+}
+
+/** The question of an approver, with room for the answer. */
+function Answer({ request, onChange, onSent }: {
+  request: ExpenseRequest
+  onChange: (request: ExpenseRequest) => void
+  onSent: () => void
+}) {
+  const { t } = useTranslation()
+  const { message } = App.useApp()
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<ApiError>()
+
+  const send = async () => {
+    setBusy(true)
+    setError(undefined)
+    try {
+      await sendAnswer(request.id, text)
+      void message.success(t('expenses.answered'))
+      onSent()
+    } catch (caught) {
+      setError(toApiError(caught))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="question" aria-label={t('expenses.question')}>
+      {error && (
+        <Alert className="form-message" type="error" showIcon
+          title={t(`error.${error.code}.title`)} description={t(`error.${error.code}.text`)} />
+      )}
+      <Alert className="form-message" type="info" showIcon title={t('expenses.question')}
+        description={<bdi className="long-text">{openQuestion(request)?.remarks}</bdi>} />
+      <label htmlFor="answer">{t('expenses.answer')}</label>
+      <Input.TextArea id="answer" size="large" rows={3} maxLength={1000} dir="auto" disabled={busy} value={text}
+        onChange={(event) => setText(event.target.value)} />
+      <p className="secondary">{t('expenses.answerHelp')}</p>
+      <div className="receipt-buttons">
+        <FileButton icon={<UploadOutlined />} accept="image/jpeg,image/png,application/pdf" label={t('expenses.addOther')}
+          onFile={async (file) => onChange(await attachFile(request.id, 'Support', file))} />
+        <Button type="primary" icon={<SendOutlined />} loading={busy} disabled={!text.trim()} onClick={() => void send()}>
+          {t('expenses.sendAnswer')}
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+function EarlierVersions({ id }: { id: number }) {
+  const { t, i18n } = useTranslation()
+  const { data, error, reload } = useLoad(useCallback(() => listEarlierVersions(id), [id]))
+  return (
+    <section className="decisions" aria-labelledby="earlier">
+      <Typography.Title level={2} className="drawer-heading" id="earlier">{t('expenses.earlier')}</Typography.Title>
+      {error && <ErrorResult error={error} onRetry={reload} />}
+      <ul>
+        {data?.map((version) => (
+          <li key={version.versionNo}>
+            <strong><bdi>{formatMoney(version.totalAmount)}</bdi></strong>
+            <div><bdi>{toReference(version.category, i18n.language).name}</bdi> · <bdi>{version.vehicle}</bdi></div>
+            {version.remarks && <p className="long-text"><bdi>{version.remarks}</bdi></p>}
+            <div className="secondary"><bdi>{formatMoment(version.sentAt)}</bdi></div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -142,6 +216,9 @@ function Attachments({ request, onRemove }: { request: ExpenseRequest; onRemove?
 
 function DraftForm({ type, title, request, onClose }: Props & { title: string }) {
   const advance = type === 'Advance'
+  const correction = request?.status === 'CorrectionRequired'
+    ? request.decisions.findLast(({ action }) => action === 'RequestCorrection')
+    : undefined
   const { t, i18n } = useTranslation()
   const { message, modal } = App.useApp()
   const [form] = Form.useForm<ExpenseInput>()
@@ -272,7 +349,7 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
       onClose={onClose}
       footer={
         <div className="form-footer request-actions">
-          {draft && (
+          {draft?.status === 'Draft' && (
             <Button size="large" danger icon={<DeleteOutlined />} disabled={busy} onClick={remove}>
               {t('expenses.delete')}
             </Button>
@@ -303,6 +380,17 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
         <Alert
           className="form-message" type="error" showIcon
           title={t(`error.${error.code}.title`)} description={t(`error.${error.code}.text`)}
+        />
+      )}
+      {correction && (
+        <Alert
+          className="form-message" type="warning" showIcon title={t('expenses.correctTitle')}
+          description={
+            <>
+              <strong className="long-text"><bdi>{correction.remarks}</bdi></strong>
+              <p>{t('expenses.correctHelp')}</p>
+            </>
+          }
         />
       )}
       {choices.error && <ErrorResult error={choices.error} onRetry={choices.reload} />}

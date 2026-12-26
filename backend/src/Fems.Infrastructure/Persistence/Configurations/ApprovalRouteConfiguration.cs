@@ -47,7 +47,8 @@ internal sealed class ApprovalRouteConfiguration
         history.ToTable("ApprovalHistory", table =>
         {
             table.HasTrigger("TR_ApprovalHistory_AppendOnly");
-            table.HasCheckConstraint("CK_ApprovalHistory_Remarks", "Action = 'Approve' OR Remarks IS NOT NULL");
+            table.HasCheckConstraint("CK_ApprovalHistory_Remarks", 
+                "Action IN ('Approve', 'Resubmit') OR Remarks IS NOT NULL");
         });
         history.Property(h => h.Action).HasConversion<string>().HasMaxLength(30);
         history.Property(h => h.FromStatus).HasConversion<string>().HasMaxLength(30);

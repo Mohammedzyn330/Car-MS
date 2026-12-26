@@ -298,6 +298,10 @@
     "reason_needed": {
       "title": "Please write a reason",
       "text": "The employee needs to know why."
+    },
+    "no_question": {
+      "title": "There is no question to answer",
+      "text": "It was answered already, or someone has decided. Close and look at your list again."
     }
   },
   "menu": {
@@ -917,7 +921,17 @@
     "stepCheck": "Check and send",
     "all": "All",
     "noneHere": "Nothing here.",
-    "decisions": "Decisions"
+    "decisions": "History",
+    "correct": "Correct it",
+    "correctTitle": "Please correct this request",
+    "correctHelp": "Change what is wrong, then send it again.",
+    "question": "Question for you",
+    "answer": "Your answer",
+    "answerHelp": "You can also add a file, for example a photo.",
+    "sendAnswer": "Send answer",
+    "answered": "Your answer was sent",
+    "earlier": "What you sent before",
+    "giveAnswer": "Answer"
   },
   "requestStatus": {
     "Draft": "Not sent yet",
@@ -925,7 +939,8 @@
     "PendingApproval": "Being approved",
     "CorrectionRequired": "Please correct",
     "Approved": "Approved",
-    "Rejected": "Rejected"
+    "Rejected": "Rejected",
+    "Resubmitted": "Sent again"
   },
   "requestType": {
     "Reimbursement": "Reimbursement",
@@ -991,6 +1006,8 @@
     "Approve": "Approved",
     "Reject": "Rejected",
     "RequestCorrection": "Sent back to correct",
-    "RequestInformation": "Asked for information"
+    "RequestInformation": "Asked for information",
+    "ProvideInformation": "Answered",
+    "Resubmit": "Corrected and sent again"
   }
 }
