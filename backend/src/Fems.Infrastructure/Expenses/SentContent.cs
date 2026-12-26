@@ -6,7 +6,8 @@ namespace Fems.Infrastructure.Expenses;
 /// <summary>The part of a sent version (<see cref="ExpenseRequestVersion.Content"/>) that is read again.</summary>
 internal sealed record SentContent(
     long VehicleId, string VehiclePlate, long CategoryId, string CategoryNameEn, string CategoryNameAr,
-    DateOnly ExpenseDate, decimal TotalAmount, string? Remarks, DateTime SubmittedAt)
+    DateOnly ExpenseDate, decimal TotalAmount, string? Remarks, DateTime SubmittedAt,
+    string? InvoiceExceptionReason)
 {
     public static SentContent Read(ExpenseRequestVersion version) =>
         JsonSerializer.Deserialize<SentContent>(version.Content)!;

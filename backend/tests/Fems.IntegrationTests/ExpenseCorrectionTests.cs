@@ -45,7 +45,7 @@ public sealed partial class ExpenseRequestTests
         await using var db = database.CreateContext();
         var vehicleId = await SecondVehicleAsync(person);
         var categoryId = await db.Set<ExpenseCategory>().Where(c => c.Id != person.CategoryId && !c.RequiresSupplier
-                && c.IsActive && !db.Set<ExpenseCategory>().Any(child => child.ParentId == c.Id))
+                && !c.IsFine && c.IsActive && !db.Set<ExpenseCategory>().Any(child => child.ParentId == c.Id))
             .Select(c => c.Id).FirstAsync();
 
         await CorrectAsync(person, id, input =>

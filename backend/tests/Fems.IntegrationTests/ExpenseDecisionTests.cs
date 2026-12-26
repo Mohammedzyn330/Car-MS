@@ -35,6 +35,7 @@ public sealed partial class ExpenseRequestTests
         var waiting = await ViewAsync(manager, id);
         waiting.GetProperty("stepId").GetInt64().Should().Be(steps[0].Id);
         waiting.GetProperty("status").GetString().Should().Be("Submitted");
+        waiting.GetProperty("steps")[0].GetProperty("approvers")[0].GetString().Should().Be("Manager");
         var first = await DecidedAsync(manager, id, "Approve", "  ");
         first.GetProperty("status").GetString().Should().Be("PendingApproval");
         first.GetProperty("stepId").ValueKind.Should().Be(JsonValueKind.Null);

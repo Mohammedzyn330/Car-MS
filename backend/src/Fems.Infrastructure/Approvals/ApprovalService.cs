@@ -43,6 +43,10 @@ public sealed class ApprovalService(
             throw new RuleException(RuleCodes.ReasonNeeded, "remarks");
         }
 
+        await CheckPermissionsAsync(action, step, route, cancellationToken);
+        if (action == ApprovalAction.DecideFine) request.FineLiability = FineOf(step, input);
+        if (action == ApprovalAction.Approve && step.IsFineDecision) CheckFinePaidByCompany(request);
+
         var from = request.RequestStatus;
         request.RequestStatus = Apply(action, step, route, from);
         db.Add(new ApprovalHistory
@@ -58,11 +62,56 @@ public sealed class ApprovalService(
             FromStatus = from,
             ToStatus = request.RequestStatus,
             Remarks = remarks,
+            FineLiability = action == ApprovalAction.DecideFine ? request.FineLiability : null,
         });
         await db.SaveOrExplainAsync(cancellationToken);
         var view = await ToViewAsync(request, route, standsInFor, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return view;
+    }
+
+    /// <summary>
+    /// An approver may be on the step for another reason, stand in for someone, or have lost the permission since.
+    /// </summary>
+    private async Task CheckPermissionsAsync(
+        ApprovalAction action, ApprovalStep step, ApprovalRouteSnapshot route, CancellationToken cancellationToken)
+    {
+        if (action == ApprovalAction.Approve && step.IsInvoiceException)
+        {
+            await CheckAsync(PermissionKeys.ExpenseApproveExceptionInvoice);
+        }
+
+        if (action == ApprovalAction.DecideFine || (action == ApprovalAction.Approve && step.IsFineDecision))
+        {
+            await CheckAsync(PermissionKeys.FinanceFineDecide);
+        }
+
+        async Task CheckAsync(string permission)
+        {
+            if (!Covers(await access.FindScopeAsync([permission], cancellationToken), route))
+            {
+                throw new RuleException(RuleCodes.PermissionNeeded);
+            }
+        }
+    }
+
+    private static bool Covers(DataScope? scope, ApprovalRouteSnapshot route) =>
+        scope is not null && (scope.All || scope.BranchIds.Contains(route.BranchId)
+            || scope.DepartmentIds.Contains(route.DepartmentId));
+
+    private static FineLiability FineOf(ApprovalStep step, DecisionInput input)
+    {
+        if (!step.IsFineDecision) throw new RuleException(RuleCodes.NotAFine);
+        return input.FineLiability is { } liability and not FineLiability.Undecided
+            ? liability
+            : throw new RuleException(RuleCodes.FineUndecided, "fineLiability");
+    }
+
+    /// <summary>What happens to the money when the employee is liable is not decided yet, so nothing is approved.</summary>
+    private static void CheckFinePaidByCompany(ExpenseRequest request)
+    {
+        if (request.FineLiability == FineLiability.EmployeeLiability) throw new RuleException(RuleCodes.FineOfEmployee);
+        if (request.FineLiability != FineLiability.CompanyCost) throw new RuleException(RuleCodes.FineUndecided);
     }
 
     /// <summary>Moves the route on and returns the new status of the request.</summary>
@@ -82,7 +131,7 @@ public sealed class ApprovalService(
                 return RequestStatus.Rejected;
             case ApprovalAction.RequestCorrection:
                 return RequestStatus.CorrectionRequired; // The step stays active: approval may go on here (Q19).
-            case ApprovalAction.RequestInformation:
+            case ApprovalAction.RequestInformation or ApprovalAction.DecideFine:
                 return status;
             default:
                 throw new InvalidOperationException($"Unknown action {action}.");
@@ -114,9 +163,7 @@ public sealed class ApprovalService(
         var isOwn = request.CreatedBy == userId || await db.Users.AnyAsync(u => u.Id == userId
             && (u.EmployeeId == request.RequesterEmployeeId || u.EmployeeId == request.ActualUserEmployeeId),
             cancellationToken);
-        var covered = scope is not null && (scope.All || scope.BranchIds.Contains(route.BranchId)
-            || scope.DepartmentIds.Contains(route.DepartmentId));
-        return !isOwn && covered && route.Steps.Any(s => MayDecide(s, standsInFor))
+        return !isOwn && Covers(scope, route) && route.Steps.Any(s => MayDecide(s, standsInFor))
             ? (request, route, standsInFor)
             : throw new NotFoundException();
     }
@@ -137,7 +184,8 @@ public sealed class ApprovalService(
     {
         var ids = route.Steps.SelectMany(s => s.Approvers).Select(a => a.UserId).ToHashSet();
         var names = await db.Users.Where(u => ids.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.Employee == null ? u.Email : u.Employee.Name, cancellationToken);
+            .Select(u => new { u.Id, Name = u.Employee == null ? u.Email : u.Employee.Name })
+            .ToDictionaryAsync(u => u.Id, u => u.Name, cancellationToken);
         var requester = await db.Set<Employee>().Where(e => e.Id == request.RequesterEmployeeId)
             .Select(e => e.Name).SingleAsync(cancellationToken);
         var active = ActiveStep(request, route);
@@ -146,9 +194,11 @@ public sealed class ApprovalService(
             active is not null && MayDecide(active, standsInFor) ? active.Id : null,
             [
                 .. route.Steps.OrderBy(s => s.StepOrder).Select(s => new ApprovalStepView(
-                    s.StepOrder, s.State, s.ByBackup, [.. s.Approvers.Select(a => names[a.UserId]).Order()])),
+                    s.StepOrder, s.State, s.ByBackup, [.. s.Approvers.Select(a => names[a.UserId]).Order()],
+                    s.IsInvoiceException, s.IsFineDecision)),
             ],
-            await db.DecisionsOf(request.Id).ToListAsync(cancellationToken));
+            await db.DecisionsOf(request.Id).ToListAsync(cancellationToken),
+            request.IsInvoiceException, request.InvoiceExceptionReason, request.FineLiability);
     }
 }
 
@@ -164,5 +214,5 @@ internal static class ApprovalQueries
         select new DecisionView(
             h.Action, h.StepOrder, actor.Employee == null ? actor.Email : actor.Employee.Name,
             approver == null ? null : approver.Employee == null ? approver.Email : approver.Employee.Name,
-            h.Remarks, h.CreatedAt);
+            h.Remarks, h.CreatedAt, h.FineLiability);
 }

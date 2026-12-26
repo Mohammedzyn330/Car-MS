@@ -25,6 +25,22 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-26 · Iqra · AddInvoiceExceptionAndFineLiability
+- **Task:** TASKS.md #3.6 — a missing receipt, and who pays a traffic fine
+- **Apply:** the command above
+- **Added tables:** none
+- **Added / changed columns on existing tables:**
+  - `ExpenseRequests.IsInvoiceException` bit, NOT NULL, default 0 — the employee has no receipt (Q18)
+  - `ExpenseRequests.InvoiceExceptionReason` nvarchar(500), NULL — why; needed to send
+  - `ExpenseRequests.FineLiability` nvarchar(30), NULL — Undecided, UnderInvestigation, CompanyCost or EmployeeLiability; empty when it is not a fine (Q3)
+  - `ApprovalSteps.IsInvoiceException` bit, NOT NULL, default 0 — approving this step also allows the missing receipt
+  - `ApprovalSteps.IsFineDecision` bit, NOT NULL, default 0 — this step decides who pays the fine
+  - `ApprovalSteps.WorkflowStepId` bigint — now NULL instead of NOT NULL; empty for a step that was added for a missing receipt or a fine
+  - `ApprovalHistory.FineLiability` nvarchar(30), NULL — what was decided about the fine
+  - `ApprovalHistory.Action` — no change of the column; new value DecideFine
+- **Removed:** none
+- **Different from the Phase 0 design:** no `FineDecidedBy` and `FineDecidedAt`; `ApprovalHistory` holds who and when, for every decision
+
 ### 2026-12-26 · Iqra · AddResubmission
 - **Task:** TASKS.md #3.4 and #3.5 — correct and send again, answer a question
 - **Apply:** the command above

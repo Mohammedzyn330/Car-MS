@@ -18,19 +18,21 @@ public sealed class ApprovalRouter(FemsDbContext db, ICurrentUser currentUser, C
     {
         var employee = await db.Set<Employee>().AsNoTracking()
             .SingleAsync(e => e.Id == request.RequesterEmployeeId, cancellationToken);
-        var groupId = await db.Set<ExpenseCategory>().Where(c => c.Id == request.CategoryId).Select(c => c.ParentId)
-            .SingleAsync(cancellationToken);
+        var category = await db.Set<ExpenseCategory>().Where(c => c.Id == request.CategoryId)
+            .Select(c => new { c.ParentId, c.IsFine }).SingleAsync(cancellationToken);
         var amount = request.TotalAmount!.Value;
 
         var rules = await db.Set<ApprovalWorkflow>().Where(w => w.IsCurrent && w.IsActive).SelectMany(w => w.Rules)
             .AsNoTracking().ToListAsync(cancellationToken);
         var rule = ApprovalRouting.Choose(rules, new RoutedRequest(
-                amount, request.RequestType, employee.BranchId, employee.DepartmentId, request.CategoryId!.Value, groupId))
+                amount, request.RequestType, employee.BranchId, employee.DepartmentId, request.CategoryId!.Value,
+                category.ParentId))
             ?? throw new RuleException(RuleCodes.NoRoute);
         var steps = await db.Set<ApprovalWorkflowStep>().AsNoTracking().Where(s => s.WorkflowId == rule.WorkflowId)
             .ToListAsync(cancellationToken);
 
-        var holders = await HoldersAsync(employee, cancellationToken);
+        var holders = await HoldersAsync(
+            employee.BranchId, employee.DepartmentId, PermissionKeys.ExpenseApprove, cancellationToken);
         var own = await OwnUserIdsAsync(request, cancellationToken);
         var managers = await ManagersAsync(employee, cancellationToken);
         var plan = ApprovalRouting.Plan(
@@ -38,25 +40,52 @@ public sealed class ApprovalRouter(FemsDbContext db, ICurrentUser currentUser, C
                 await BackupsAsync(holders, own, cancellationToken))
             ?? throw new RuleException(RuleCodes.NoApprover);
 
-        db.Add(new ApprovalRouteSnapshot
+        var route = new ApprovalRouteSnapshot
         {
             RequestId = request.Id,
             RequestVersionNo = versionNo,
             WorkflowId = rule.WorkflowId,
             BranchId = employee.BranchId,
             DepartmentId = employee.DepartmentId,
-            Steps =
-            [
-                .. plan.Select((planned, index) => new ApprovalStep
+            Steps = new List<ApprovalStep>(
+                plan.Select((planned, index) => new ApprovalStep
                 {
                     StepOrder = index + 1,
                     WorkflowStepId = planned.Step.Id,
                     State = planned.State,
                     ByBackup = planned.ByBackup,
                     Approvers = [.. planned.Approvers.Select(id => new ApprovalStepApprover { UserId = id })],
-                }),
-            ],
-        });
+                })),
+        };
+        // A new route asks everything again.
+        request.FineLiability = category.IsFine ? FineLiability.Undecided : null;
+        await RequireAsync(request, route, own, cancellationToken);
+        db.Add(route);
+    }
+
+    /// <summary>Steps that no route of the admin can leave out: for a missing receipt, and for a traffic fine.</summary>
+    private async Task RequireAsync(
+        ExpenseRequest request, ApprovalRouteSnapshot route, IReadOnlySet<long> own, CancellationToken cancellationToken)
+    {
+        if (request.IsInvoiceException && !route.Steps.Any(s => s.IsInvoiceException))
+        {
+            (await RequireAsync(PermissionKeys.ExpenseApproveExceptionInvoice)).IsInvoiceException = true;
+        }
+
+        if (request.FineLiability is not null && !route.Steps.Any(s => s.IsFineDecision))
+        {
+            (await RequireAsync(PermissionKeys.FinanceFineDecide)).IsFineDecision = true;
+        }
+
+        async Task<ApprovalStep> RequireAsync(string permission)
+        {
+            var approvers = await HoldersAsync(
+                route.BranchId, route.DepartmentId, PermissionKeys.ExpenseApprove, cancellationToken);
+            var holders = await HoldersAsync(route.BranchId, route.DepartmentId, permission, cancellationToken);
+            var allowed = holders.Select(h => h.UserId).Intersect(approvers.Select(h => h.UserId))
+                .Where(id => !own.Contains(id)).ToList();
+            return ApprovalRouting.Require(route.Steps, allowed) ?? throw new RuleException(RuleCodes.NoApprover);
+        }
     }
 
     /// <summary>
@@ -81,31 +110,41 @@ public sealed class ApprovalRouter(FemsDbContext db, ICurrentUser currentUser, C
             ToStatus = RequestStatus.Resubmitted,
         });
 
-        if (SentContent.Read(sent).NeedsNewApproval(request))
+        var before = SentContent.Read(sent);
+        if (before.NeedsNewApproval(request))
         {
             await AddRouteAsync(request, request.CurrentVersion + 1, cancellationToken);
             return;
         }
 
-        db.Add(new ApprovalRouteSnapshot
+        // What was allowed is no longer what is asked when there is another reason for the missing receipt.
+        var sameException = request.IsInvoiceException
+            && before.InvoiceExceptionReason == request.InvoiceExceptionReason;
+        var route = new ApprovalRouteSnapshot
         {
             RequestId = request.Id,
             RequestVersionNo = request.CurrentVersion + 1,
             WorkflowId = old.WorkflowId,
             BranchId = old.BranchId,
             DepartmentId = old.DepartmentId,
-            Steps =
-            [
-                .. old.Steps.Select(s => new ApprovalStep
+            Steps = new List<ApprovalStep>(
+                // Nobody has to allow a missing receipt any more once there is one.
+                old.Steps.Where(s => request.IsInvoiceException || s.State != ApprovalStepState.Waiting
+                    || s.WorkflowStepId is not null || !s.IsInvoiceException || s.IsFineDecision)
+                .Select(s => new ApprovalStep
                 {
                     StepOrder = s.StepOrder,
                     WorkflowStepId = s.WorkflowStepId,
                     State = s.State,
                     ByBackup = s.ByBackup,
+                    IsInvoiceException = s.IsInvoiceException && request.IsInvoiceException
+                        && (sameException || s.State != ApprovalStepState.Approved),
+                    IsFineDecision = s.IsFineDecision,
                     Approvers = [.. s.Approvers.Select(a => new ApprovalStepApprover { UserId = a.UserId })],
-                }),
-            ],
-        });
+                })),
+        };
+        await RequireAsync(request, route, await OwnUserIdsAsync(request, cancellationToken), cancellationToken);
+        db.Add(route);
     }
 
     private static StepApprovers Resolve(
@@ -137,8 +176,9 @@ public sealed class ApprovalRouter(FemsDbContext db, ICurrentUser currentUser, C
             : new StepApprovers(step, false, [.. holders.Select(h => h.UserId).Where(h => h == named).Distinct()]);
     }
 
-    /// <summary>Everyone who may approve something of this employee today, once per role that allows it.</summary>
-    private Task<List<Holder>> HoldersAsync(Employee requester, CancellationToken cancellationToken)
+    /// <summary>Everyone who has this permission for an employee of this branch and department today, once per role that allows it.</summary>
+    private Task<List<Holder>> HoldersAsync(
+        long branchId, long departmentId, string permission, CancellationToken cancellationToken)
     {
         var today = clock.Today;
         return (
@@ -147,13 +187,13 @@ public sealed class ApprovalRouter(FemsDbContext db, ICurrentUser currentUser, C
             join user in db.Users on assignment.UserId equals user.Id
             where assignment.EndedAt == null && assignment.ValidFrom <= today
                 && (assignment.ValidTo == null || assignment.ValidTo >= today)
-                && role.IsActive && role.Permissions.Any(p => p.PermissionKey == PermissionKeys.ExpenseApprove)
+                && role.IsActive && role.Permissions.Any(p => p.PermissionKey == permission)
                 && user.IsActive
                 && (user.Employee == null || user.Employee.EmploymentStatus != EmploymentStatus.Left)
                 && (assignment.ScopeType == ScopeType.All
-                    || (assignment.ScopeType == ScopeType.Branch && assignment.BranchId == requester.BranchId)
+                    || (assignment.ScopeType == ScopeType.Branch && assignment.BranchId == branchId)
                     || (assignment.ScopeType == ScopeType.Department
-                        && assignment.DepartmentId == requester.DepartmentId))
+                        && assignment.DepartmentId == departmentId))
             select new Holder(
                 user.Id, role.Id, user.Employee == null ? null : user.Employee.BranchId,
                 user.Employee == null ? null : user.Employee.DepartmentId))

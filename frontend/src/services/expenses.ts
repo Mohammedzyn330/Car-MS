@@ -6,6 +6,8 @@ const optional = z.string().nullable()
 const attachmentSchema = z.object({ id: z.number(), kind: z.enum(['Invoice', 'Support']), fileName: z.string() })
 export type Attachment = z.infer<typeof attachmentSchema>
 
+const fineSchema = z.enum(['Undecided', 'UnderInvestigation', 'CompanyCost', 'EmployeeLiability']).nullable()
+
 const requestSchema = z.object({
   id: z.number(), requestNo: z.string().nullable(), requestType: z.enum(['Reimbursement', 'Advance']), 
   status: z.enum(['Draft', 'Submitted', 'PendingApproval', 'CorrectionRequired', 'Resubmitted', 'Approved', 'Rejected']), vehicle: referenceSchema.nullable(),
@@ -15,10 +17,10 @@ const requestSchema = z.object({
   attachments: z.array(attachmentSchema), createdAt: z.string(), submittedAt: optional, rowVersion: z.string(),
   invoiceNumber: optional, invoiceDate: optional, duplicateSuspected: z.boolean(),
   decisions: z.array(z.object({
-    action: z.enum(['Approve', 'Reject', 'RequestCorrection', 'RequestInformation', 'ProvideInformation', 'Resubmit']),
-    by: z.string(), remarks: optional, at: z.string(),
+    action: z.enum(['Approve', 'Reject', 'RequestCorrection', 'RequestInformation', 'ProvideInformation', 'Resubmit', 'DecideFine']),
+    by: z.string(), remarks: optional, at: z.string(), fineLiability: fineSchema,
   })),
-  currentVersion: z.number(),
+  currentVersion: z.number(), isInvoiceException: z.boolean(), invoiceExceptionReason: optional, fineLiability: fineSchema,
 })
 export type ExpenseRequest = z.infer<typeof requestSchema>
 export type RequestType = ExpenseRequest['requestType']
@@ -37,6 +39,8 @@ export interface ExpenseInput {
   remarks?: string | null
   invoiceNumber?: string | null
   invoiceDate?: string | null
+  isInvoiceException?: boolean
+  invoiceExceptionReason?: string | null
 }
 
 const choicesSchema = z.object({
@@ -67,7 +71,7 @@ export const submitRequest = ({ id, rowVersion }: ExpenseRequest) =>
 
 /** The question of an approver, as long as nobody answered it or decided after it. The server checks it again. */
 export function openQuestion({ status, decisions }: ExpenseRequest) {
-  const last = decisions.at(-1)
+  const last = decisions.findLast(({ action }) => action !== 'DecideFine')
   const waits = status === 'Submitted' || status === 'PendingApproval' || status === 'Resubmitted'
   return waits && last?.action === 'RequestInformation' ? last : undefined
 }

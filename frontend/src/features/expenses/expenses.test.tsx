@@ -9,7 +9,7 @@ const draft = {
   vatRate: null, taxableAmount: null, vatAmount: null,
   supplier: null, supplierName: null, remarks: null, attachments: [], createdAt: '2026-01-02T10:00:00Z',
   submittedAt: null, rowVersion: 'AAE=', invoiceNumber: null, invoiceDate: null, duplicateSuspected: false, decisions: [],
-  currentVersion: 1,
+  currentVersion: 1, isInvoiceException: false, invoiceExceptionReason: null, fineLiability: null,
 }
 const sent = {
   ...draft, duplicateSuspected: true, id: 4, requestNo: 'REQ-2026-000007', status: 'Submitted', category: { id: 1, nameEn: 'Diesel', nameAr: 'ديزل' }, totalAmount: 230.5,
@@ -78,7 +78,7 @@ describe('my requests', () => {
   })
 
   it('shows what the approvers decided and why, and counts every sent request as sent', async () => {
-    const decision = { by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: null }
+    const decision = { by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: null, fineLiability: null }
     stubApi([draft, sent, {
       ...sent, id: 5, status: 'Rejected', totalAmount: 99, duplicateSuspected: false,
       decisions: [
@@ -102,7 +102,7 @@ describe('my requests', () => {
   it('opens a request that was sent back with the reason, and does not offer to delete it', async () => {
     stubApi([{
       ...sent, status: 'CorrectionRequired',
-      decisions: [{ action: 'RequestCorrection', by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'The photo is not readable' }],
+      decisions: [{ action: 'RequestCorrection', by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'The photo is not readable', fineLiability: null }],
     }])
     open()
     expect(await screen.findByText('Please correct')).toBeInTheDocument()
@@ -116,7 +116,7 @@ describe('my requests', () => {
   })
 
   it('shows the question of an approver and sends the answer', async () => {
-    const question = { action: 'RequestInformation', by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'Which trip?' }
+    const question = { action: 'RequestInformation', by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'Which trip?', fineLiability: null }
     const saved = stubApi([{ ...sent, decisions: [question] }])
     open()
     expect(await screen.findByText('Question for you')).toBeInTheDocument()
@@ -134,7 +134,7 @@ describe('my requests', () => {
   })
 
   it('shows no question once it was answered, and what was sent before a correction', async () => {
-    const step = { by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'Which trip?' }
+    const step = { by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'Which trip?', fineLiability: null }
     stubApi([{
       ...sent, status: 'Resubmitted', currentVersion: 2,
       decisions: [
@@ -153,6 +153,51 @@ describe('my requests', () => {
     const earlier = await screen.findByRole('region', { name: 'What you sent before' })
     expect(await within(earlier).findByText('SAR 199.00')).toBeInTheDocument()
     expect(screen.queryByText('Question for you')).not.toBeInTheDocument()
+  })
+
+  it('asks why there is no receipt, and then for nothing that only a receipt can tell', async () => {
+    const saved = stubApi([])
+    open()
+    await clickButton(/New expense/)
+    expect(await screen.findByText('The receipt has VAT')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Why is there no receipt?')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'I have no receipt' }))
+    fireEvent.change(await screen.findByLabelText('Why is there no receipt?'), { target: { value: 'No paper' } })
+
+    expect(screen.queryByText('The receipt has VAT')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Receipt number')).not.toBeInTheDocument()
+    await clickButton(/Save for later/)
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0].body).toMatchObject({ isInvoiceException: true, invoiceExceptionReason: 'No paper' })
+  })
+
+  it('does not offer "I have no receipt" when there is one', async () => {
+    stubApi([{ ...draft, attachments: sent.attachments }])
+    open()
+    await clickButton(/Continue/)
+
+    expect(await screen.findByRole('button', { name: /Remove/ })).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'I have no receipt' })).not.toBeInTheDocument()
+  })
+
+  it('shows why there is no receipt and who pays the fine, and keeps a question open after that decision', async () => {
+    const step = { by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: 'Who was driving?', fineLiability: null }
+    stubApi([{
+      ...sent, attachments: [], isInvoiceException: true, invoiceExceptionReason: 'No paper', fineLiability: 'CompanyCost',
+      decisions: [
+        { ...step, action: 'RequestInformation' },
+        { ...step, action: 'DecideFine', at: '2026-01-04T10:00:00Z', remarks: 'Checked', fineLiability: 'CompanyCost' },
+      ],
+    }])
+    open()
+    await clickButton(/Answer$/)
+
+    const drawer = await screen.findByRole('dialog')
+    expect(within(drawer).getByText('No paper')).toBeInTheDocument()
+    expect(within(drawer).queryByText('The receipt has VAT')).not.toBeInTheDocument()
+    expect(within(drawer).getAllByText('The company pays')).toHaveLength(2)
+    expect(within(drawer).getByLabelText('Your answer')).toBeInTheDocument()
   })
 
   it('shows only the requests of the chosen status', async () => {

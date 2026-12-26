@@ -60,6 +60,37 @@ public static class ApprovalRouting
         return planned;
     }
 
+    /// <summary>
+    /// Makes sure that one of these users has to decide, whatever route the admin built. A step that waits for one of
+    /// them is then only for them; without such a step, one is added at the end. Null when there is nobody.
+    /// </summary>
+    public static ApprovalStep? Require(ICollection<ApprovalStep> steps, IReadOnlyCollection<long> allowed)
+    {
+        if (allowed.Count == 0) return null;
+        var step = steps.Where(s => s.State is ApprovalStepState.Active or ApprovalStepState.Waiting)
+            .OrderBy(s => s.StepOrder).FirstOrDefault(s => s.Approvers.Any(a => allowed.Contains(a.UserId)));
+        if (step is null)
+        {
+            step = new ApprovalStep
+            {
+                StepOrder = steps.Max(s => s.StepOrder) + 1,
+                WorkflowStepId = null,
+                State = ApprovalStepState.Waiting,
+                ByBackup = false,
+                Approvers = [.. allowed.Select(id => new ApprovalStepApprover { UserId = id })],
+            };
+            steps.Add(step);
+            return step;
+        }
+
+        foreach (var other in step.Approvers.Where(a => !allowed.Contains(a.UserId)).ToList())
+        {
+            step.Approvers.Remove(other);
+        }
+
+        return step;
+    }
+
     /// <summary>Above the lower amount, up to and including the higher one. An empty condition fits everything.</summary>
     private static bool Fits(ApprovalWorkflowRule rule, RoutedRequest request) =>
         !(request.Amount <= rule.MinAmount) && !(request.Amount > rule.MaxAmount)
