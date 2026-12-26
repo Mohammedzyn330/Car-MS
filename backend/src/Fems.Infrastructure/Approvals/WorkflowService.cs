@@ -207,5 +207,5 @@ public sealed class WorkflowService(FemsDbContext db, IAccessService access, Com
 public static class ApprovalsExtensions
 {
     public static IServiceCollection AddFemsApprovals(this IServiceCollection services) =>
-        services.AddScoped<IWorkflowService, WorkflowService>();
+        services.AddScoped<IWorkflowService, WorkflowService>().AddScoped<ApprovalRouter>();
 }

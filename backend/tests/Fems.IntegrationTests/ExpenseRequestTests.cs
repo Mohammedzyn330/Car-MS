@@ -17,13 +17,15 @@ namespace Fems.IntegrationTests;
 
 /// <summary>Drafts and their submission: reimbursement (task 2.2) and advance (task 2.3).</summary>
 [Collection(DatabaseCollection.Name)]
-public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared) : IClassFixture<SharedApi>
+public sealed partial class ExpenseRequestTests(TestDatabase database, SharedApi shared) : IClassFixture<SharedApi>
 {
     private const string Url = "/api/expense-requests";
     private static readonly byte[] Pdf = [.. "%PDF-1.7 a receipt"u8];
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
 
-    private sealed record Person(HttpClient Client, long EmployeeId, long VehicleId, long CategoryId);
+    private sealed record Person(
+        HttpClient Client, long UserId, long EmployeeId, long VehicleId, long CategoryId, long BranchId,
+        long DepartmentId, long ManagerUserId);
 
     [Fact]
     public async Task Draft_IsSavedWithAlmostNothing_AndOnlySubmittedWhenComplete()
@@ -651,9 +653,12 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
-    private static async Task<(long Id, JsonElement Draft)> CompleteDraftAsync(Person person)
+    private static async Task<(long Id, JsonElement Draft)> CompleteDraftAsync(
+        Person person, decimal amount = 230.50m)
     {
-        var id = (await CreateAsync(person, Input(person))).GetProperty("id").GetInt64();
+        var input = Input(person);
+        input["totalAmount"] = amount;
+        var id = (await CreateAsync(person, input)).GetProperty("id").GetInt64();
         return (id, await AttachAsync(person, id, "Invoice"));
     }
 
@@ -668,7 +673,7 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
             body.TryGetProperty("field", out var field) ? field.GetString() : null);
     }
 
-    /// <summary>An employee with a sign-in, a vehicle assigned for the given days, and a category.</summary>
+    /// <summary>An employee with a sign-in, a department manager who may approve, a vehicle assigned for the given days, and a category.</summary>
     private async Task<Person> CreatePersonAsync(
         DateOnly? from = null, DateOnly? to = null)
     {
@@ -706,6 +711,22 @@ public sealed class ExpenseRequestTests(TestDatabase database, SharedApi shared)
         await db.SaveChangesAsync();
         await db.Users.Where(u => u.Id == userId)
             .ExecuteUpdateAsync(u => u.SetProperty(x => x.EmployeeId, employee.Id));
-        return new Person(client, employee.Id, vehicle.Id, category.Id);
+
+        var manager = new Employee
+        {
+            EmployeeNo = SharedApi.NewCode(), Name = "Manager", BranchId = branch.Id, DepartmentId = department.Id,
+            JobTitle = "Manager", Mobile = "+966500000001",
+        };
+        db.Add(manager);
+        await db.SaveChangesAsync();
+        department.ManagerEmployeeId = manager.Id;
+        await db.SaveChangesAsync();
+        var managerUserId = await UserAsync();
+        await db.Users.Where(u => u.Id == managerUserId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.EmployeeId, manager.Id));
+        await shared.AssignAsync(
+            managerUserId, [PermissionKeys.ExpenseApprove], ScopeType.Department, department.Id, SharedApi.LongAgo);
+        return new Person(
+            client, userId, employee.Id, vehicle.Id, category.Id, branch.Id, department.Id, managerUserId);
     }
 }

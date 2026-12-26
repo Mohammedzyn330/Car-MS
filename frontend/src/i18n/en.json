@@ -279,6 +279,14 @@
       "title": "Choose who approves",
       "text": "The role or person is missing or switched off."
     },
+    "no_route": {
+      "title": "This request cannot be sent yet",
+      "text": "No approval route is set up for this kind of request. Your request is saved. Ask your administrator to set one up, then send it again."
+    },
+    "no_approver": {
+      "title": "This request cannot be sent yet",
+      "text": "Nobody is set up to approve it. Your request is saved. Ask your administrator to add an approver for you, then send it again."
+    },
     "priority_taken": {
       "title": "This priority is already used",
       "text": "Give each condition its own priority number."

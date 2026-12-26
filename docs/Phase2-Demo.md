@@ -4,7 +4,9 @@ For Mohammed: one walk through expense submission, with invented data only (Q37)
 Setup is in `docs/Dev-Environment.md`; run the database command in `docs/updatedb.md` first.
 
 You need two accounts: an **admin** (scope All) and an **employee** (role Employee, linked to an employee record,
-with a vehicle assigned). Have one receipt file ready (PDF, JPG or PNG).
+with a vehicle assigned). Since task 3.2 a request is only sent when someone can approve it: give the department of
+the employee a manager who has a login and the role Approver (scope: that department), and stay at or below SAR 500,
+or also give someone the role Finance Manager. Have one receipt file ready (PDF, JPG or PNG).
 
 | # | Do this | You should see | Task |
 |---|---|---|---|

@@ -25,6 +25,32 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-26 · Iqra · AddApprovalRouteSnapshots
+- **Task:** TASKS.md #3.2 — the approval route of a request, kept when it is sent
+- **Apply:** the command above
+- **Added tables:**
+  - `ApprovalRouteSnapshots` — one row per sent version of a request
+    - `Id` bigint, NOT NULL, PK, identity
+    - `RequestId` bigint, NOT NULL, FK `ExpenseRequests`
+    - `RequestVersionNo` int, NOT NULL — unique together with `RequestId`
+    - `WorkflowId` bigint, NOT NULL, FK `ApprovalWorkflows` — one version of a route
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+  - `ApprovalSteps` — the steps of that request, in order
+    - `Id` bigint, NOT NULL, PK, identity
+    - `RouteId` bigint, NOT NULL, FK `ApprovalRouteSnapshots`
+    - `StepOrder` int, NOT NULL — unique together with `RouteId`
+    - `WorkflowStepId` bigint, NOT NULL, FK `ApprovalWorkflowSteps`
+    - `State` nvarchar(20), NOT NULL — Waiting, Active or Skipped
+    - `ByBackup` bit, NOT NULL — the backup of the requester approves
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+  - `ApprovalStepApprovers` — who may approve a step
+    - `Id` bigint, NOT NULL, PK, identity
+    - `StepId` bigint, NOT NULL, FK `ApprovalSteps`
+    - `UserId` bigint, NOT NULL, FK `Users` — unique together with `StepId`
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+- **Added / changed columns on existing tables:** none
+- **Removed:** none
+
 ### 2026-12-26 · Iqra · AddAdvanceQuotationSwitch
 - **Task:** TASKS.md #2.9 — a switch per category: a price quote is needed for an advance (Q55)
 - **Apply:** the command above

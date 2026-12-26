@@ -49,6 +49,8 @@ public static class AuditCatalog
             typeof(Permission), typeof(RolePermission),
             // A version is itself a history that cannot be changed; the number is logged with its request.
             typeof(ExpenseRequestVersion), typeof(RequestNumberSequence),
+            // The route is worked out when a request is sent, and is itself the record of that.
+            typeof(ApprovalRouteSnapshot), typeof(ApprovalStep), typeof(ApprovalStepApprover),
         };
 
     private static readonly HashSet<string> Technical =

@@ -76,7 +76,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | review |
 | 2.8 | Phase 2 QA + demo | Iqra | review |
 | 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | Iqra | review |
-| 2.10 | A second admin confirms important roles and password resets (Q47), before go-live; the design is to be agreed with Iqra first | Iqra | todo |
+| 2.10 | A second admin confirms important roles and password resets (Q47), before go-live; design agreed with Iqra on 2026-12-26, see below | Iqra | todo |
 
 ### 2.9 — what to fix
 Found by Mohammed's review (all of 1.1 to 3.1, on the branch of 3.1). "Seen" = reproduced in the running app; "read" = from the code.
@@ -87,6 +87,12 @@ Found by Mohammed's review (all of 1.1 to 3.1, on the branch of 3.1). "Seen" = r
 - [ ] **Second admin (Q47), now task 2.10, seen for roles, read for passwords:** one admin can make a second admin login and use it to give themselves Finance Manager. Larger; may be its own task, but before go-live.
 - [x] **Downloads not in the activity log, read:** Phase0-Design 4.11 asks for it; opening a receipt or vehicle document writes no row.
 - [x] **Small, seen:** on a phone in Arabic the filter labels of "My requests" are cut off, so the counts do not show.
+
+### 2.10 — the agreed design (Q47)
+- An admin gives a role that can approve, pay or administer: it is "Waiting" and has no effect until another admin confirms or refuses it. The admin who asked and the person who gets the role cannot confirm it.
+- A password reset for someone who has such a role works the same way.
+- If no second admin can sign in, someone with access to the server confirms it with a command, and that is logged.
+- Other roles, such as Employee, work at once.
 
 In PR #27 (3.1), before it is merged:
 - [x] **Approver who cannot approve, seen:** a route accepts a role or a person without `expense.approve`, for example Accountant (Q11). Such a request would get stuck. Refuse it when saving; 3.2 must check it again at sending, because roles change later.
@@ -100,7 +106,7 @@ Exit: correct route is applied; unauthorized/self-approval is blocked.
 | # | Task | Owner | Status |
 |---|------|-------|--------|
 | 3.1 | Admin workflow builder: workflows, rules, steps (versioned); seed BRD thresholds as editable defaults (Q1) | Iqra | review |
-| 3.2 | Routing engine + route snapshot at submission; tests at threshold boundaries | Iqra | in-progress |
+| 3.2 | Routing engine + route snapshot at submission; tests at threshold boundaries | Iqra | review |
 | 3.3 | Approve / reject / request correction / request information, mandatory remarks, append-only history | — | todo |
 | 3.4 | Locked rules: no self-approval, scope check, re-route on material change after approval; tests | — | todo |
 | 3.5 | Correction & resubmission flow (restart point per decision 0.2), version history | — | todo |
@@ -171,10 +177,11 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 ## Questions for Mohammed
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
-None open (answered 2026-12-26: Q46 to Q57).
+- 2026-12-26 · 3.3 · The same person can be the approver of two steps of one request, for example the department manager who is also the Finance Manager. Do they approve twice, or does their first approval count for both? Recommendation: twice, one decision per step, so the history shows every level and nothing is skipped silently. Until answered, both steps are kept.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-26 · Iqra · 3.2 in review: when a request is sent, the server picks the route (lowest priority number that fits), works out who may approve each step and keeps it with the request; later changes of routes, roles or managers do not touch it. 3 new tables (`docs/updatedb.md`). Rules: branch and department are those of the employee; a condition on a category group also matches its items; an approver needs `expense.approve` with a scope that covers the employee's branch or department, and an active login. An approver's own request goes to the next level up, even if the amount alone would not need that level or a colleague has the same role; at the top level to their backup (Q14). When no route fits or a step has nobody, sending is refused and the draft is kept. So every department needs a manager with a login and the role Approver. The request status stays "Submitted"; approval statuses come with 3.3. For 3.3: check the permission again when someone approves; let an active backup act for an approver on leave; decide what happens when the only approver of a sent request leaves; requests sent before 3.2 have no route (development data only). Tests: 99 unit, 232 integration, 63 frontend pass; lint and build pass. The refusal was checked on screen in English and Arabic at 390 and 1280, in a separate Chrome. On a computer with little free memory run the frontend tests with `npx vitest run --maxWorkers=2`; with more workers some time out.
 - 2026-12-26 · Iqra · 3.1 in review (PR #27): `main` merged in and both review points fixed. A route refuses a role without `expense.approve`, and a person who has no such role today; the lists offer only those who may approve. The search finds a person by name or email. Also fixed: the headings in the route form were too large. No new database changes. Tests: 77 unit, 219 integration, 60 frontend pass; lint and build pass. Screens checked in English and Arabic at 390 and 1280 in a separate Chrome without the extension; saving a route on screen is covered by tests only, and a real phone was not checked. For 3.2: check at sending that every step has someone who may approve (roles end or change, and managers are known only then). PR #29 (2.9) changes some of the same files: whichever is merged second needs `main` merged in first.
 - 2026-12-26 · Iqra · 2.9 in review: all points of the list except the second admin (Q47), which is now task 2.10. 1 new column (`docs/updatedb.md`). Choices: an admin also cannot make their own backup period longer, or remove their own employee link; the price quote switch counts for the category itself, not for the items of a group, like "Needs a supplier"; the activity log says "File opened" with the request number or the plate, and leaves out vehicle photos, because the page shows them by itself. Tests: 84 unit, 221 integration, 60 frontend. The changed screens were checked in English and Arabic at 390 and 1280 wide, in a separate Chrome, because the "Iqra Developer Work" browser was not connected. Still open: a real phone (Q24). Next: Mohammed reviews the pull request; Iqra finishes PR #27.
 - 2026-12-26 · Mohammed · review of PRs #7 to #26 with Claude: approved and merged into `main` through one pull request, because merging them one by one gave conflicts in this file only. All questions answered (Q46 to Q57). On the branch of 3.1: 77 unit, 218 integration and 59 frontend tests pass, lint and build pass, no known vulnerable packages. Checked in the running app: access rules, amounts, dates, file types; all admin pages in both languages at 390 and 1280 wide; the first two steps of a new expense in Arabic at 390. Not checked: a real phone, and the advance form and step 3 on screen. Tasks stay in `review` until the demo (Q36). Next for Iqra: 1) `git pull`, new branch for 2.9; 2) finish PR #27 (now on top of `main`) with its two points; 3) then 3.2. Next for Mohammed: demo with `docs/Phase1-Demo.md` and `docs/Phase2-Demo.md`. `feature/1.10-motion` stays paused and unmerged.

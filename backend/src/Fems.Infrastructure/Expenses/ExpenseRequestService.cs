@@ -11,13 +11,15 @@ using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
 using Fems.Domain.Settings;
 using Fems.Domain.Vehicles;
+using Fems.Infrastructure.Approvals;
 using Fems.Infrastructure.MasterData;
 using Fems.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fems.Infrastructure.Expenses;
 
-public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser currentUser, CompanyClock clock, IFileStore files)
+public sealed class ExpenseRequestService(
+    FemsDbContext db, ICurrentUser currentUser, CompanyClock clock, IFileStore files, ApprovalRouter router)
     : IExpenseRequestService
 {
     private const decimal LargestAmount = 999_999_999.99m;
@@ -83,6 +85,7 @@ public sealed class ExpenseRequestService(FemsDbContext db, ICurrentUser current
             await SplitVatAsync(request, cancellationToken);
             request.RequestStatus = RequestStatus.Submitted;
             request.SubmittedAt = clock.UtcNow;
+            await router.AddRouteAsync(request, request.CurrentVersion + 1, cancellationToken);
             await KeepAsSentAsync(request, cancellationToken);
         }, cancellationToken);
 
