@@ -259,6 +259,10 @@
       "title": "These amounts are not right",
       "text": "Use 0 or more, and \"up to\" must be higher than \"above\"."
     },
+    "approver_cannot_approve": {
+      "title": "Choose another approver",
+      "text": "This role or person may not approve requests. Choose another one, or first give them the permission in “Roles”."
+    },
     "approver_missing": {
       "title": "Choose who approves",
       "text": "The role or person is missing or switched off."
@@ -900,7 +904,9 @@
     "remove": "Remove",
     "approver": "Approver",
     "role": "Role",
+    "roleHelp": "Only roles that may approve requests are listed.",
     "person": "Person",
+    "personHelp": "Only people who may approve requests are listed. Type a name to search.",
     "scope": "Who with this role",
     "stepAbove": "Only for amounts above (SAR)",
     "stepAboveHelp": "Leave empty to ask this approver every time.",

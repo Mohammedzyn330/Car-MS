@@ -549,6 +549,11 @@ input[dir='auto'] {
   margin-block-end: 12px;
 }
 
+h2.ant-typography.workflow-heading {
+  margin: 28px 0 12px;
+  font-size: 18px;
+}
+
 h2.ant-typography.receipt-title {
   margin: 0;
   font-size: 20px;

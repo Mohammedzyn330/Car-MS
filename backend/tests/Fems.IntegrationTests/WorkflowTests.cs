@@ -85,6 +85,43 @@ public sealed class WorkflowTests(TestDatabase database, SharedApi shared) : ICl
     }
 
     [Fact]
+    public async Task ApproverWithoutThePermissionToApprove_IsRefused_AndNotOffered()
+    {
+        var admin = await AdminAsync();
+        var today = DateOnly.FromDateTime(shared.Clock.GetUtcNow().UtcDateTime.AddHours(3)); // Riyadh
+        var (_, approverRole, approver) = await shared.SignInWithUserAsync(
+            [PermissionKeys.ExpenseApprove], ScopeType.Own, null, SharedApi.LongAgo);
+        var (_, otherRole, other) = await shared.SignInWithUserAsync(
+            [PermissionKeys.FinanceVerify], ScopeType.All, null, SharedApi.LongAgo);
+        var (_, _, former) = await shared.SignInWithUserAsync(
+            [PermissionKeys.ExpenseApprove], ScopeType.All, null, SharedApi.LongAgo);
+        var (_, _, later) = await shared.SignInWithUserAsync(
+            [PermissionKeys.ExpenseApprove], ScopeType.All, null, today.AddDays(3));
+        await using var db = database.CreateContext();
+        await db.UserRoleAssignments.Where(a => a.UserId == former)
+            .ExecuteUpdateAsync(set => set.SetProperty(a => a.EndedAt, DateTime.UtcNow));
+        var accountant = await db.Roles.Where(r => r.Name == "Accountant").Select(r => r.Id).SingleAsync(); // Q11.
+
+        object Role(long id) => new { approverType = "Role", roleId = id, scopeRule = "Any" };
+        object User(long id) => new { approverType = "SpecificUser", userId = id, scopeRule = "Any" };
+        foreach (var wrong in new[] { Role(accountant), Role(otherRole), User(other), User(former), User(later) })
+        {
+            (await RefusedAsync(await admin.PostAsJsonAsync(Url, Input(NextPriority(), steps: [Manager(), wrong]))))
+                .Should().Be("approver_cannot_approve");
+        }
+
+        await CreateAsync(admin, Input(NextPriority(), steps: [Role(approverRole), User(approver)]));
+
+        var choices = await admin.GetFromJsonAsync<JsonElement>($"{Url}/choices");
+        bool Offered(string list, long id) => choices.GetProperty(list).EnumerateArray()
+            .Single(c => c.GetProperty("id").GetInt64() == id).GetProperty("canApprove").GetBoolean();
+        Offered("roles", approverRole).Should().BeTrue();
+        Offered("roles", accountant).Should().BeFalse();
+        Offered("users", approver).Should().BeTrue();
+        new[] { other, former, later }.Select(id => Offered("users", id)).Should().OnlyContain(offered => !offered);
+    }
+
+    [Fact]
     public async Task OnlyAnAdminForTheWholeCompany_SeesAndChangesWorkflows()
     {
         var (stranger, _, _) = await shared.SignInWithUserAsync(

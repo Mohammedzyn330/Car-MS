@@ -21,8 +21,10 @@ export type WorkflowStep = Workflow['steps'][number]
 export type WorkflowRule = Workflow['rules'][number]
 export type WorkflowInput = Pick<Workflow, 'name' | 'isActive' | 'rules' | 'steps'>
 
+const approverSchema = referenceSchema.extend({ canApprove: z.boolean() })
+export type ApproverChoice = z.infer<typeof approverSchema>
 const choicesSchema = z.object({
-  roles: z.array(referenceSchema), users: z.array(referenceSchema), branches: z.array(referenceSchema),
+  roles: z.array(approverSchema), users: z.array(approverSchema), branches: z.array(referenceSchema),
   departments: z.array(referenceSchema), categories: z.array(lookupSchema),
 })
 export type WorkflowChoices = z.infer<typeof choicesSchema>

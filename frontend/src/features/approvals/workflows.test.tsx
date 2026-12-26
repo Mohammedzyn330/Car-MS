@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import i18n from '../../i18n'
@@ -23,7 +24,15 @@ function stubApi() {
     },
     '/api/approval-workflows': [standard],
     '/api/approval-workflows/choices': {
-      roles: [{ id: 6, name: 'Finance Manager' }], users: [], branches: [], departments: [], categories: [],
+      roles: [
+        { id: 6, name: 'Finance Manager', canApprove: true }, { id: 3, name: 'Accountant', canApprove: false },
+      ],
+      users: [
+        { id: 1, name: 'Omar Ali · x1@example.test', canApprove: true },
+        { id: 2, name: 'Sara Test · x2@example.test', canApprove: true },
+        { id: 7, name: 'Sara Clerk · x7@example.test', canApprove: false },
+      ],
+      branches: [], departments: [], categories: [],
     },
   }
   vi.stubGlobal('fetch', (address: string, init: RequestInit) => {
@@ -53,6 +62,27 @@ describe('approval routes', () => {
     expect(screen.getByText('Finance Manager')).toBeInTheDocument()
     expect(screen.getByText(/only above SAR 500\.00/)).toBeInTheDocument()
     expect(screen.getByText('All requests')).toBeInTheDocument()
+  })
+
+  it('finds a person by name, and offers only people and roles that may approve', async () => {
+    const saved = stubApi()
+    open()
+    await clickButton(/New route/)
+    await userEvent.type(await screen.findByLabelText('Name'), 'Night shift')
+    await userEvent.click(screen.getByLabelText('Role'))
+    expect(await screen.findByTitle('Finance Manager')).toBeInTheDocument()
+    expect(screen.queryByTitle('Accountant')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByLabelText('Approver'))
+    await userEvent.click(await screen.findByTitle('One person'))
+    await userEvent.type(await screen.findByLabelText('Person'), 'sara')
+    expect(await screen.findByTitle(/Sara Test/)).toBeInTheDocument()
+    expect(screen.queryByTitle(/Omar|Clerk/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByTitle(/Sara Test/))
+    await clickButton(/Save/)
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]).toMatchObject({ method: 'POST', body: { steps: [{ approverType: 'SpecificUser', userId: 2 }] } })
   })
 
   it('saves a change of an existing route with its version', async () => {

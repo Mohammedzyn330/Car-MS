@@ -28,11 +28,13 @@ public sealed class WorkflowService(FemsDbContext db, IAccessService access, Com
     public async Task<WorkflowChoices> ChoicesAsync(CancellationToken cancellationToken)
     {
         await CheckAccessAsync(cancellationToken);
+        var (approverRoles, approvers) = (ApproverRoles(), Approvers());
         return new WorkflowChoices(
             await db.Roles.Where(r => r.IsActive).OrderBy(r => r.Name)
-                .Select(r => new Reference(r.Id, r.Name)).ToListAsync(cancellationToken),
+                .Select(r => new ApproverChoice(r.Id, r.Name, approverRoles.Contains(r.Id))).ToListAsync(cancellationToken),
             await db.Users.Where(u => u.IsActive).OrderBy(u => u.Email)
-                .Select(u => new Reference(u.Id, u.Employee == null ? u.Email : u.Employee.Name + " · " + u.Email))
+                .Select(u => new ApproverChoice(
+                    u.Id, u.Employee == null ? u.Email : u.Employee.Name + " · " + u.Email, approvers.Contains(u.Id)))
                 .ToListAsync(cancellationToken),
             await db.Set<Branch>().Where(b => b.IsActive).OrderBy(b => b.Name)
                 .Select(b => new Reference(b.Id, b.Name)).ToListAsync(cancellationToken),
@@ -131,6 +133,16 @@ public sealed class WorkflowService(FemsDbContext db, IAccessService access, Com
                 _ => true,
             };
             if (!found) throw new RuleException(RuleCodes.ApproverMissing);
+
+            // Otherwise the request would wait for someone who is not allowed to approve it, such as the accountant
+            // (decision Q11). A manager is only known when a request is sent, so that is checked then.
+            var canApprove = step.ApproverType switch
+            {
+                ApproverType.Role => await ApproverRoles().ContainsAsync(step.RoleId!.Value, cancellationToken),
+                ApproverType.SpecificUser => await Approvers().ContainsAsync(step.UserId!.Value, cancellationToken),
+                _ => true,
+            };
+            if (!canApprove) throw new RuleException(RuleCodes.ApproverCannotApprove);
         }
 
         foreach (var rule in input.Rules)
@@ -156,6 +168,20 @@ public sealed class WorkflowService(FemsDbContext db, IAccessService access, Com
         {
             throw new RuleException(RuleCodes.PriorityTaken);
         }
+    }
+
+    private IQueryable<long> ApproverRoles() => db.Roles
+        .Where(r => r.IsActive && r.Permissions.Any(p => p.PermissionKey == PermissionKeys.ExpenseApprove))
+        .Select(r => r.Id);
+
+    /// <summary>The users who have such a role today.</summary>
+    private IQueryable<long> Approvers()
+    {
+        var (today, roles) = (clock.Today, ApproverRoles());
+        return db.UserRoleAssignments
+            .Where(a => roles.Contains(a.RoleId) && a.EndedAt == null && a.ValidFrom <= today
+                && (a.ValidTo == null || a.ValidTo >= today))
+            .Select(a => a.UserId);
     }
 
     private IQueryable<ApprovalWorkflow> Current() => db.Set<ApprovalWorkflow>().Where(w => w.IsCurrent);

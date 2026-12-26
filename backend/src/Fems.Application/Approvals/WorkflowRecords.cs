@@ -34,8 +34,11 @@ public sealed record WorkflowView(
     long Id, string Name, bool IsActive, int Version, DateOnly ValidFrom,
     IReadOnlyList<WorkflowRuleData> Rules, IReadOnlyList<WorkflowStepData> Steps, byte[] RowVersion);
 
+/// <param name="CanApprove">False for one that a saved route may still name, but a new one may not.</param>
+public sealed record ApproverChoice(long Id, string Name, bool CanApprove);
+
 public sealed record WorkflowChoices(
-    IReadOnlyList<Reference> Roles, IReadOnlyList<Reference> Users, IReadOnlyList<Reference> Branches,
+    IReadOnlyList<ApproverChoice> Roles, IReadOnlyList<ApproverChoice> Users, IReadOnlyList<Reference> Branches,
     IReadOnlyList<Reference> Departments, IReadOnlyList<LookupReference> Categories);
 
 /// <summary>Workflows hold for the whole company, so they need an admin with the scope All.</summary>
