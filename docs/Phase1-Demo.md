@@ -21,6 +21,6 @@ You need two accounts: an **admin** (scope All) and an **employee** with a branc
 | 12 | Sign in as the employee, on a phone or a narrow window | A short menu with only what they may do | 1.4, 1.10 |
 | 13 | As admin: Activity log | Every step above, with who, when, old and new value | 1.9 |
 
-After the demo, set the approved tasks to `done` in `docs/TASKS.md`. Three questions wait there under "Questions for Mohammed".
+After the demo, set the approved tasks to `done` in `docs/TASKS.md`.
 
 Before the first release: check the camera and the installation on a real phone (Q24).
