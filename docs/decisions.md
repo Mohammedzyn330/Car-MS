@@ -48,3 +48,15 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q43 (2026-12-24):** (1.9) The audit log never shows full vendor bank details: it records who changed which vendor's details and when, with only the last 4 digits of the old and new IBAN. Q39 stays in force.
 - **Q44 (2026-12-24):** (1.7) Vehicle purchase date and price are left out for now (they are in BRD §4.3 and Phase0-Design §4.3). They may be added later if needed.
 - **Q45 (2026-12-24):** (1.7) An employee may be assigned to a vehicle of another branch; the system shows a warning and a reason in the remarks is mandatory.
+- **Q46 (2026-12-26):** (1.5) Extends Q41: an admin cannot name themselves as someone's backup approver, and cannot link their own login to an employee or change that link. Another admin must do it.
+- **Q47 (2026-12-26):** (1.5) Giving a role that can approve, pay or administer takes effect only after a different, already existing admin confirms it. The same holds for setting a new password on a login that has such a role. If no second admin can sign in, someone with server access uses a command. To be built before go-live.
+- **Q48 (2026-12-26):** (2.6) A receipt is also marked as a possible duplicate when a supplier is missing: the same receipt number with the same amount or the same date is enough. The supplier stays optional. Nothing is refused.
+- **Q49 (2026-12-26):** (2.6) The sender is only told that the receipt will be checked. Approvers and the accountant see which request it matches.
+- **Q50 (2026-12-26):** (2.2) Expenses can be sent for vehicles that are `Active` or `UnderMaintenance`. Other statuses are refused.
+- **Q51 (2026-12-26):** (2.2) No exception for a vehicle that was not assigned to the employee on that day (BRD 6.3 allows one): the expense is refused until an admin records the late assignment with a reason.
+- **Q52 (2026-12-26):** (2.2) Employees send only their own expenses; the money goes to the person who signed in.
+- **Q53 (2026-12-26):** (1.8) Categories get no default limit and no extra approval rule of their own; the approval routes hold these rules (Q29).
+- **Q54 (2026-12-26):** (1.8) VAT starts switched on for all categories except traffic fines, Istimara renewal and authorized vehicle fees. The company's accountant confirms the list before go-live.
+- **Q55 (2026-12-26):** (2.3) Each category gets a switch "Quotation needed for an advance", changed by the admin, off at the start.
+- **Q56 (2026-12-26):** (2.3) "Highest advance" limits the total of an employee's unsettled advances. Built with the advance payments (Phase 4); until then it limits each request.
+- **Q57 (2026-12-26):** (2.1) Windows Defender on the server watches the folder of uploaded files; part of the go-live checklist (4.9). No scanner is built in for now.

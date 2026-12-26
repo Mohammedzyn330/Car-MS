@@ -9,8 +9,8 @@ Every task ends with a QA pass (tests + manual check) before it moves to `done`.
 | Phase | Name | Release | Status | Tasks done |
 |---|---|---|---|---|
 | 0 | Design & sign-off | — | done | 10 / 10 |
-| 1 | Foundation | 1st production release | **in review** | 0 / 10 (all 10 built, waiting for review) |
-| 2 | Expense submission | 1st production release | todo | 0 / 8 |
+| 1 | Foundation | 1st production release | **in review** | 0 / 10 (all 10 built and merged, waiting for the demo) |
+| 2 | Expense submission | 1st production release | **in review** | 0 / 9 (2.1 to 2.8 built and merged, waiting for the demo; 2.9 to do) |
 | 3 | Approval workflow | 1st production release | todo | 0 / 8 |
 | 4 | Finance operations | 1st production release | todo | 0 / 9 |
 | 5 | Notifications | 2nd release | todo | 0 / 5 |
@@ -75,6 +75,23 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.6 | Duplicate invoice flag (supplier + invoice no. + date + amount + file hash), never silent | Iqra | review |
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | review |
 | 2.8 | Phase 2 QA + demo | Iqra | review |
+| 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | — | todo |
+
+### 2.9 — what to fix
+Found by Mohammed's review (all of 1.1 to 3.1, on the branch of 3.1). "Seen" = reproduced in the running app; "read" = from the code.
+- [ ] **Duplicates (Q48), seen:** two receipts with the same number, date and amount but no supplier are not marked (`DuplicateCheck.cs`, `ReceiptFacts.LooksLike`). Also when only one of the two has a supplier.
+- [ ] **Backup and own login (Q46), seen:** an admin can name themselves as a backup (`ApproverBackupService`) and link their own login to another employee (`UserService`), whose requests they then see.
+- [ ] **Vehicle under maintenance (Q50), seen:** refused at sending (`ExpenseRequestService.CheckCompleteAsync`).
+- [ ] **Quotation switch per category (Q55):** new column, so also `docs/updatedb.md`.
+- [ ] **Second admin (Q47), seen for roles, read for passwords:** one admin can make a second admin login and use it to give themselves Finance Manager. Larger; may be its own task, but before go-live.
+- [ ] **Downloads not in the activity log, read:** Phase0-Design 4.11 asks for it; opening a receipt or vehicle document writes no row.
+- [ ] **Small, seen:** on a phone in Arabic the filter labels of "My requests" are cut off, so the counts do not show.
+
+In PR #27 (3.1), before it is merged:
+- [ ] **Approver who cannot approve, seen:** a route accepts a role or a person without `expense.approve`, for example Accountant (Q11). Such a request would get stuck. Refuse it when saving; 3.2 must check it again at sending, because roles change later.
+- [ ] **Search for a person, seen:** typing a name in the step "One person" finds nothing. The `Select` in `WorkflowDrawer.tsx` searches the id; the label is not text.
+
+For 3.4: check self-approval against the employee and also the login that made the request (`CreatedBy`), because a login can be linked to another employee later.
 
 ## Phase 3 — Approval workflow (FR-013–015)
 Exit: correct route is applied; unauthorized/self-approval is blocked.
@@ -153,19 +170,11 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 ## Questions for Mohammed
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
-- 2026-12-25 · 1.5 · May an admin name themselves as the backup approver of someone else? Today they can, so from Phase 3 an admin could approve in that person's place without another admin knowing. Q41 only speaks of roles. Recommendation: no, the same rule as Q41: another admin must do it. Until the answer it is allowed; backups are not used before Phase 3.
-- 2026-12-25 · 1.8 · The BRD gives each expense category a "default limit" and "additional approval requirements", but does not say what they do. What happens when an amount is above the limit: a warning, a refusal, or an extra approver? Recommendation: leave both out of the category; the approval routes (Q29) already choose approvers by amount and category, so one place holds the rule. Until the answer, neither is built.
-- 2026-12-25 · 1.8 · Which categories have VAT by default (Q16)? Recommendation: all, except traffic fines, Istimara renewal and authorized vehicle fees. The system starts like this; the admin can change it for each category, and the employee can choose "no VAT" on a request.
-- 2026-12-25 · 2.1 · Should uploaded files be checked for viruses? Today only PDF, JPG and PNG are accepted and the content is checked, but nothing scans them. Recommendation: before go-live, let Windows Defender on the server watch the file folder (no extra cost); a scanner that answers to the program can be added later.
-- 2026-12-25 · 2.2 · BRD 6.3 says the vehicle must be active "or an authorized exception must be documented". Today only an `Active` vehicle can be claimed, so a repair bill cannot be sent while the vehicle is "Under maintenance". Recommendation: allow `Active` and `Under maintenance`.
-- 2026-12-25 · 2.2 · BRD 6.3 allows a "controlled exception" when the employee was not assigned to the vehicle on that day. Who may allow it? Today it is refused. Recommendation: the approver allows it during approval, with a written reason (build in Phase 3).
-- 2026-12-25 · 2.2 · May someone file a request for another employee who paid (BRD 6.2 "actual user")? Today everyone files only their own. Recommendation: keep it so; the money goes back to the person who signed in.
-- 2026-12-25 · 2.3 · When must an advance request have a quotation or supporting document (BRD 5.B "where policy requires it")? Recommendation: a switch on each expense category, "Quotation needed for an advance", which the admin can change; it starts off. Until the answer a document can be attached to an advance but is never required.
-- 2026-12-25 · 2.3 · Is the "Highest advance" setting a limit for one request, or for everything an employee has not yet settled? Today it limits one request, so someone can send several. Recommendation: the total of unsettled advances, built with the advance payments (Phase 4).
-- 2026-12-25 · 2.6 · When a receipt looks like one that was sent before, who sees what? Today the sender is told only that it will be checked, without any detail of the other request. Recommendation: keep that; approvers and the accountant see which request it matches (built with their screens, 3.7 and 4.1).
+None open (answered 2026-12-26: Q46 to Q57).
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-26 · Mohammed · review of PRs #7 to #26 with Claude: approved and merged into `main` through one pull request, because merging them one by one gave conflicts in this file only. All questions answered (Q46 to Q57). On the branch of 3.1: 77 unit, 218 integration and 59 frontend tests pass, lint and build pass, no known vulnerable packages. Checked in the running app: access rules, amounts, dates, file types; all admin pages in both languages at 390 and 1280 wide; the first two steps of a new expense in Arabic at 390. Not checked: a real phone, and the advance form and step 3 on screen. Tasks stay in `review` until the demo (Q36). Next for Iqra: 1) `git pull`, new branch for 2.9; 2) finish PR #27 (now on top of `main`) with its two points; 3) then 3.2. Next for Mohammed: demo with `docs/Phase1-Demo.md` and `docs/Phase2-Demo.md`. `feature/1.10-motion` stays paused and unmerged.
 - 2026-12-25 · Iqra · 2.3 to 2.8 in review. Browser check: Iqra reported that everything is fine; Claude did not see the screens (no extension connected), and which languages and screen sizes were covered is not recorded. Camera on a real phone still to do (Q24). Next: Mohammed reviews PRs #19 to #26 in order with `docs/Phase2-Demo.md`; then Phase 3.
 - 2026-12-25 · Iqra · 2.8 in progress: demo guide `docs/Phase2-Demo.md`; all tests pass (77 unit, 214 integration, 57 frontend); the employee flows were walked through the running API (drafts, refusals, VAT, number, duplicate mark, advance closed, no access to admin), with no fault found. Still open: the browser check of 2.3 to 2.7 (English and Arabic, desktop and phone); then fix what it finds and mark the pull requests ready.
 - 2026-12-25 · Iqra · 2.7 built and tested, NOT seen in a browser yet: the draft form is three steps as in UX-Screens 3.2 (receipt, vehicle, date; amount; check and send), with "Take photo" on touch devices and "Choose receipt file"; step 3 saves the draft and shows the VAT the server worked out; "My requests" has a filter All / Not sent / Sent. No database changes. Left out: search in the list and more statuses (come with approval). Next: browser check of 2.3 to 2.7, then 2.8.

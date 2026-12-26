@@ -24,5 +24,5 @@ with a vehicle assigned). Have one receipt file ready (PDF, JPG or PNG).
 
 Not in Phase 2: approval and correction (Phase 3), payments and advance settlement (Phase 4).
 
-Questions that change what you see wait under "Questions for Mohammed" in `docs/TASKS.md`.
+The fixes of task 2.9 in `docs/TASKS.md` change some of this.
 Before the first release: check the camera on a real phone (Q24) and the virus check of uploaded files.
