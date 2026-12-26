@@ -34,6 +34,15 @@ public enum RequestStatus
     Rejected,
 }
 
+/// <summary>Who pays a traffic fine (decision Q3).</summary>
+public enum FineLiability
+{
+    Undecided,
+    UnderInvestigation,
+    CompanyCost,
+    EmployeeLiability,
+}
+
 public static class RequestStatusExtensions
 {
     public static bool WaitsForApproval(this RequestStatus status) =>
@@ -112,6 +121,15 @@ public sealed class ExpenseRequest : Entity
     public string? InvoiceNumberKey { get; set; }
 
     public DateOnly? InvoiceDate { get; set; }
+
+    /// <summary>The employee has no receipt. Only someone with a permission of its own can allow that (decision Q18).</summary>
+    public bool IsInvoiceException { get; set; }
+
+    /// <summary>Why there is no receipt. Always there once it is sent.</summary>
+    public string? InvoiceExceptionReason { get; set; }
+
+    /// <summary>Empty when it is not about a traffic fine.</summary>
+    public FineLiability? FineLiability { get; set; }
 
     /// <summary>Set when sent: the receipt looks like one that was sent before. Someone has to look.</summary>
     public bool DuplicateSuspected { get; set; }

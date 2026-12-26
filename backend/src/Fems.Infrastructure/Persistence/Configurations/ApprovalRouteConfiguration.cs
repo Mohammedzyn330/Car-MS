@@ -53,6 +53,7 @@ internal sealed class ApprovalRouteConfiguration
         history.Property(h => h.Action).HasConversion<string>().HasMaxLength(30);
         history.Property(h => h.FromStatus).HasConversion<string>().HasMaxLength(30);
         history.Property(h => h.ToStatus).HasConversion<string>().HasMaxLength(30);
+        history.Property(h => h.FineLiability).HasConversion<string>().HasMaxLength(30);
         history.Property(h => h.Remarks).HasMaxLength(1000);
         history.HasOne<ExpenseRequest>().WithMany().HasForeignKey(h => h.RequestId).OnDelete(DeleteBehavior.Restrict);
         history.HasOne<ApprovalStep>().WithMany().HasForeignKey(h => h.StepId).OnDelete(DeleteBehavior.Restrict);

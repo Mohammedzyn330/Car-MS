@@ -237,7 +237,7 @@
     },
     "invoice_needed": {
       "title": "The receipt is missing",
-      "text": "Add the receipt in step 1, then send again."
+      "text": "Add the receipt in step 1, or say there why you have none. Then send again."
     },
     "vehicle_not_active": {
       "title": "This vehicle is not in use",
@@ -302,6 +302,22 @@
     "no_question": {
       "title": "There is no question to answer",
       "text": "It was answered already, or someone has decided. Close and look at your list again."
+    },
+    "permission_needed": {
+      "title": "You may not decide this",
+      "text": "It needs a permission that you do not have. Ask the Finance Manager or your administrator."
+    },
+    "not_a_fine": {
+      "title": "There is no fine to decide",
+      "text": "This request is not about a traffic fine, or someone else decides it."
+    },
+    "fine_undecided": {
+      "title": "Who pays the fine?",
+      "text": "Decide first who pays the fine. While it is being checked, the request cannot be approved."
+    },
+    "fine_of_employee": {
+      "title": "The employee pays this fine",
+      "text": "So the company does not pay it, and the request cannot be approved. You can reject it with a reason."
     }
   },
   "menu": {
@@ -832,7 +848,10 @@
       "OnBehalfOfUserId": "As backup of",
       "Action": "Decision",
       "FromStatus": "Status before",
-      "ToStatus": "Status after"
+      "ToStatus": "Status after",
+      "IsInvoiceException": "No receipt",
+      "InvoiceExceptionReason": "Why there is no receipt",
+      "FineLiability": "Who pays the fine"
     }
   },
   "menuGroup": {
@@ -931,7 +950,12 @@
     "sendAnswer": "Send answer",
     "answered": "Your answer was sent",
     "earlier": "What you sent before",
-    "giveAnswer": "Answer"
+    "giveAnswer": "Answer",
+    "noReceipt": "I have no receipt",
+    "noReceiptHelp": "Only if you cannot get one. The Finance Manager has to allow it.",
+    "noReceiptReason": "Why is there no receipt?",
+    "fine": "Who pays the fine",
+    "paidHelp": "The total you paid."
   },
   "requestStatus": {
     "Draft": "Not sent yet",
@@ -1008,6 +1032,13 @@
     "RequestCorrection": "Sent back to correct",
     "RequestInformation": "Asked for information",
     "ProvideInformation": "Answered",
-    "Resubmit": "Corrected and sent again"
+    "Resubmit": "Corrected and sent again",
+    "DecideFine": "Traffic fine"
+  },
+  "fineLiability": {
+    "Undecided": "Not decided yet",
+    "UnderInvestigation": "Being checked",
+    "CompanyCost": "The company pays",
+    "EmployeeLiability": "The employee pays"
   }
 }

@@ -45,10 +45,18 @@ public sealed class ApprovalStep : Entity
 
     public required int StepOrder { get; init; }
 
-    /// <summary>The step of the route it comes from.</summary>
-    public required long WorkflowStepId { get; init; }
+    /// <summary>
+    /// The step of the route it comes from. Null for a step that no route asks for, but a missing receipt or a fine does.
+    /// </summary>
+    public required long? WorkflowStepId { get; init; }
 
     public required ApprovalStepState State { get; set; }
+
+    /// <summary>Who approves this step also allows the missing receipt (decision Q18).</summary>
+    public bool IsInvoiceException { get; set; }
+
+    /// <summary>This step first decides who pays the traffic fine (decisions Q3 and Q26).</summary>
+    public bool IsFineDecision { get; set; }
 
     /// <summary>The backup of the requester approves, because there is no higher level (decision Q14).</summary>
     public required bool ByBackup { get; init; }

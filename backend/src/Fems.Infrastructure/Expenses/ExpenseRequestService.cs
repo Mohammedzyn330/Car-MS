@@ -170,6 +170,11 @@ public sealed class ExpenseRequestService(
             }
 
             var file = await files.AddAsync(upload, FileType.Documents, cancellationToken);
+            if (kind == AttachmentKind.Invoice)
+            {
+                (request.IsInvoiceException, request.InvoiceExceptionReason) = (false, null);
+            }
+
             db.Add(new ExpenseAttachment { RequestId = request.Id, Kind = kind, FileId = file.Id });
         }, cancellationToken);
 
@@ -206,7 +211,7 @@ public sealed class ExpenseRequestService(
     {
         if (!request.RequestStatus.WaitsForApproval()) return null;
         var last = await db.Set<ApprovalHistory>().AsNoTracking().Where(h => h.RequestId == request.Id)
-            .OrderByDescending(h => h.Id).FirstOrDefaultAsync(cancellationToken);
+            .Where(h => h.Action != ApprovalAction.DecideFine).OrderByDescending(h => h.Id).FirstOrDefaultAsync(cancellationToken);
         return last?.Action == ApprovalAction.RequestInformation ? last : null;
     }
 
@@ -273,14 +278,17 @@ public sealed class ExpenseRequestService(
         request.CategoryId = input.CategoryId;
         request.ExpenseDate = input.ExpenseDate;
         request.TotalAmount = input.TotalAmount;
-        // VAT is known only from the invoice.
-        request.HasVat = request.RequestType == ExpenseRequestType.Reimbursement && input.HasVat;
+        // An advance has no receipt yet, and one that is attached is not missing.
+        request.IsInvoiceException = input.IsInvoiceException && request.RequestType == ExpenseRequestType.Reimbursement
+            && !await HasFileAsync(request.Id, AttachmentKind.Invoice, cancellationToken);
+        request.InvoiceExceptionReason = request.IsInvoiceException ? Text.Clean(input.InvoiceExceptionReason) : null;
+        var paid = request.RequestType == ExpenseRequestType.Reimbursement && !request.IsInvoiceException;
+        // VAT is known only from the invoice (decision Q16).
+        request.HasVat = paid && input.HasVat;
         request.Odometer = input.Odometer;
         request.SupplierId = input.SupplierId;
         request.SupplierName = input.SupplierId is null ? Text.Clean(input.SupplierName) : null;
         request.Remarks = Text.Clean(input.Remarks);
-        // An advance has no receipt yet.
-        var paid = request.RequestType == ExpenseRequestType.Reimbursement;
         if (paid && input.InvoiceDate > clock.Today)
         {
             throw new RuleException(RuleCodes.DateInFuture, "invoiceDate");
@@ -331,7 +339,8 @@ public sealed class ExpenseRequestService(
                 request.TotalAmount, request.HasVat, request.VatRate, request.TaxableAmount, request.VatAmount,
                 request.Odometer, request.SupplierId, SupplierName = supplier ?? request.SupplierName,
                 request.Remarks, request.SubmittedAt, request.InvoiceNumber, request.InvoiceDate,
-                request.DuplicateSuspected, Attachments = attachments,
+                request.DuplicateSuspected, request.IsInvoiceException, request.InvoiceExceptionReason,
+                Attachments = attachments,
             }),
         });
     }
@@ -415,7 +424,8 @@ public sealed class ExpenseRequestService(
             var (open, maxAmount) = await AdvanceRulesAsync(cancellationToken);
             if (!open) throw new RuleException(RuleCodes.AdvanceNotSetUp);
             if (request.TotalAmount > maxAmount) throw new RuleException(RuleCodes.AboveAdvanceLimit, "totalAmount");
-            if (category.AdvanceNeedsQuotation && !await HasFileAsync(AttachmentKind.Support))
+            if (category.AdvanceNeedsQuotation 
+                && !await HasFileAsync(request.Id, AttachmentKind.Support, cancellationToken))
             {
                 throw new RuleException(RuleCodes.QuotationNeeded, "quotation");
             }
@@ -423,12 +433,15 @@ public sealed class ExpenseRequestService(
             return;
         }
 
-        // A missing invoice needs the Finance Manager (decision Q18); that exception comes with approval.
-        if (!await HasFileAsync(AttachmentKind.Invoice)) throw new RuleException(RuleCodes.InvoiceNeeded, "invoice");
-
-        Task<bool> HasFileAsync(AttachmentKind kind) => db.Set<ExpenseAttachment>().AnyAsync(
-            a => a.RequestId == request.Id && a.Kind == kind && a.RemovedAt == null, cancellationToken);
+        if (await HasFileAsync(request.Id, AttachmentKind.Invoice, cancellationToken)) return;
+        // The route then has a step of someone who may allow it (decision Q18).
+        if (!request.IsInvoiceException) throw new RuleException(RuleCodes.InvoiceNeeded, "invoice");
+        if (request.InvoiceExceptionReason is null) throw Missing("invoiceExceptionReason");
     }
+
+    private Task<bool> HasFileAsync(long requestId, AttachmentKind kind, CancellationToken cancellationToken) =>
+        db.Set<ExpenseAttachment>().AnyAsync(
+            a => a.RequestId == requestId && a.Kind == kind && a.RemovedAt == null, cancellationToken);
 
     /// <summary>A reimbursement was already paid; an advance is for what is still to come.</summary>
     private void CheckDate(ExpenseRequestType type, DateOnly? date)
@@ -514,6 +527,7 @@ public sealed class ExpenseRequestService(
             where h.RequestId == r.Id
             orderby h.Id
             select new RequestDecision(
-                h.Action, u.Employee == null ? u.Email : u.Employee.Name, h.Remarks, h.CreatedAt)).ToList(),
-        r.CurrentVersion);
+                h.Action, u.Employee == null ? u.Email : u.Employee.Name, h.Remarks, h.CreatedAt,
+                h.FineLiability)).ToList(),
+        r.CurrentVersion, r.IsInvoiceException, r.InvoiceExceptionReason, r.FineLiability);
 }

@@ -89,6 +89,36 @@ public sealed class ApprovalRoutingTests
             .Should().BeNull();
     }
 
+    [Fact]
+    public void Require_KeepsAStepOnlyForThoseWhoMayDecide()
+    {
+        List<ApprovalStep> steps = [Sent(1, ApprovalStepState.Active, 1), Sent(2, ApprovalStepState.Waiting, 2, 3)];
+
+        ApprovalRouting.Require(steps, [3, 9]).Should().BeSameAs(steps[1]);
+
+        steps.Should().HaveCount(2);
+        steps[1].Approvers.Select(a => a.UserId).Should().Equal(3);
+    }
+
+    [Fact]
+    public void Require_AddsAStepAtTheEnd_WhenNoneIsLeftForThem()
+    {
+        // User 3 approved already, but not this.
+        List<ApprovalStep> steps = [Sent(1, ApprovalStepState.Approved, 3), Sent(2, ApprovalStepState.Active, 1)];
+
+        var added = ApprovalRouting.Require(steps, [3])!;
+
+        steps.Should().HaveCount(3).And.EndWith(added);
+        (added.StepOrder, added.State, added.WorkflowStepId).Should().Be((3, ApprovalStepState.Waiting, null));
+        ApprovalRouting.Require(steps, []).Should().BeNull();
+    }
+
+    private static ApprovalStep Sent(int order, ApprovalStepState state, params long[] approvers) => new()
+    {
+        StepOrder = order, WorkflowStepId = order, State = state, ByBackup = false,
+        Approvers = [.. approvers.Select(id => new ApprovalStepApprover { UserId = id })],
+    };
+
     private static IReadOnlyList<PlannedStep>? Plan(decimal amount, long requester = 0, long[]? backups = null) =>
         ApprovalRouting.Plan(Steps(requester), amount, backups ?? [Backup]);
 

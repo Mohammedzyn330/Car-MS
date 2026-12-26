@@ -22,7 +22,7 @@ import { formatMoney } from './money'
 
 const actionLooks = {
   Approve: 'good', Reject: 'bad', RequestCorrection: 'info', RequestInformation: 'waiting',
-  ProvideInformation: 'info', Resubmit: 'info',
+  ProvideInformation: 'info', Resubmit: 'info', DecideFine: 'info',
 } as const
 
 interface Props {
@@ -146,9 +146,10 @@ function Decisions({ request }: { request: ExpenseRequest }) {
     <section className="decisions" aria-labelledby="decisions">
       <Typography.Title level={2} className="drawer-heading" id="decisions">{t('expenses.decisions')}</Typography.Title>
       <ul>
-        {request.decisions.toReversed().map(({ action, by, remarks, at }) => (
+        {request.decisions.toReversed().map(({ action, by, remarks, at, fineLiability }) => (
           <li key={at}>
             <StatusTag look={actionLooks[action]} label={t(`approvalAction.${action}`)} />
+            {fineLiability && <p><strong>{t(`fineLiability.${fineLiability}`)}</strong></p>}
             {remarks && <p className="long-text"><bdi>{remarks}</bdi></p>}
             <div className="secondary"><bdi>{by}</bdi> · <bdi>{formatMoment(at)}</bdi></div>
           </li>
@@ -165,13 +166,15 @@ function Details({ request, withoutRemarks }: { request: ExpenseRequest; without
   const money = (amount: number | null) => (amount === null ? null : formatMoney(amount))
   const rows: [string, string | null | undefined][] = [
     [t('expenses.number'), request.requestNo],
+    [t('expenses.noReceiptReason'), request.invoiceExceptionReason],
+    [t('expenses.fine'), request.fineLiability && t(`fineLiability.${request.fineLiability}`)],
     [t('expenses.invoiceNumber'), request.invoiceNumber],
     [t('expenses.invoiceDate'), request.invoiceDate && formatDate(request.invoiceDate)],
     [t('expenses.vehicle'), request.vehicle?.name],
     [t('expenses.category'), request.category && toReference(request.category, i18n.language).name],
     [t(advance ? 'expenses.expectedDate' : 'expenses.date'), request.expenseDate && formatDate(request.expenseDate)],
     [t(advance ? 'expenses.advanceAmount' : 'expenses.amount'), request.totalAmount === null ? null : formatMoney(request.totalAmount)],
-    [t('expenses.hasVat'), advance ? null : t(request.hasVat ? 'assignmentTypes.yes' : 'assignmentTypes.no')],
+    [t('expenses.hasVat'), advance || request.isInvoiceException ? null : t(request.hasVat ? 'assignmentTypes.yes' : 'assignmentTypes.no')],
     [t('expenses.taxable'), request.vatRate === null ? null : money(request.taxableAmount)],
     [t('expenses.vat', { rate: request.vatRate }), request.vatRate === null ? null : money(request.vatAmount)],
     [t('expenses.supplier'), request.supplier?.name ?? request.supplierName],
@@ -229,6 +232,7 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
   const choices = useLoad(loadChoices)
   const categoryId = Form.useWatch('categoryId', form)
   const supplierId = Form.useWatch('supplierId', form)
+  const noReceipt = Form.useWatch('isInvoiceException', form) === true
   const chosenCategory = choices.data?.categories.find((category) => category.id === categoryId)
   const needsSupplier = chosenCategory?.requiresSupplier
   const quotationMissing = advance && chosenCategory?.advanceNeedsQuotation === true
@@ -339,6 +343,8 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
     max === null ? t('expenses.advanceAmountHelp') : t('expenses.advanceMaxHelp', { amount: formatMoney(max) })
 
   const hasReceipt = draft?.attachments.some((file) => file.kind === 'Invoice') === true
+  /** The form asks for these only when there is a receipt to read them from. */
+  const receiptFields = !advance && (hasReceipt || !noReceipt)
 
   return (
     <Drawer
@@ -442,6 +448,16 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
               onFile={(file) => attach('Support', file)}
             />
           </div>
+          {!advance && !hasReceipt && (
+            <>
+              <SwitchField name="isInvoiceException" label={t('expenses.noReceipt')} help={t('expenses.noReceiptHelp')} />
+              {noReceipt && (
+                <Field name="invoiceExceptionReason" label={t('expenses.noReceiptReason')}>
+                  <Input.TextArea maxLength={500} rows={2} dir="auto" />
+                </Field>
+              )}
+            </>
+          )}
           {choices.data.vehicles.length === 0 && (
             <Alert className="form-message" type="warning" showIcon title={t('expenses.noVehicle')} />
           )}
@@ -468,10 +484,10 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
           </Field>
           <NumberField
             name="totalAmount" label={t(advance ? 'expenses.advanceAmount' : 'expenses.amount')}
-            help={advance ? advanceHelp(choices.data.advanceMaxAmount) : t('expenses.amountHelp')}
+            help={advance ? advanceHelp(choices.data.advanceMaxAmount) : t(receiptFields ? 'expenses.amountHelp' : 'expenses.paidHelp')}
             min={0.01} max={999_999_999.99} decimals={2}
           />
-          {!advance && <SwitchField name="hasVat" label={t('expenses.hasVat')} help={t('expenses.hasVatHelp')} />}
+          {receiptFields && <SwitchField name="hasVat" label={t('expenses.hasVat')} help={t('expenses.hasVatHelp')} />}
           <Field name="supplierId" label={t(needsSupplier ? 'expenses.supplierNeeded' : 'expenses.supplier')}>
             <Select
               allowClear showSearch optionFilterProp="label" placeholder={t('form.choose')}
@@ -479,7 +495,7 @@ function DraftForm({ type, title, request, onClose }: Props & { title: string })
             />
           </Field>
           {!supplierId && <TextField name="supplierName" label={t('expenses.supplierName')} maxLength={150} />}
-          {!advance && (
+          {receiptFields && (
             <>
               <TextField name="invoiceNumber" label={t('expenses.invoiceNumber')} maxLength={50} />
               <DateField name="invoiceDate" label={t('expenses.invoiceDate')} max={companyToday()} />
@@ -506,11 +522,12 @@ function toInput(request?: ExpenseRequest): Partial<ExpenseInput> {
   if (!request) return { hasVat: false }
   const {
     vehicle, category, supplier, expenseDate, totalAmount, hasVat, odometer, supplierName, remarks, invoiceNumber,
-    invoiceDate,
+    invoiceDate, isInvoiceException, invoiceExceptionReason,
   } = request
   return {
     vehicleId: vehicle?.id, categoryId: category?.id, supplierId: supplier?.id,
     expenseDate, totalAmount, hasVat, odometer, supplierName, remarks, invoiceNumber, invoiceDate,
+    isInvoiceException, invoiceExceptionReason,
   }
 }
 
@@ -518,7 +535,7 @@ const stepNames = (advance: boolean) =>
   [advance ? 'stepQuotation' : 'stepReceipt', 'stepAmount', 'stepCheck'] as const
 
 function stepOf(field: keyof ExpenseInput): number {
-  if (field === 'vehicleId' || field === 'expenseDate') return 0
+  if (['vehicleId', 'expenseDate', 'isInvoiceException', 'invoiceExceptionReason'].includes(field)) return 0
   return field === 'remarks' ? 2 : 1
 }
 

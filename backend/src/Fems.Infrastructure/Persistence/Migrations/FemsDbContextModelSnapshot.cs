@@ -309,6 +309,10 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("FineLiability")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("FromStatus")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -439,6 +443,12 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("IsFineDecision")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsInvoiceException")
+                        .HasColumnType("bit");
+
                     b.Property<long>("RouteId")
                         .HasColumnType("bigint");
 
@@ -462,7 +472,7 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<long?>("UpdatedBy")
                         .HasColumnType("bigint");
 
-                    b.Property<long>("WorkflowStepId")
+                    b.Property<long?>("WorkflowStepId")
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
@@ -934,11 +944,19 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("ExpenseDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("FineLiability")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<bool>("HasVat")
                         .HasColumnType("bit");
 
                     b.Property<DateOnly?>("InvoiceDate")
                         .HasColumnType("date");
+
+                    b.Property<string>("InvoiceExceptionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("InvoiceNumber")
                         .HasMaxLength(50)
@@ -947,6 +965,9 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<string>("InvoiceNumberKey")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsInvoiceException")
+                        .HasColumnType("bit");
 
                     b.Property<int?>("Odometer")
                         .HasColumnType("int");
@@ -2129,8 +2150,7 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.HasOne("Fems.Domain.Approvals.ApprovalWorkflowStep", null)
                         .WithMany()
                         .HasForeignKey("WorkflowStepId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Fems.Domain.Approvals.ApprovalStepApprover", b =>

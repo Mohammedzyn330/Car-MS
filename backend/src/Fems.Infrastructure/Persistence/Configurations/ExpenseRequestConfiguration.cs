@@ -27,6 +27,8 @@ internal sealed class ExpenseRequestConfiguration
         request.Property(r => r.RequestNo).HasMaxLength(20);
         request.Property(r => r.CategoryNameEn).HasMaxLength(100);
         request.Property(r => r.CategoryNameAr).HasMaxLength(100);
+        request.Property(r => r.InvoiceExceptionReason).HasMaxLength(500);
+        request.Property(r => r.FineLiability).HasConversion<string>().HasMaxLength(30);
         request.HasIndex(r => r.RequestNo).IsUnique();
         request.Property(r => r.InvoiceNumber).HasMaxLength(50);
         request.Property(r => r.InvoiceNumberKey).HasMaxLength(50);

@@ -22,7 +22,9 @@ public sealed record ExpenseRequestInput(
     // Chosen when the request is made; a later change is ignored.
     [EnumDataType(typeof(ExpenseRequestType))] ExpenseRequestType RequestType = ExpenseRequestType.Reimbursement,
     [MaxLength(50)] string? InvoiceNumber = null,
-    DateOnly? InvoiceDate = null);
+    DateOnly? InvoiceDate = null,
+    bool IsInvoiceException = false,
+    [MaxLength(500)] string? InvoiceExceptionReason = null);
 
 public sealed record RowVersionInput([Required] byte[]? RowVersion);
 
@@ -34,7 +36,8 @@ public sealed record ExpenseRequestView(
     decimal? VatRate, decimal? TaxableAmount, decimal? VatAmount, int? Odometer, Reference? Supplier, string? SupplierName, string? Remarks,
     IReadOnlyList<AttachmentView> Attachments, DateTime CreatedAt, DateTime? SubmittedAt, byte[] RowVersion,
     string? InvoiceNumber, DateOnly? InvoiceDate, bool DuplicateSuspected,
-    IReadOnlyList<RequestDecision> Decisions, int CurrentVersion);
+    IReadOnlyList<RequestDecision> Decisions, int CurrentVersion,
+    bool IsInvoiceException, string? InvoiceExceptionReason, FineLiability? FineLiability);
 
 public sealed record AnswerInput([Required, MaxLength(1000)] string Text);
 
@@ -44,7 +47,7 @@ public sealed record EarlierVersion(
     string? Remarks);
 
 /// <summary>What was decided, asked and answered, oldest first.</summary>
-public sealed record RequestDecision(ApprovalAction Action, string By, string? Remarks, DateTime At);
+public sealed record RequestDecision(ApprovalAction Action, string By, string? Remarks, DateTime At, FineLiability? FineLiability);
 
 public sealed record CategoryChoice(
     long Id, string NameEn, string NameAr, string? GroupNameEn, string? GroupNameAr, bool VatByDefault,

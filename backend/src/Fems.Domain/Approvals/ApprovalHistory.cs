@@ -21,6 +21,9 @@ public enum ApprovalAction
 
     /// <summary>The employee corrected the request and sent it again.</summary>
     Resubmit,
+
+    /// <summary>Who pays the traffic fine. The request stays at the same step.</summary>
+    DecideFine,
 }
 
 /// <summary>What an approver decided, and what the employee did about it (BRD 7.3). A row is never changed or deleted.</summary>
@@ -44,6 +47,9 @@ public sealed class ApprovalHistory : Entity
     public required RequestStatus FromStatus { get; init; }
 
     public required RequestStatus ToStatus { get; init; }
+
+    /// <summary>What was decided about a traffic fine.</summary>
+    public FineLiability? FineLiability { get; init; }
 
     /// <summary>Always there, except when approving or sending again.</summary>
     public string? Remarks { get; init; }

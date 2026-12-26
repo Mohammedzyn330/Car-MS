@@ -698,7 +698,7 @@ public sealed partial class ExpenseRequestTests(TestDatabase database, SharedApi
         };
         vehicle.SetPlate(SharedApi.NewCode());
         // One of the categories of a new database: adding one would disturb the tests of that list.
-        var category = await db.Set<ExpenseCategory>().FirstAsync(c => !c.RequiresSupplier
+        var category = await db.Set<ExpenseCategory>().FirstAsync(c => !c.RequiresSupplier && !c.IsFine
             && c.IsActive && !db.Set<ExpenseCategory>().Any(child => child.ParentId == c.Id));
         db.AddRange(employee, vehicle);
         await db.SaveChangesAsync();
