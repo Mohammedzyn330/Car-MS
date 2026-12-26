@@ -69,6 +69,7 @@ public static class AuditCatalog
     private static readonly HashSet<(Type, string)> Secret =
     [
         (typeof(User), nameof(User.PasswordHash)),
+        (typeof(User), nameof(User.PendingPasswordHash)),
         (typeof(VendorBankDetails), nameof(VendorBankDetails.BankName)),
         (typeof(VendorBankDetails), nameof(VendorBankDetails.AccountName)),
     ];

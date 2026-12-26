@@ -3,6 +3,7 @@ using Fems.Application.Common;
 using Fems.Application.Users;
 using Fems.Domain.Audit;
 using Fems.Domain.Users;
+using Fems.Infrastructure.Access;
 using Fems.Infrastructure.MasterData;
 using Fems.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -68,17 +69,15 @@ public sealed partial class LoginService(
 
     public Task<UserProfile> GetProfileAsync(long userId, CancellationToken cancellationToken)
     {
-        var today = clock.Today;
+        var inForce = db.UserRoleAssignments.InForce(clock.Today);
         return db.Users
             .Where(u => u.Id == userId)
             .Select(u => new UserProfile(
                 u.Employee == null ? null : u.Employee.Name,
                 u.PreferredLanguage,
-                (from assignment in db.UserRoleAssignments
+                (from assignment in inForce
                  join role in db.Roles on assignment.RoleId equals role.Id
                  where assignment.UserId == u.Id && role.IsActive
-                     && assignment.EndedAt == null && assignment.ValidFrom <= today
-                     && (assignment.ValidTo == null || assignment.ValidTo >= today)
                  select role.Name).Distinct().OrderBy(name => name).ToList()))
             .SingleAsync(cancellationToken);
     }

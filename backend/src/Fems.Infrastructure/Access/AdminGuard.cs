@@ -35,10 +35,9 @@ public sealed class AdminGuard(FemsDbContext db, CompanyClock clock)
     {
         var today = clock.Today;
         return
-            from assignment in db.UserRoleAssignments
+            from assignment in db.UserRoleAssignments.InForce(today)
             join role in db.Roles on assignment.RoleId equals role.Id
-            where assignment.ScopeType == ScopeType.All
-                && assignment.EndedAt == null && assignment.ValidFrom <= today && assignment.ValidTo == null
+            where assignment.ScopeType == ScopeType.All && assignment.ValidTo == null
                 && role.IsActive && role.Permissions.Any(p => p.PermissionKey == permission)
             select assignment.UserId;
     }

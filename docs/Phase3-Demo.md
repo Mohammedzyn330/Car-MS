@@ -14,6 +14,7 @@ You need these accounts. All names are invented.
 | Finance | Finance Manager, scope All | |
 | Backup | Approver, scope: the department | |
 
+A role that can approve, pay or administer works only after a second admin confirms it on the Users page (Q47).
 For step 5 also a General Manager and an Authorized Executive, both with scope All. Have two receipt files ready.
 
 | # | Do this | You should see | Task |

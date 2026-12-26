@@ -37,6 +37,17 @@ public static class PermissionKeys
     public const string VehicleDocumentsManage = "vehicle.documents.manage";
     public const string AuditView = "audit.view";
 
+    /// <summary>
+    /// To approve, pay or administer. A role with one of these works only after a second admin confirmed it
+    /// (decision Q47). Bank details are here because they decide where money goes.
+    /// </summary>
+    public static IReadOnlyList<string> Important { get; } =
+    [
+        AdminUsersManage, AdminRolesManage, AdminMastersManage, AdminCategoriesManage, AdminWorkflowsManage,
+        AdminSettingsManage, VendorBankManage, ExpenseApprove, ExpenseApproveExceptionInvoice, FinanceVerify,
+        FinancePaymentPrepare, FinancePaymentRecord, FinancePaymentAdjust, FinanceAdvanceReconcile, FinanceFineDecide,
+    ];
+
     public static IReadOnlyList<PermissionInfo> All { get; } =
     [
         new(AdminUsersManage, "Admin", "Create users, set language, assign roles with scope and dates"),

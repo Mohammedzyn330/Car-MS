@@ -25,6 +25,17 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-26 · Iqra · AddAccessConfirmation
+- **Task:** TASKS.md #2.10 — a second admin confirms important roles and password resets (Q47)
+- **Apply:** the command above
+- **Added tables:** none
+- **Added / changed columns on existing tables:**
+  - `UserRoleAssignments.Confirmation` nvarchar(20), NULL — Waiting, Confirmed or Refused; empty when no second admin is needed. Roles given before this change stay empty and keep working
+  - `Users.PendingPasswordHash` nvarchar(256), NULL — hash of a new password that waits for a second admin
+  - `Users.PendingPasswordBy` bigint, NULL, FK to `Users.Id`, indexed — the admin who asked for it
+  - `Users.PendingPasswordAt` datetime2, NULL — when, in UTC
+- **Removed:** none
+
 ### 2026-12-26 · Iqra · AddInvoiceExceptionAndFineLiability
 - **Task:** TASKS.md #3.6 — a missing receipt, and who pays a traffic fine
 - **Apply:** the command above

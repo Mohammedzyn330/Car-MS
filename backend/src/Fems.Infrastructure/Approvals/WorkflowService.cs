@@ -8,6 +8,7 @@ using Fems.Domain.Access;
 using Fems.Domain.Approvals;
 using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
+using Fems.Infrastructure.Access;
 using Fems.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -177,11 +178,8 @@ public sealed class WorkflowService(FemsDbContext db, IAccessService access, Com
     /// <summary>The users who have such a role today.</summary>
     private IQueryable<long> Approvers()
     {
-        var (today, roles) = (clock.Today, ApproverRoles());
-        return db.UserRoleAssignments
-            .Where(a => roles.Contains(a.RoleId) && a.EndedAt == null && a.ValidFrom <= today
-                && (a.ValidTo == null || a.ValidTo >= today))
-            .Select(a => a.UserId);
+        var roles = ApproverRoles();
+        return db.UserRoleAssignments.InForce(clock.Today).Where(a => roles.Contains(a.RoleId)).Select(a => a.UserId);
     }
 
     private IQueryable<ApprovalWorkflow> Current() => db.Set<ApprovalWorkflow>().Where(w => w.IsCurrent);

@@ -11,7 +11,7 @@ namespace Fems.IntegrationTests;
 
 /// <summary>Users, their roles and backups, and the roles themselves, through the API (task 1.5).</summary>
 [Collection(DatabaseCollection.Name)]
-public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : IClassFixture<SharedApi>
+public sealed partial class AccessAdminTests(TestDatabase database, SharedApi shared) : IClassFixture<SharedApi>
 {
     private const string NewPassword = "Own-choice-pass2";
 
@@ -28,6 +28,7 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
     [InlineData("/api/users", PermissionKeys.AdminUsersManage, PermissionKeys.AdminRolesManage)]
     [InlineData("/api/users/{0}/roles", PermissionKeys.AdminUsersManage, PermissionKeys.AdminRolesManage)]
     [InlineData("/api/users/{0}/backups", PermissionKeys.AdminUsersManage, PermissionKeys.AdminRolesManage)]
+    [InlineData("/api/access-confirmations", PermissionKeys.AdminUsersManage, PermissionKeys.AdminRolesManage)]
     [InlineData("/api/pick-lists/roles", PermissionKeys.AdminUsersManage, PermissionKeys.AdminMastersManage)]
     [InlineData("/api/pick-lists/users", PermissionKeys.AdminUsersManage, PermissionKeys.AdminMastersManage)]
     public async Task EachEndpoint_NeedsItsPermission(string pathFormat, string right, string wrong)
@@ -65,7 +66,7 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
         Keys(created).Should().Equal(PermissionKeys.AdminMastersManage, PermissionKeys.VehicleView);
 
         var user = await CreateUserAsync(admin);
-        await SendAsync(admin, HttpMethod.Post, $"/api/users/{user.Id}/roles", RoleGrant(Id(created)), HttpStatusCode.Created);
+        await GiveAsync(admin, $"/api/users/{user.Id}/roles", RoleGrant(Id(created)));
         var client = await SignInWithOwnPasswordAsync(user.Email);
         (await client.GetAsync("/api/branches")).StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -106,8 +107,7 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
     {
         var admin = await AdminAsync();
         var user = await CreateUserAsync(admin);
-        await SendAsync(
-            admin, HttpMethod.Post, $"/api/users/{user.Id}/roles", RoleGrant(await RoleIdAsync("Admin")), HttpStatusCode.Created);
+        await GiveAsync(admin, $"/api/users/{user.Id}/roles", RoleGrant(await RoleIdAsync("Admin")));
 
         var client = shared.CreateClient();
         var session = await (await SharedApi.LoginAsync(client, user.Email)).Content.ReadFromJsonAsync<JsonElement>();
@@ -229,7 +229,7 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
         grant["branchId"] = mine;
         grant["departmentId"] = 999; // Not used for this scope.
 
-        var added = await SendAsync(admin, HttpMethod.Post, $"/api/users/{user.Id}/roles", grant, HttpStatusCode.Created);
+        var added = await GiveAsync(admin, $"/api/users/{user.Id}/roles", grant);
 
         added.GetProperty("branch").GetProperty("id").GetInt64().Should().Be(mine);
         added.GetProperty("department").ValueKind.Should().Be(JsonValueKind.Null);
@@ -245,7 +245,7 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
         var user = await CreateUserAsync(admin);
         var path = $"/api/users/{user.Id}/roles";
         var grant = RoleGrant(await RoleIdAsync("Admin"));
-        var added = await SendAsync(admin, HttpMethod.Post, path, grant, HttpStatusCode.Created);
+        var added = await GiveAsync(admin, path, grant);
         var client = await SignInWithOwnPasswordAsync(user.Email);
         (await client.GetAsync("/api/users")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await RefusedAsync(admin, path, grant)).Should().Be(("already_has_role", "roleId"));
@@ -371,9 +371,12 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
         var shorter = await SendAsync(admin, HttpMethod.Put, $"{path}/{Id(given)}/end", end, HttpStatusCode.OK);
         end["rowVersion"] = Version(shorter);
         end["validTo"] = Today.AddDays(9);
-        var longer = await SendAsync(other, HttpMethod.Put, $"{path}/{Id(given)}/end", end, HttpStatusCode.OK);
+        // Finance Manager can approve and pay, so it is given again and confirmed (decision Q47).
+        (await RefusedAsync(other, $"{path}/{Id(given)}/end", end, HttpMethod.Put)).Should().Be(("give_role_again", "validTo"));
+        await SendAsync(other, HttpMethod.Post, path,
+            RoleGrant(await RoleIdAsync("Finance Manager"), Today.AddDays(3), Today.AddDays(9)), HttpStatusCode.Created);
         await SendAsync(admin, HttpMethod.Put, $"{path}/{Id(given)}/end",
-            new() { ["endNow"] = true, ["rowVersion"] = Version(longer) }, HttpStatusCode.OK);
+            new() { ["endNow"] = true, ["rowVersion"] = Version(shorter) }, HttpStatusCode.OK);
     }
 
     [Fact]
@@ -467,6 +470,29 @@ public sealed class AccessAdminTests(TestDatabase database, SharedApi shared) : 
             new() { ["endNow"] = true, ["rowVersion"] = Version(given) }, HttpStatusCode.OK);
         await ChangeAsync(admin, true, PermissionKeys.VehicleView, PermissionKeys.VendorBankManage, PermissionKeys.AuditView);
     }
+
+    /// <summary>Gives an important role, confirmed by a second admin.</summary>
+    private async Task<JsonElement> GiveAsync(HttpClient admin, string path, Dictionary<string, object?> grant)
+    {
+        var added = await SendAsync(admin, HttpMethod.Post, path, grant, HttpStatusCode.Created);
+        added.GetProperty("confirmation").GetString().Should().Be("Waiting");
+        await DecideAsync(await AdminAsync(), "Role", Id(added), true, HttpStatusCode.NoContent);
+        return (await admin.GetFromJsonAsync<JsonElement>(path)).EnumerateArray().Single(r => Id(r) == Id(added));
+    }
+
+    private static async Task<JsonElement?> WaitingAsync(HttpClient admin, string kind, long id)
+    {
+        var all = (await admin.GetFromJsonAsync<JsonElement>(Confirmations)).EnumerateArray().ToList();
+        var found = all.FindIndex(w => w.GetProperty("kind").GetString() == kind && Id(w) == id);
+        return found < 0 ? null : all[found];
+    }
+
+    private static async Task<JsonElement> DecideAsync(
+        HttpClient admin, string kind, long id, bool confirm, HttpStatusCode expected) =>
+        await SendAsync(admin, HttpMethod.Post, $"{Confirmations}/{kind}/{id}", new()
+        {
+            ["confirm"] = confirm, ["rowVersion"] = Version((await WaitingAsync(admin, kind, id))!.Value),
+        }, expected);
 
     private static long Id(JsonElement record) => record.GetProperty("id").GetInt64();
 

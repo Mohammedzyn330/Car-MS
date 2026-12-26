@@ -4,6 +4,7 @@ using Fems.Domain.Access;
 using Fems.Domain.Approvals;
 using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
+using Fems.Infrastructure.Access;
 using Fems.Infrastructure.Expenses;
 using Fems.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -182,12 +183,10 @@ public sealed class ApprovalRouter(FemsDbContext db, ICurrentUser currentUser, C
     {
         var today = clock.Today;
         return (
-            from assignment in db.UserRoleAssignments
+            from assignment in db.UserRoleAssignments.InForce(today)
             join role in db.Roles on assignment.RoleId equals role.Id
             join user in db.Users on assignment.UserId equals user.Id
-            where assignment.EndedAt == null && assignment.ValidFrom <= today
-                && (assignment.ValidTo == null || assignment.ValidTo >= today)
-                && role.IsActive && role.Permissions.Any(p => p.PermissionKey == permission)
+            where role.IsActive && role.Permissions.Any(p => p.PermissionKey == permission)
                 && user.IsActive
                 && (user.Employee == null || user.Employee.EmploymentStatus != EmploymentStatus.Left)
                 && (assignment.ScopeType == ScopeType.All

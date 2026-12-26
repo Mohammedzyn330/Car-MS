@@ -172,6 +172,12 @@ Both are approval steps in the default route (BRD §7.1). Each starter role has 
 
 ---
 
+## 4a. Roles that need a second admin (Q47)
+A role with one of these permissions works only after another admin confirmed it, and so does a new password for a user
+with such a role: every `admin.*`, `expense.approve`, `expense.approve.exception.invoice`, `finance.verify`,
+`finance.payment.prepare`, `finance.payment.record`, `finance.payment.adjust`, `finance.advance.reconcile`,
+`finance.fine.decide` and `vendor.bank.manage`. The list is `PermissionKeys.Important`.
+
 ## 5. Notes
 
 The amount limit for Management approval comes from the workflow setting; no number is set here.

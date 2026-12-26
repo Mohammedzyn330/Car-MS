@@ -22,6 +22,8 @@ interface DatedListProps<View extends DatedRow, Input extends PeriodInput> {
   empty: string
   name: (record: View) => string
   detail?: (record: View) => ReactNode
+  /** Says more than the dates, for example that it still waits for someone. */
+  tag?: (record: View) => ReactNode
   newInput: Partial<Input>
   /** The form fields above the two dates, or a function that places the dates itself. */
   fields: ReactNode | ((dates: (lastDayRequired: boolean) => ReactNode) => ReactNode)
@@ -36,7 +38,7 @@ const looks = { Active: 'good', Upcoming: 'waiting', Ended: 'off' } as const
 /** Records with dates. They can be added and ended; ended ones stay visible as history. */
 export function DatedList<View extends DatedRow, Input extends PeriodInput>(props: DatedListProps<View, Input>) {
   const {
-    resource, ownerId, title, help, addLabel, cannotAdd, empty, name, detail, newInput, fields, allowPast, needsLastDay,
+    resource, ownerId, title, help, addLabel, cannotAdd, empty, name, detail, tag, newInput, fields, allowPast, needsLastDay,
   } = props
   const { t } = useTranslation()
   const { message } = App.useApp()
@@ -86,7 +88,7 @@ export function DatedList<View extends DatedRow, Input extends PeriodInput>(prop
         {data?.map((record) => (
           <li key={record.id}>
             <div className="dated-text">
-              <strong>{name(record)}</strong> <StatusTag look={looks[record.status]} label={t(`period.${record.status}`)} />
+              <strong>{name(record)}</strong> {tag?.(record) ?? <StatusTag look={looks[record.status]} label={t(`period.${record.status}`)} />}
               {detail && <div>{detail(record)}</div>}
               <div className="secondary">
                 {t('period.from')} <bdi>{formatDate(record.validFrom)}</bdi>{' '}

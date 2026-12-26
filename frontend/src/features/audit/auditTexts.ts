@@ -64,6 +64,8 @@ export function valueLabel(t: TFunction, type: string, field: string, value: str
       return t(`attachmentKind.${value as keyof Texts['attachmentKind']}`)
     case 'ScanStatus':
       return t(`fileScan.${value as keyof Texts['fileScan']}`)
+    case 'Confirmation':
+      return t(`accessConfirmation.${value as keyof Texts['accessConfirmation']}`)
     case 'ScopeType':
       return t(`scope.${value as keyof Texts['scope']}`)
     case 'EmploymentStatus':

@@ -28,6 +28,9 @@ public static class RuleCodes
     public const string LastAdmin = "last_admin";
     public const string OwnRole = "own_role";
     public const string OwnRolePermissions = "own_role_permissions";
+    public const string GiveRoleAgain = "give_role_again";
+    public const string OtherAdminNeeded = "other_admin_needed";
+    public const string AccessAlreadyDecided = "access_already_decided";
     public const string AlreadyHasRole = "already_has_role";
     public const string OwnBackup = "own_backup";
     public const string YouAsBackup = "you_as_backup";

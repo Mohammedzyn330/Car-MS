@@ -41,6 +41,7 @@ internal sealed class AccessConfiguration
     public void Configure(EntityTypeBuilder<UserRoleAssignment> assignment)
     {
         assignment.Property(a => a.ScopeType).HasConversion<string>().HasMaxLength(20);
+        assignment.Property(a => a.Confirmation).HasConversion<string>().HasMaxLength(20);
         assignment.HasOne<User>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Restrict);
         assignment.HasOne<Role>().WithMany().HasForeignKey(a => a.RoleId).OnDelete(DeleteBehavior.Restrict);
         assignment.HasOne<Branch>().WithMany().HasForeignKey(a => a.BranchId).OnDelete(DeleteBehavior.Restrict);
