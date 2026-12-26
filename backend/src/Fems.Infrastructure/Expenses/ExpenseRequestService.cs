@@ -130,13 +130,7 @@ public sealed class ExpenseRequestService(
         var versions = await db.Set<ExpenseRequestVersion>().AsNoTracking()
             .Where(v => v.RequestId == id && v.VersionNo < request.CurrentVersion)
             .OrderByDescending(v => v.VersionNo).ToListAsync(cancellationToken);
-        return
-        [
-            .. versions.Select(v => (v.VersionNo, Sent: SentContent.Read(v))).Select(v => new EarlierVersion(
-                v.VersionNo, v.Sent.SubmittedAt, v.Sent.VehiclePlate,
-                new LookupReference(v.Sent.CategoryId, v.Sent.CategoryNameEn, v.Sent.CategoryNameAr), v.Sent.ExpenseDate,
-                v.Sent.TotalAmount, v.Sent.Remarks)),
-        ];
+        return [.. versions.Select(SentContent.ToEarlier)];
     }
 
     public async Task DeleteAsync(long id, byte[] rowVersion, CancellationToken cancellationToken)
@@ -324,8 +318,11 @@ public sealed class ExpenseRequestService(
         request.RequestNo ??= await RequestNumbers.NextAsync(
             db, clock.Today.Year, clock.UtcNow, currentUser.UserId, cancellationToken);
         // After the number: two that are sent together are now one after the other, so the second sees the first.
+        // It only marks the request; nothing is refused (BRD 6.3).
         request.DuplicateSuspected = request.RequestType == ExpenseRequestType.Reimbursement
-            && await LooksSentBeforeAsync(request, supplier ?? request.SupplierName, cancellationToken);
+            && (await db.FindSameReceiptAsync(request.Id, new ReceiptFacts(
+                supplier ?? request.SupplierName, request.InvoiceNumberKey,
+                request.InvoiceDate ?? request.ExpenseDate!.Value, request.TotalAmount!.Value), cancellationToken)).Count > 0;
 
         db.Add(new ExpenseRequestVersion
         {
@@ -343,35 +340,6 @@ public sealed class ExpenseRequestService(
                 Attachments = attachments,
             }),
         });
-    }
-
-    /// <summary>
-    /// Compares with everything that was sent, by anyone. It only marks the request; nothing is refused (BRD 6.3).
-    /// </summary>
-    private async Task<bool> LooksSentBeforeAsync(
-        ExpenseRequest request, string? supplierName, CancellationToken cancellationToken)
-    {
-        var sent = db.Set<ExpenseRequest>().Where(r => r.Id != request.Id && r.DeletedAt == null
-            && r.RequestType == ExpenseRequestType.Reimbursement && r.RequestStatus != RequestStatus.Draft);
-        var receipts = db.Set<ExpenseAttachment>()
-            .Where(a => a.Kind == AttachmentKind.Invoice && a.RemovedAt == null);
-        var ownFiles = receipts.Where(a => a.RequestId == request.Id).Select(a => a.File!.Sha256);
-        if (await receipts.AnyAsync(
-            a => ownFiles.Contains(a.File!.Sha256) && sent.Any(r => r.Id == a.RequestId), cancellationToken))
-        {
-            return true;
-        }
-
-        var own = new ReceiptFacts(supplierName, request.InvoiceNumberKey,
-            request.InvoiceDate ?? request.ExpenseDate!.Value, request.TotalAmount!.Value);
-        var candidates = await sent
-            .Where(r => (own.InvoiceNumberKey != null && r.InvoiceNumberKey == own.InvoiceNumberKey)
-                || (r.TotalAmount == own.Amount && (r.InvoiceDate ?? r.ExpenseDate) == own.Date))
-            .Select(r => new ReceiptFacts(
-                r.Supplier == null ? r.SupplierName : r.Supplier.Name, r.InvoiceNumberKey,
-                (r.InvoiceDate ?? r.ExpenseDate)!.Value, r.TotalAmount!.Value))
-            .ToListAsync(cancellationToken);
-        return candidates.Any(own.LooksLike);
     }
 
     private async Task SplitVatAsync(ExpenseRequest request, CancellationToken cancellationToken)

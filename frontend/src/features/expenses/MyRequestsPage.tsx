@@ -10,15 +10,11 @@ import { listRequests, openQuestion, type ExpenseRequest, type RequestType } fro
 import { toReference } from '../../services/pickLists'
 import { useCan } from '../session/SessionContext'
 import { ExpenseDrawer } from './ExpenseDrawer'
+import { statusLooks } from './looks'
 import { formatMoney } from './money'
 
 /** "Sent" is every request that is not a draft, whatever was decided. */
 type Filter = 'all' | 'draft' | 'sent'
-
-const statusLooks = {
-  Draft: 'info', Submitted: 'waiting', PendingApproval: 'waiting', CorrectionRequired: 'info', Resubmitted: 'waiting',
-  Approved: 'good', Rejected: 'bad',
-} as const
 
 /** The employee may still change it. */
 const isOpen = ({ status }: ExpenseRequest) => status === 'Draft' || status === 'CorrectionRequired'

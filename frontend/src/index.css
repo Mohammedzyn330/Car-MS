@@ -680,3 +680,94 @@ h2.ant-typography.receipt-title {
 .workflow-locked {
   margin-block-start: 24px;
 }
+
+/* Requests to approve */
+.waiting-count {
+  display: block;
+  margin-block-start: 4px;
+  color: #ad4e00;
+}
+
+.my-decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block-start: 4px;
+}
+
+.approval-head {
+  margin-block-end: 16px;
+  font-size: 16px;
+}
+
+.approval-amount {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.approval-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.receipt-image {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  margin-block-end: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.receipt-file.ant-btn {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  margin-block-end: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.same-receipts {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+}
+
+.fine .ant-radio-group {
+  display: grid;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+
+.fine textarea {
+  margin-block: 4px 12px;
+}
+
+.approval-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 767px) {
+  .approval-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .approval-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The main action gets the whole width. */
+  .approval-actions > .ant-btn-primary {
+    grid-column: 1 / -1;
+  }
+
+  .approval-actions > .ant-btn-dangerous {
+    grid-column: 1 / -1;
+  }
+}

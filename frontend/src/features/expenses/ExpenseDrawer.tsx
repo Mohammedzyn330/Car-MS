@@ -5,10 +5,9 @@ import { Alert, App, Button, Drawer, Form, Input, Select, Spin, Typography } fro
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DateField } from '../../components/DateField'
-import { companyToday, formatDate, formatMoment } from '../../components/dates'
+import { companyToday } from '../../components/dates'
 import { ErrorResult } from '../../components/ErrorResult'
 import { Field, NumberField, SwitchField, TextField } from '../../components/fields'
-import { StatusTag } from '../../components/StatusTag'
 import { FileButton } from '../../components/FileButton'
 import { useLoad } from '../../hooks/useLoad'
 import { toApiError, type ApiError } from '../../services/apiClient'
@@ -17,13 +16,8 @@ import {
   sendAnswer, submitRequest,
   type Attachment, type ExpenseChoices, type ExpenseInput, type ExpenseRequest, type RequestType,
 } from '../../services/expenses'
-import { toReference } from '../../services/pickLists'
 import { formatMoney } from './money'
-
-const actionLooks = {
-  Approve: 'good', Reject: 'bad', RequestCorrection: 'info', RequestInformation: 'waiting',
-  ProvideInformation: 'info', Resubmit: 'info', DecideFine: 'info',
-} as const
+import { Decisions, Details, EarlierList } from './RequestParts'
 
 interface Props {
   type: RequestType
@@ -118,82 +112,9 @@ function Answer({ request, onChange, onSent }: {
 }
 
 function EarlierVersions({ id }: { id: number }) {
-  const { t, i18n } = useTranslation()
   const { data, error, reload } = useLoad(useCallback(() => listEarlierVersions(id), [id]))
-  return (
-    <section className="decisions" aria-labelledby="earlier">
-      <Typography.Title level={2} className="drawer-heading" id="earlier">{t('expenses.earlier')}</Typography.Title>
-      {error && <ErrorResult error={error} onRetry={reload} />}
-      <ul>
-        {data?.map((version) => (
-          <li key={version.versionNo}>
-            <strong><bdi>{formatMoney(version.totalAmount)}</bdi></strong>
-            <div><bdi>{toReference(version.category, i18n.language).name}</bdi> · <bdi>{version.vehicle}</bdi></div>
-            {version.remarks && <p className="long-text"><bdi>{version.remarks}</bdi></p>}
-            <div className="secondary"><bdi>{formatMoment(version.sentAt)}</bdi></div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/** What the approvers said, newest first, because that is what the employee has to know. */
-function Decisions({ request }: { request: ExpenseRequest }) {
-  const { t } = useTranslation()
-  if (request.decisions.length === 0) return null
-  return (
-    <section className="decisions" aria-labelledby="decisions">
-      <Typography.Title level={2} className="drawer-heading" id="decisions">{t('expenses.decisions')}</Typography.Title>
-      <ul>
-        {request.decisions.toReversed().map(({ action, by, remarks, at, fineLiability }) => (
-          <li key={at}>
-            <StatusTag look={actionLooks[action]} label={t(`approvalAction.${action}`)} />
-            {fineLiability && <p><strong>{t(`fineLiability.${fineLiability}`)}</strong></p>}
-            {remarks && <p className="long-text"><bdi>{remarks}</bdi></p>}
-            <div className="secondary"><bdi>{by}</bdi> · <bdi>{formatMoment(at)}</bdi></div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/** What the server has, in words. */
-function Details({ request, withoutRemarks }: { request: ExpenseRequest; withoutRemarks?: boolean }) {
-  const { t, i18n } = useTranslation()
-  const advance = request.requestType === 'Advance'
-  const money = (amount: number | null) => (amount === null ? null : formatMoney(amount))
-  const rows: [string, string | null | undefined][] = [
-    [t('expenses.number'), request.requestNo],
-    [t('expenses.noReceiptReason'), request.invoiceExceptionReason],
-    [t('expenses.fine'), request.fineLiability && t(`fineLiability.${request.fineLiability}`)],
-    [t('expenses.invoiceNumber'), request.invoiceNumber],
-    [t('expenses.invoiceDate'), request.invoiceDate && formatDate(request.invoiceDate)],
-    [t('expenses.vehicle'), request.vehicle?.name],
-    [t('expenses.category'), request.category && toReference(request.category, i18n.language).name],
-    [t(advance ? 'expenses.expectedDate' : 'expenses.date'), request.expenseDate && formatDate(request.expenseDate)],
-    [t(advance ? 'expenses.advanceAmount' : 'expenses.amount'), request.totalAmount === null ? null : formatMoney(request.totalAmount)],
-    [t('expenses.hasVat'), advance || request.isInvoiceException ? null : t(request.hasVat ? 'assignmentTypes.yes' : 'assignmentTypes.no')],
-    [t('expenses.taxable'), request.vatRate === null ? null : money(request.taxableAmount)],
-    [t('expenses.vat', { rate: request.vatRate }), request.vatRate === null ? null : money(request.vatAmount)],
-    [t('expenses.supplier'), request.supplier?.name ?? request.supplierName],
-    [t('expenses.odometer'), request.odometer?.toLocaleString('en')],
-    [t(advance ? 'expenses.purpose' : 'expenses.remarks'), withoutRemarks ? null : request.remarks],
-  ]
-
-  return (
-    <dl className="request-details">
-      {rows.map(([label, value]) => value && (
-        <div key={label}>
-          <dt className="secondary">{label}</dt>
-          <dd className="long-text">
-            <bdi>{value}</bdi>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
+  if (error) return <ErrorResult error={error} onRetry={reload} />
+  return data ? <EarlierList title="expenses.earlier" versions={data} /> : null
 }
 
 function Attachments({ request, onRemove }: { request: ExpenseRequest; onRemove?: (file: Attachment) => void }) {
