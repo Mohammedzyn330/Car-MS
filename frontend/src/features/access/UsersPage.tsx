@@ -8,10 +8,12 @@ import { PickList } from '../../components/PickList'
 import { ResourcePage } from '../../components/ResourcePage'
 import { StatusTag } from '../../components/StatusTag'
 import { users, type User, type UserInput } from '../../services/access'
+import { useCurrentSession } from '../session/SessionContext'
 import { UserAccess } from './UserAccess'
 
 export function UsersPage() {
   const { t } = useTranslation()
+  const { email } = useCurrentSession()
   const [access, setAccess] = useState<{ user: User; reload: () => void }>()
 
   return (
@@ -56,8 +58,8 @@ export function UsersPage() {
         fields={(user) => (
           <>
             <EmailField name="email" label={t('field.email')} required />
-            <Field name="employeeId" label={t('users.employee')} help={t('users.employeeHelp')}>
-              <PickList kind="employees" current={user?.employee} />
+            <Field name="employeeId" label={t('users.employee')} help={t(user?.email === email ? 'error.own_employee_link.text' : 'users.employeeHelp')}>
+              <PickList kind="employees" current={user?.employee} disabled={user?.email === email} />
             </Field>
             <Field
               name="temporaryPassword"

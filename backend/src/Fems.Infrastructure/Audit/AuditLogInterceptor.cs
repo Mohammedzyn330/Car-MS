@@ -18,7 +18,7 @@ namespace Fems.Infrastructure.Audit;
 /// </summary>
 public sealed class AuditLogInterceptor(ICurrentUser currentUser, TimeProvider clock) : SaveChangesInterceptor
 {
-    private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    internal static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private sealed record Change(EntityEntry Entry, AuditAction Action, Dictionary<string, object?> Old);
 

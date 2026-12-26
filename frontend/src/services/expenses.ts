@@ -37,7 +37,7 @@ const choicesSchema = z.object({
   vehicles: z.array(referenceSchema),
   categories: z.array(z.object({
     id: z.number(), nameEn: z.string(), nameAr: z.string(), groupNameEn: optional, groupNameAr: optional,
-    vatByDefault: z.boolean(), requiresSupplier: z.boolean(),
+    vatByDefault: z.boolean(), requiresSupplier: z.boolean(), advanceNeedsQuotation: z.boolean(),
   })),
   suppliers: z.array(referenceSchema),
   advancesOpen: z.boolean(), advanceMaxAmount: z.number().nullable(),

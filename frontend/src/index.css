@@ -609,6 +609,23 @@ h2.ant-typography.receipt-title {
   .list-actions > .ant-btn {
     width: 100%;
   }
+
+  /* Long words such as "Not sent yet (12)" take two lines, so the count is never cut off. */
+  .request-filter .ant-segmented-item {
+    display: grid;
+    align-items: center;
+  }
+
+  .request-filter .ant-segmented-item-label {
+    overflow: visible;
+    min-height: 44px;
+    padding: 4px;
+    display: grid;
+    align-items: center;
+    line-height: 1.3;
+    text-overflow: clip;
+    white-space: normal;
+  }
 }
 
 .step-title {

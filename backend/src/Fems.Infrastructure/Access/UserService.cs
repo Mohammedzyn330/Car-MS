@@ -13,7 +13,8 @@ namespace Fems.Infrastructure.Access;
 
 /// <summary>Accounts belong to the whole company, so only an admin with the scope All sees and changes them.</summary>
 public sealed class UserService(
-    FemsDbContext db, IAccessService access, AdminGuard guard, UserManager<User> users, CompanyClock clock)
+    FemsDbContext db, IAccessService access, AdminGuard guard, UserManager<User> users, CompanyClock clock,
+    ICurrentUser currentUser)
     : MasterDataService<User, UserInput, UserView>(db, access)
 {
     protected override string[] ViewPermissions => [PermissionKeys.AdminUsersManage];
@@ -58,6 +59,12 @@ public sealed class UserService(
         if (await Db.Users.AnyAsync(u => u.NormalizedEmail == normalizedEmail && u.Id != user.Id, cancellationToken))
         {
             throw new RuleException(RuleCodes.Duplicate, "email");
+        }
+
+        // Whoever has another employee sees their requests, so another admin must do it (decision Q46).
+        if (user.Id != 0 && user.Id == currentUser.UserId && input.EmployeeId != user.EmployeeId)
+        {
+            throw new RuleException(RuleCodes.OwnEmployeeLink, "employeeId");
         }
 
         await guard.RememberAsync(cancellationToken);

@@ -46,7 +46,7 @@ export function CategoriesPage() {
           ),
         },
       ]}
-      newInput={{ isActive: true, vatApplicableByDefault: true, requiresSupplier: false, isFine: false }}
+      newInput={{ isActive: true, vatApplicableByDefault: true, requiresSupplier: false, advanceNeedsQuotation: false, isFine: false }}
       toInput={(category) => ({ ...category, parentId: category.parent?.id ?? null })}
       fields={(category) => <CategoryFields category={category} />}
     />
@@ -69,6 +69,7 @@ function CategoryFields({ category }: { category: Category | undefined }) {
       <TextField name="description" label={t('field.description')} maxLength={300} />
       <SwitchField name="vatApplicableByDefault" label={t('categories.vat')} help={t('categories.vatHelp')} />
       <SwitchField name="requiresSupplier" label={t('categories.supplier')} help={t('categories.supplierHelp')} />
+      <SwitchField name="advanceNeedsQuotation" label={t('categories.quotation')} help={t('categories.quotationHelp')} />
       {/* An item follows its group. */}
       {!parentId && <SwitchField name="isFine" label={t('categories.fine')} help={t('categories.fineHelp')} />}
       <SwitchField name="isActive" label={t('status.active')} />

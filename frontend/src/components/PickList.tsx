@@ -11,6 +11,7 @@ interface PickListProps {
   current?: Reference | null
   /** Only departments of this branch. */
   branchId?: number
+  disabled?: boolean
   // Set by the form.
   id?: string
   value?: number | null
@@ -20,7 +21,7 @@ interface PickListProps {
 }
 
 /** Chooses another record by name, and searches on the server. */
-export function PickList({ kind, current, branchId, id, value, onChange, onPick }: PickListProps) {
+export function PickList({ kind, current, branchId, disabled, id, value, onChange, onPick }: PickListProps) {
   const { t, i18n } = useTranslation()
   const { language } = i18n
   const [search, setSearch] = useState('')
@@ -39,6 +40,7 @@ export function PickList({ kind, current, branchId, id, value, onChange, onPick 
   return (
     <Select<number>
       id={id}
+      disabled={disabled}
       value={value ?? undefined}
       onChange={(next: number | undefined) => {
         const item = items.find(({ id }) => id === next)

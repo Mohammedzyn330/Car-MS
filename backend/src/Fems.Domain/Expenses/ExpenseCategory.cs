@@ -17,6 +17,9 @@ public sealed class ExpenseCategory : Lookup
     /// <summary>The employee must say which supplier or workshop it was.</summary>
     public bool RequiresSupplier { get; set; }
 
+    /// <summary>An advance needs a price quote before it is sent (decision Q55).</summary>
+    public bool AdvanceNeedsQuotation { get; set; }
+
     /// <summary>Someone must decide who pays a traffic fine (decision Q3). An item always follows its group.</summary>
     public bool IsFine { get; set; }
 

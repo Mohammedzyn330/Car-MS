@@ -97,6 +97,14 @@ describe('users and roles', () => {
     expect(screen.getByRole('button', { name: /end now/i })).toBeInTheDocument()
   })
 
+  it('does not let an admin choose the employee of their own sign-in', async () => {
+    stubApi(() => Response.json(user), { ...session, email: user.email, permissions })
+    open('/users')
+    await clickButton(/edit/i)
+    expect(await screen.findByLabelText('Employee')).toBeDisabled()
+    expect(screen.getByText(/Another administrator must do it/)).toBeInTheDocument()
+  })
+
   it('gives a role from today, and ends one after a question', async () => {
     const saved = stubApi((path) =>
       path.endsWith('/end') ? Response.json({ code: 'last_admin' }, { status: 409 }) : Response.json(grant),
