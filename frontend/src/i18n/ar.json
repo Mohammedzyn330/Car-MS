@@ -290,6 +290,14 @@
     "priority_taken": {
       "title": "هذه الأولوية مستخدمة",
       "text": "أعط كل شرط رقم أولوية خاصًا به."
+    },
+    "not_waiting_for_you": {
+      "title": "هذا الطلب لم يعد بانتظارك",
+      "text": "قرر شخص آخر، أو تغيّر الطلب. افتحه مرة أخرى لترى ما حدث."
+    },
+    "reason_needed": {
+      "title": "يرجى كتابة السبب",
+      "text": "يحتاج الموظف إلى معرفة السبب."
     }
   },
   "menu": {
@@ -690,7 +698,8 @@
       "ExpenseAttachment": "ملف الطلب",
       "ApprovalWorkflow": "مسار اعتماد",
       "ApprovalWorkflowRule": "شرط مسار",
-      "ApprovalWorkflowStep": "خطوة مسار"
+      "ApprovalWorkflowStep": "خطوة مسار",
+      "ApprovalHistory": "قرار بشأن طلب"
     },
     "reason": {
       "UnknownEmail": "لا يوجد حساب بهذا البريد",
@@ -814,7 +823,12 @@
       "StepOrder": "رقم الخطوة",
       "ApproverType": "المعتمِد",
       "ScopeRule": "من أصحاب هذا الدور",
-      "WorkflowId": "المسار"
+      "WorkflowId": "المسار",
+      "ActorUserId": "صاحب القرار",
+      "OnBehalfOfUserId": "بديلًا عن",
+      "Action": "القرار",
+      "FromStatus": "الحالة قبل",
+      "ToStatus": "الحالة بعد"
     }
   },
   "menuGroup": {
@@ -902,11 +916,16 @@
     "stepAmount": "المبلغ",
     "stepCheck": "راجع وأرسل",
     "all": "الكل",
-    "noneHere": "لا يوجد شيء هنا."
+    "noneHere": "لا يوجد شيء هنا.",
+    "decisions": "القرارات"
   },
   "requestStatus": {
     "Draft": "لم يُرسل بعد",
-    "Submitted": "تم الإرسال"
+    "Submitted": "تم الإرسال",
+    "PendingApproval": "قيد الاعتماد",
+    "CorrectionRequired": "يرجى التصحيح",
+    "Approved": "معتمد",
+    "Rejected": "مرفوض"
   },
   "requestType": {
     "Reimbursement": "تعويض",
@@ -967,5 +986,11 @@
     "Any": "أي فرع",
     "SameBranch": "نفس الفرع",
     "SameDepartment": "نفس القسم"
+  },
+  "approvalAction": {
+    "Approve": "تم الاعتماد",
+    "Reject": "تم الرفض",
+    "RequestCorrection": "أُعيد للتصحيح",
+    "RequestInformation": "طُلبت معلومات"
   }
 }

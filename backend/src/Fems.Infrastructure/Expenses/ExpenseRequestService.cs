@@ -6,6 +6,7 @@ using Fems.Application.Expenses;
 using Fems.Application.Files;
 using Fems.Application.Organization;
 using Fems.Application.Settings;
+using Fems.Domain.Approvals;
 using Fems.Domain.Common;
 using Fems.Domain.Expenses;
 using Fems.Domain.Organization;
@@ -429,5 +430,11 @@ public sealed class ExpenseRequestService(
         db.Set<ExpenseAttachment>().Where(a => a.RequestId == r.Id && a.RemovedAt == null).OrderBy(a => a.Id)
             .Select(a => new AttachmentView(a.Id, a.Kind, a.File!.OriginalName)).ToList(),
         r.CreatedAt, r.SubmittedAt, r.RowVersion,
-        r.InvoiceNumber, r.InvoiceDate, r.DuplicateSuspected);
+        r.InvoiceNumber, r.InvoiceDate, r.DuplicateSuspected,
+        (from h in db.Set<ApprovalHistory>()
+            join u in db.Users on h.ActorUserId equals u.Id
+            where h.RequestId == r.Id
+            orderby h.Id
+            select new RequestDecision(
+                h.Action, u.Employee == null ? u.Email : u.Employee.Name, h.Remarks, h.CreatedAt)).ToList());
 }

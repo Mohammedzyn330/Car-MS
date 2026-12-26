@@ -15,7 +15,20 @@ public enum ExpenseRequestType
 public enum RequestStatus
 {
     Draft,
+
+    /// <summary>Sent; no approver has decided yet.</summary>
     Submitted,
+
+    /// <summary>At least one approver agreed, and another one still has to.</summary>
+    PendingApproval,
+
+    /// <summary>An approver sent it back to the employee.</summary>
+    CorrectionRequired,
+
+    /// <summary>Everyone agreed. This is not a payment.</summary>
+    Approved,
+
+    Rejected,
 }
 
 /// <summary>A claim for money. While it is a draft, most of it may still be empty.</summary>

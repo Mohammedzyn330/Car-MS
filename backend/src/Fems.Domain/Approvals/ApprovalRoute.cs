@@ -16,6 +16,11 @@ public sealed class ApprovalRouteSnapshot : Entity
     /// <summary>One version of a route; it is never changed.</summary>
     public required long WorkflowId { get; init; }
 
+    // Where the employee worked when it was sent. An employee who moves does not take the request along.
+    public required long BranchId { get; init; }
+
+    public required long DepartmentId { get; init; }
+
     public ICollection<ApprovalStep> Steps { get; init; } = [];
 }
 
@@ -28,6 +33,10 @@ public enum ApprovalStepState
 
     /// <summary>The requester would have to approve it. The next step does.</summary>
     Skipped,
+
+    Approved,
+
+    Rejected,
 }
 
 public sealed class ApprovalStep : Entity

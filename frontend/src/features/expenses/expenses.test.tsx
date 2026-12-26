@@ -8,7 +8,7 @@ const draft = {
   id: 3, requestNo: null, requestType: 'Reimbursement', status: 'Draft', vehicle: null, category: null, expenseDate: null, totalAmount: null, hasVat: false, odometer: null,
   vatRate: null, taxableAmount: null, vatAmount: null,
   supplier: null, supplierName: null, remarks: null, attachments: [], createdAt: '2026-01-02T10:00:00Z',
-  submittedAt: null, rowVersion: 'AAE=', invoiceNumber: null, invoiceDate: null, duplicateSuspected: false,
+  submittedAt: null, rowVersion: 'AAE=', invoiceNumber: null, invoiceDate: null, duplicateSuspected: false, decisions: [],
 }
 const sent = {
   ...draft, duplicateSuspected: true, id: 4, requestNo: 'REQ-2026-000007', status: 'Submitted', category: { id: 1, nameEn: 'Diesel', nameAr: 'ديزل' }, totalAmount: 230.5,
@@ -73,6 +73,28 @@ describe('my requests', () => {
     expect(within(drawer).getByText('SAR 30.07')).toBeInTheDocument()
     expect(within(drawer).getByRole('link', { name: /bill\.pdf/ })).toHaveAttribute('href', '/api/expense-requests/4/attachments/9')
     expect(within(drawer).queryByRole('button', { name: /Save for later|Remove|Delete/ })).not.toBeInTheDocument()
+  })
+
+  it('shows what the approvers decided and why, and counts every sent request as sent', async () => {
+    const decision = { by: 'Omar Ali', at: '2026-01-03T10:00:00Z', remarks: null }
+    stubApi([draft, sent, {
+      ...sent, id: 5, status: 'Rejected', totalAmount: 99, duplicateSuspected: false,
+      decisions: [
+        { ...decision, action: 'RequestInformation', remarks: 'Which trip?' },
+        { ...decision, action: 'Reject', remarks: 'Private trip', at: '2026-01-04T10:00:00Z' },
+      ],
+    }])
+    open()
+    expect(await screen.findByText('Rejected')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Sent (2)'))
+    expect(screen.queryByText('No amount yet')).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: /View/ })[1])
+
+    const decisions = await screen.findByRole('region', { name: 'Decisions' })
+    const items = within(decisions).getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent(/Rejected.*Private trip.*Omar Ali · 04\/01\/2026, 13:00/)
+    expect(items[1]).toHaveTextContent(/Asked for information.*Which trip\?/)
   })
 
   it('shows only the requests of the chosen status', async () => {

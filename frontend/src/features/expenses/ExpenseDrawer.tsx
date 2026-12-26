@@ -5,9 +5,10 @@ import { Alert, App, Button, Drawer, Form, Input, Select, Spin, Typography } fro
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DateField } from '../../components/DateField'
-import { companyToday, formatDate } from '../../components/dates'
+import { companyToday, formatDate, formatMoment } from '../../components/dates'
 import { ErrorResult } from '../../components/ErrorResult'
 import { Field, NumberField, SwitchField, TextField } from '../../components/fields'
+import { StatusTag } from '../../components/StatusTag'
 import { FileButton } from '../../components/FileButton'
 import { useLoad } from '../../hooks/useLoad'
 import { toApiError, type ApiError } from '../../services/apiClient'
@@ -17,6 +18,10 @@ import {
 } from '../../services/expenses'
 import { toReference } from '../../services/pickLists'
 import { formatMoney } from './money'
+
+const actionLooks = {
+  Approve: 'good', Reject: 'bad', RequestCorrection: 'info', RequestInformation: 'waiting',
+} as const
 
 interface Props {
   type: RequestType
@@ -52,9 +57,30 @@ function Sent({ request }: { request: ExpenseRequest }) {
       {request.duplicateSuspected && (
         <Alert className="form-message" type="warning" showIcon title={t('expenses.duplicate')} />
       )}
+      <Decisions request={request} />
       <Details request={request} />
       <Attachments request={request} />
     </>
+  )
+}
+
+/** What the approvers said, newest first, because that is what the employee has to know. */
+function Decisions({ request }: { request: ExpenseRequest }) {
+  const { t } = useTranslation()
+  if (request.decisions.length === 0) return null
+  return (
+    <section className="decisions" aria-labelledby="decisions">
+      <Typography.Title level={2} className="drawer-heading" id="decisions">{t('expenses.decisions')}</Typography.Title>
+      <ul>
+        {request.decisions.toReversed().map(({ action, by, remarks, at }) => (
+          <li key={at}>
+            <StatusTag look={actionLooks[action]} label={t(`approvalAction.${action}`)} />
+            {remarks && <p className="long-text"><bdi>{remarks}</bdi></p>}
+            <div className="secondary"><bdi>{by}</bdi> · <bdi>{formatMoment(at)}</bdi></div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

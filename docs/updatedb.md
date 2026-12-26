@@ -25,6 +25,28 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-26 · Iqra · AddApprovalHistory
+- **Task:** TASKS.md #3.3 — approve, reject, send back, ask for information
+- **Apply:** the command above. Routes that exist already get the branch and department where the employee works today
+- **Added tables:**
+  - `ApprovalHistory` — what an approver decided. A trigger refuses changes and deletes
+    - `Id` bigint, NOT NULL, PK, identity
+    - `RequestId` bigint, NOT NULL, FK `ExpenseRequests`
+    - `StepId` bigint, NOT NULL, FK `ApprovalSteps`
+    - `StepOrder` int, NOT NULL — the approval level
+    - `ActorUserId` bigint, NOT NULL, FK `Users`
+    - `OnBehalfOfUserId` bigint, NULL, FK `Users` — filled when a backup decided
+    - `Action` nvarchar(30), NOT NULL — Approve, Reject, RequestCorrection or RequestInformation
+    - `FromStatus`, `ToStatus` nvarchar(30), NOT NULL
+    - `Remarks` nvarchar(1000), NULL — only allowed to be empty for Approve
+    - `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy`, `RowVersion` — as in every table
+- **Added / changed columns on existing tables:**
+  - `ApprovalRouteSnapshots.BranchId` bigint, NOT NULL, FK `Branches` — where the employee worked when it was sent
+  - `ApprovalRouteSnapshots.DepartmentId` bigint, NOT NULL, FK `Departments`
+  - `ExpenseRequests.RequestStatus` — no change of the column; new values PendingApproval, CorrectionRequired, Approved, Rejected
+  - `ApprovalSteps.State` — no change of the column; new values Approved, Rejected
+- **Removed:** none
+
 ### 2026-12-26 · Iqra · AddApprovalRouteSnapshots
 - **Task:** TASKS.md #3.2 — the approval route of a request, kept when it is sent
 - **Apply:** the command above
