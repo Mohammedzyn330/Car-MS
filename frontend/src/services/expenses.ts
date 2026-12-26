@@ -6,20 +6,27 @@ const optional = z.string().nullable()
 const attachmentSchema = z.object({ id: z.number(), kind: z.enum(['Invoice', 'Support']), fileName: z.string() })
 export type Attachment = z.infer<typeof attachmentSchema>
 
-const fineSchema = z.enum(['Undecided', 'UnderInvestigation', 'CompanyCost', 'EmployeeLiability']).nullable()
+export const fineSchema = z.enum(['Undecided', 'UnderInvestigation', 'CompanyCost', 'EmployeeLiability']).nullable()
+
+export const statusSchema =
+  z.enum(['Draft', 'Submitted', 'PendingApproval', 'CorrectionRequired', 'Resubmitted', 'Approved', 'Rejected'])
+
+export const decisionSchema = z.object({
+  action: z.enum([
+    'Approve', 'Reject', 'RequestCorrection', 'RequestInformation', 'ProvideInformation', 'Resubmit', 'DecideFine',
+  ]),
+  by: z.string(), remarks: optional, at: z.string(), fineLiability: fineSchema,
+})
 
 const requestSchema = z.object({
   id: z.number(), requestNo: z.string().nullable(), requestType: z.enum(['Reimbursement', 'Advance']), 
-  status: z.enum(['Draft', 'Submitted', 'PendingApproval', 'CorrectionRequired', 'Resubmitted', 'Approved', 'Rejected']), vehicle: referenceSchema.nullable(),
+  status: statusSchema, vehicle: referenceSchema.nullable(),
   category: lookupSchema.nullable(), expenseDate: optional, totalAmount: z.number().nullable(), hasVat: z.boolean(),
   vatRate: z.number().nullable(), taxableAmount: z.number().nullable(), vatAmount: z.number().nullable(),
   odometer: z.number().nullable(), supplier: referenceSchema.nullable(), supplierName: optional, remarks: optional,
   attachments: z.array(attachmentSchema), createdAt: z.string(), submittedAt: optional, rowVersion: z.string(),
   invoiceNumber: optional, invoiceDate: optional, duplicateSuspected: z.boolean(),
-  decisions: z.array(z.object({
-    action: z.enum(['Approve', 'Reject', 'RequestCorrection', 'RequestInformation', 'ProvideInformation', 'Resubmit', 'DecideFine']),
-    by: z.string(), remarks: optional, at: z.string(), fineLiability: fineSchema,
-  })),
+  decisions: z.array(decisionSchema),
   currentVersion: z.number(), isInvoiceException: z.boolean(), invoiceExceptionReason: optional, fineLiability: fineSchema,
 })
 export type ExpenseRequest = z.infer<typeof requestSchema>
@@ -70,7 +77,7 @@ export const submitRequest = ({ id, rowVersion }: ExpenseRequest) =>
   request(`${path}/${id}/submit`, { method: 'POST', body: { rowVersion }, parse })
 
 /** The question of an approver, as long as nobody answered it or decided after it. The server checks it again. */
-export function openQuestion({ status, decisions }: ExpenseRequest) {
+export function openQuestion({ status, decisions }: Pick<ExpenseRequest, 'status' | 'decisions'>) {
   const last = decisions.findLast(({ action }) => action !== 'DecideFine')
   const waits = status === 'Submitted' || status === 'PendingApproval' || status === 'Resubmitted'
   return waits && last?.action === 'RequestInformation' ? last : undefined
@@ -79,10 +86,12 @@ export function openQuestion({ status, decisions }: ExpenseRequest) {
 export const sendAnswer = (id: number, text: string) =>
   request(`${path}/${id}/answer`, { method: 'POST', body: { text }, parse })
 
-const versionSchema = z.object({
+export const versionSchema = z.object({
   versionNo: z.number(), sentAt: z.string(), vehicle: z.string(), category: lookupSchema, expenseDate: z.string(),
   totalAmount: z.number(), remarks: optional,
 })
+
+export type EarlierVersion = z.infer<typeof versionSchema>
 
 export const listEarlierVersions = (id: number) =>
   request(`${path}/${id}/versions`, { parse: (body) => z.array(versionSchema).parse(body) })

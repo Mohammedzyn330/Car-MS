@@ -1,8 +1,9 @@
 import {
-  ApartmentOutlined, AppstoreOutlined, AuditOutlined, BankOutlined, CarOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
+  ApartmentOutlined, AppstoreOutlined, AuditOutlined, BankOutlined, CarOutlined, CheckSquareOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
   TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined, WalletOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
+import { ToApprovePage } from '../features/approvals/ToApprovePage'
 import { WorkflowsPage } from '../features/approvals/WorkflowsPage'
 import { RolesPage } from '../features/access/RolesPage'
 import { MyRequestsPage } from '../features/expenses/MyRequestsPage'
@@ -34,6 +35,10 @@ export interface PageInfo {
 const masters = ['admin.masters.manage']
 
 export const pages: PageInfo[] = [
+  {
+    group: 'expenses', path: '/to-approve', label: 'toApprove', icon: <CheckSquareOutlined />,
+    permissions: ['expense.approve'], element: <ToApprovePage />,
+  },
   {
     group: 'expenses', path: '/my-requests', label: 'myRequests', icon: <WalletOutlined />,
     permissions: ['expense.create', 'expense.view.own'], element: <MyRequestsPage />,

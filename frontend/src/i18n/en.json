@@ -337,7 +337,8 @@
     "auditLog": "Activity log",
     "profile": "My profile",
     "myRequests": "My requests",
-    "approvalRoutes": "Approval routes"
+    "approvalRoutes": "Approval routes",
+    "toApprove": "To approve"
   },
   "list": {
     "search": "Search",
@@ -955,7 +956,8 @@
     "noReceiptHelp": "Only if you cannot get one. The Finance Manager has to allow it.",
     "noReceiptReason": "Why is there no receipt?",
     "fine": "Who pays the fine",
-    "paidHelp": "The total you paid."
+    "paidHelp": "The total you paid.",
+    "paidOn": "Date paid"
   },
   "requestStatus": {
     "Draft": "Not sent yet",
@@ -1040,5 +1042,67 @@
     "UnderInvestigation": "Being checked",
     "CompanyCost": "The company pays",
     "EmployeeLiability": "The employee pays"
+  },
+  "approvals": {
+    "title": "To approve",
+    "waiting": "Waiting for you",
+    "decided": "Decided by you",
+    "nothingWaits": "Nothing waits for you.",
+    "nothingDecided": "You have not decided anything yet.",
+    "count": "{{number}} waiting",
+    "check": "Check",
+    "sentOn": "Sent on",
+    "you": "You:",
+    "noReceipt": "No receipt",
+    "sameReceipt": "Receipt sent before?",
+    "sameReceiptHelp": "This looks like the receipt of another request. Compare them before you approve.",
+    "fine": "Traffic fine",
+    "waitsForAnswer": "Waiting for an answer",
+    "youAllow": "When you approve, you also allow the missing receipt.",
+    "othersAllow": "The Finance Manager still has to allow the missing receipt.",
+    "files": "Receipt and files",
+    "noFiles": "No files were added.",
+    "steps": "Who approves",
+    "step": {
+      "Waiting": "Comes later",
+      "Active": "Decides now",
+      "Skipped": "Not needed",
+      "Approved": "Approved",
+      "Rejected": "Rejected"
+    },
+    "earlier": "What was sent before",
+    "onBehalfOf": "In place of",
+    "approve": "Approve",
+    "reject": "Reject",
+    "sendBack": "Send back",
+    "ask": "Ask a question",
+    "whoPays": "Who pays the fine?",
+    "fineReason": "Why?",
+    "saveFine": "Save this decision",
+    "fineFirst": "First decide who pays the fine. You can approve when the company pays.",
+    "reason": {
+      "Reject": {
+        "title": "Reject this request?",
+        "label": "Why? The employee will read this.",
+        "ok": "Reject"
+      },
+      "RequestCorrection": {
+        "title": "Send back to correct",
+        "label": "What has to be changed? The employee will read this.",
+        "ok": "Send back"
+      },
+      "RequestInformation": {
+        "title": "Ask a question",
+        "label": "What do you want to know?",
+        "ok": "Send question"
+      }
+    },
+    "done": {
+      "Approve": "Approved",
+      "Reject": "Rejected",
+      "RequestCorrection": "Sent back to the employee",
+      "RequestInformation": "Your question was sent",
+      "DecideFine": "Saved"
+    }
   }
 }
