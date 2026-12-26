@@ -1,0 +1,17 @@
+using Fems.Application.Common;
+using Fems.Application.Vehicles;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Fems.Infrastructure.Vehicles;
+
+public static class VehiclesExtensions
+{
+    public static IServiceCollection AddFemsVehicles(this IServiceCollection services) => services
+        .AddScoped<VehicleAccess>()
+        .AddScoped<IMasterDataService<VehicleTypeInput, VehicleTypeView>, VehicleTypeService>()
+        .AddScoped<IMasterDataService<VehicleAssignmentTypeInput, VehicleAssignmentTypeView>, VehicleAssignmentTypeService>()
+        .AddScoped<IMasterDataService<VehicleInput, VehicleView>, VehicleService>()
+        .AddScoped<IDatedRecordService<VehicleAssignmentInput, VehicleAssignmentView>, VehicleAssignmentService>()
+        .AddScoped<IVehicleDocumentService, VehicleDocumentService>()
+        .AddScoped<IVehicleFileService, VehicleFileService>();
+}

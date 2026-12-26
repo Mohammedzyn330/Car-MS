@@ -1,0 +1,857 @@
+{
+  "app": {
+    "name": "Fleet Expenses",
+    "language": "Language",
+    "loading": "Loading…",
+    "signOut": "Sign out"
+  },
+  "login": {
+    "title": "Sign in",
+    "email": "Email",
+    "emailMissing": "Write your email",
+    "emailWrong": "This is not a full email. Example: name@gmail.com",
+    "password": "Password",
+    "passwordMissing": "Write your password",
+    "submit": "Sign in",
+    "forgot": "Forgot your password? Ask your administrator.",
+    "expired": "You were signed out. Please sign in again."
+  },
+  "home": {
+    "title": "Welcome",
+    "noAccess": "You have no access yet. Ask your administrator to give you a role."
+  },
+  "error": {
+    "tryAgain": "Try again",
+    "reference": "Reference for support:",
+    "unexpected_error": {
+      "title": "Something went wrong",
+      "text": "Try again. If it happens again, contact support."
+    },
+    "bad_request": {
+      "title": "The request was not accepted",
+      "text": "Check what you wrote and try again."
+    },
+    "server_unreachable": {
+      "title": "Cannot reach the system",
+      "text": "Check your internet connection and try again."
+    },
+    "unauthorized": {
+      "title": "You are signed out",
+      "text": "Sign in again to continue."
+    },
+    "forbidden": {
+      "title": "You do not have access",
+      "text": "Ask your administrator if you need it."
+    },
+    "invalid_credentials": {
+      "title": "Wrong email or password",
+      "text": "Check both and try again. After too many wrong tries the account is locked."
+    },
+    "account_locked": {
+      "title": "Your account is locked",
+      "text": "There were too many wrong tries. Minutes to wait: {{minutes}}. Then try again."
+    },
+    "account_deactivated": {
+      "title": "Your account is not active",
+      "text": "Ask your administrator to activate it."
+    },
+    "too_many_requests": {
+      "title": "Too many tries",
+      "text": "Wait one minute, then try again."
+    },
+    "not_found": {
+      "title": "Not found",
+      "text": "It may have been removed, or you do not have access to it."
+    },
+    "duplicate": {
+      "title": "Already used",
+      "text": "This is already used. Write a different one."
+    },
+    "changed_by_someone_else": {
+      "title": "Someone else changed this",
+      "text": "Close this form, open it again and repeat your change."
+    },
+    "unknown_reference": {
+      "title": "A choice is not valid any more",
+      "text": "Choose again from the lists and save."
+    },
+    "outside_your_scope": {
+      "title": "Outside your area",
+      "text": "You can only work with your own branch or department."
+    },
+    "department_not_in_branch": {
+      "title": "Department and branch do not match",
+      "text": "The department and the employees must be in the same branch."
+    },
+    "own_manager": {
+      "title": "Wrong manager",
+      "text": "An employee cannot report to themselves. Choose someone else."
+    },
+    "invalid_iban": {
+      "title": "Wrong IBAN",
+      "text": "The IBAN has a typing mistake. Check every character."
+    },
+    "wrong_password": {
+      "title": "Wrong password",
+      "text": "This is not the current password. Check it and try again."
+    },
+    "weak_password": {
+      "title": "Password too easy",
+      "text": "Use at least 8 characters, with letters and numbers."
+    },
+    "same_password": {
+      "title": "Same password",
+      "text": "Choose a password different from the current one."
+    },
+    "last_admin": {
+      "title": "This is the last administrator",
+      "text": "First give another user full administrator access without an end date. Then try again."
+    },
+    "own_role": {
+      "title": "Ask another administrator",
+      "text": "You cannot give yourself a role or make it last longer. Another administrator must do it."
+    },
+    "own_role_permissions": {
+      "title": "Ask another administrator",
+      "text": "You have this role yourself, so you cannot add permissions to it. An administrator without this role must do it."
+    },
+    "already_has_role": {
+      "title": "The user already has this role",
+      "text": "They have this role for the same data on these days. Change the existing one instead."
+    },
+    "own_backup": {
+      "title": "Choose someone else",
+      "text": "A user cannot be their own backup."
+    },
+    "backup_overlaps": {
+      "title": "There is already a backup",
+      "text": "There is a backup on these days. End it first, or choose other days."
+    },
+    "date_in_past": {
+      "title": "The day has passed",
+      "text": "Choose today or a later day."
+    },
+    "end_before_start": {
+      "title": "Wrong last day",
+      "text": "The last day cannot be before the first day."
+    },
+    "already_ended": {
+      "title": "Already ended",
+      "text": "This has ended and cannot change any more. Add a new one."
+    },
+    "date_in_future": {
+      "title": "The day has not come yet",
+      "text": "Choose today or an earlier day."
+    },
+    "invalid_plate": {
+      "title": "Wrong plate number",
+      "text": "Write the letters and numbers of the plate."
+    },
+    "odometer_date_needed": {
+      "title": "Day of the reading is missing",
+      "text": "Choose the day when the odometer was read."
+    },
+    "vehicle_still_assigned": {
+      "title": "Employees still have this vehicle",
+      "text": "Open \"Drivers\" and end their assignments first. Then try again."
+    },
+    "vehicle_not_in_use": {
+      "title": "This vehicle is not in use",
+      "text": "It is inactive or disposed. Change its status first."
+    },
+    "already_assigned": {
+      "title": "The employee already has this vehicle",
+      "text": "They have this vehicle on these days. Change the existing assignment instead."
+    },
+    "already_has_main_user": {
+      "title": "There is already a main driver",
+      "text": "Another employee is the main driver on these days. Turn this off, or end the other one first."
+    },
+    "late_entry_reason": {
+      "title": "A reason is needed",
+      "text": "The first day has passed. Write why you add this late."
+    },
+    "other_branch_reason": {
+      "title": "A reason is needed",
+      "text": "The employee works in another branch. Write why they need this vehicle."
+    },
+    "last_day_needed": {
+      "title": "The last day is missing",
+      "text": "This type of assignment needs a last day. Choose one."
+    },
+    "document_name_needed": {
+      "title": "The document name is missing",
+      "text": "Write what this document is."
+    },
+    "renewal_not_later": {
+      "title": "Check the expiry day",
+      "text": "The new document must expire later than the current one. To fix a mistake, use \"Correct\"."
+    },
+    "only_two_levels": {
+      "title": "This group cannot be chosen",
+      "text": "A category is a main group, or it belongs to a main group. A group that has its own categories cannot move below another one."
+    },
+    "invalid_setting": {
+      "title": "This value is not allowed",
+      "text": "Check the value and try again."
+    },
+    "file_empty": {
+      "title": "The file is empty",
+      "text": "Choose another file."
+    },
+    "file_too_large": {
+      "title": "The file is too large",
+      "text": "Choose a smaller file, or take the photo again."
+    },
+    "file_type": {
+      "title": "This kind of file is not allowed",
+      "text": "Choose a PDF, JPG or PNG file. A photo must be JPG or PNG."
+    },
+    "no_employee": {
+      "title": "Your sign-in is not linked to an employee",
+      "text": "Ask your administrator to link it in “Users”."
+    },
+    "not_draft": {
+      "title": "This request was already sent",
+      "text": "It cannot be changed. Close and look at your list again."
+    },
+    "amount_wrong": {
+      "title": "This amount is not right",
+      "text": "Write a number above 0 with at most 2 digits after the point."
+    },
+    "needed_to_submit": {
+      "title": "Something is missing",
+      "text": "Fill this in before you send."
+    },
+    "invoice_needed": {
+      "title": "The receipt is missing",
+      "text": "Add the receipt in step 1, then send again."
+    },
+    "vehicle_not_active": {
+      "title": "This vehicle is not in use",
+      "text": "Its status does not allow a new expense. Ask your administrator."
+    },
+    "vehicle_not_authorized": {
+      "title": "This vehicle was not assigned to you on that day",
+      "text": "Check the vehicle and the date, or ask your administrator."
+    },
+    "invoice_not_for_advance": {
+      "title": "No receipt yet",
+      "text": "For an advance, add the receipt after you have paid."
+    },
+    "advance_not_set_up": {
+      "title": "Advances are not open yet",
+      "text": "Ask your administrator to set them up."
+    },
+    "above_advance_limit": {
+      "title": "This is more than an advance can be",
+      "text": "Ask for a smaller amount."
+    }
+  },
+  "menu": {
+    "title": "Menu",
+    "home": "Home",
+    "employees": "Employees",
+    "branches": "Branches",
+    "departments": "Departments",
+    "vendors": "Vendors",
+    "users": "Users",
+    "roles": "Roles",
+    "vehicles": "Vehicles",
+    "vehicleTypes": "Vehicle types",
+    "assignmentTypes": "Assignment types",
+    "categories": "Expense categories",
+    "settings": "Settings",
+    "auditLog": "Activity log",
+    "profile": "My profile",
+    "myRequests": "My requests"
+  },
+  "list": {
+    "search": "Search",
+    "searchNameCode": "Search by name or code",
+    "showInactive": "Show inactive too",
+    "empty": "Nothing here yet",
+    "edit": "Edit",
+    "comma": ", "
+  },
+  "form": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Saved",
+    "required": "Please fill this in",
+    "choose": "Choose",
+    "nothingFound": "Nothing found",
+    "numberWrong": "Write a number from {{min}} to {{max}}, with at most {{decimals}} digits after the point",
+    "wholeNumberWrong": "Write a whole number from {{min}} to {{max}}",
+    "phoneWrong": "Write a phone number, for example +966500000000"
+  },
+  "field": {
+    "code": "Code",
+    "name": "Name",
+    "fullName": "Full name",
+    "address": "Address",
+    "phone": "Phone",
+    "mobile": "Mobile",
+    "email": "Email",
+    "manager": "Manager",
+    "status": "Status",
+    "branch": "Branch",
+    "department": "Department",
+    "employeeNo": "Employee number",
+    "jobTitle": "Job title",
+    "reportingManager": "Reports to",
+    "type": "Type",
+    "vatNumber": "VAT number",
+    "contactName": "Contact person",
+    "bankName": "Bank",
+    "accountName": "Account name",
+    "iban": "IBAN",
+    "description": "Description",
+    "nameEn": "Name in English",
+    "nameAr": "Name in Arabic"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "employmentStatus": {
+    "Active": "Working",
+    "OnLeave": "On leave",
+    "Left": "Left the company"
+  },
+  "vendorType": {
+    "Workshop": "Workshop",
+    "Supplier": "Supplier",
+    "Other": "Other"
+  },
+  "branches": {
+    "title": "Branches",
+    "add": "Add branch",
+    "codeHelp": "A short code, for example RUH"
+  },
+  "departments": {
+    "title": "Departments",
+    "add": "Add department",
+    "allBranches": "All branches",
+    "branchHelp": "Leave empty if it works for all branches"
+  },
+  "employees": {
+    "title": "Employees",
+    "add": "Add employee",
+    "search": "Search by name, number or mobile",
+    "whatsApp": "WhatsApp messages",
+    "whatsAppHelp": "Turn on only if the employee agreed"
+  },
+  "vendors": {
+    "title": "Vendors",
+    "add": "Add vendor",
+    "search": "Search by name, code or VAT number",
+    "bank": "Bank details",
+    "vatWrong": "A VAT number has 15 digits and starts and ends with 3",
+    "ibanHelp": "Saudi IBANs start with SA and have 24 characters"
+  },
+  "password": {
+    "title": "Choose your own password",
+    "why": "Your password is temporary. Choose a new one that only you know.",
+    "current": "Temporary password",
+    "new": "New password",
+    "rules": "At least 8 characters, with letters and numbers",
+    "repeat": "New password again",
+    "different": "The two new passwords are not the same",
+    "submit": "Save and continue"
+  },
+  "users": {
+    "title": "Users",
+    "add": "Add user",
+    "search": "Search by email, name or employee number",
+    "employee": "Employee",
+    "employeeHelp": "Who uses this account",
+    "firstPassword": "Temporary password",
+    "firstPasswordHelp": "At least 8 characters, with letters and numbers. Tell it to the user. They choose their own at the first login.",
+    "newPassword": "New temporary password",
+    "newPasswordHelp": "Only if the user forgot it. Leave empty to keep the password.",
+    "activeHelp": "Turn off to stop this user from signing in",
+    "locked": "Locked",
+    "waiting": "Temporary password",
+    "access": "Access",
+    "roles": "Roles",
+    "addRole": "Give a role",
+    "noRoles": "No role yet. Without a role the user cannot do anything.",
+    "role": "Role",
+    "scope": "For which data",
+    "backups": "Backup approver",
+    "backupsHelp": "Approves instead of this user, for example during leave.",
+    "addBackup": "Add backup",
+    "noBackups": "No backup",
+    "backup": "Who stands in"
+  },
+  "roles": {
+    "title": "Roles",
+    "add": "Add role",
+    "search": "Search by name",
+    "permissions": "What this role may do",
+    "count": "Number of permissions",
+    "all": "Select all",
+    "none": "Clear all",
+    "activeHelp": "Turn off and everyone with this role loses its access"
+  },
+  "scope": {
+    "All": "Whole company",
+    "Branch": "One branch",
+    "Department": "One department",
+    "Own": "Only their own records"
+  },
+  "period": {
+    "Active": "Active",
+    "Upcoming": "Starts later",
+    "Ended": "Ended",
+    "from": "From",
+    "to": "to",
+    "stopped": "Stopped on",
+    "noEnd": "without an end",
+    "firstDay": "First day",
+    "lastDay": "Last day",
+    "lastDayHelp": "Leave empty if there is no end",
+    "changeEnd": "Change last day",
+    "endNow": "End now",
+    "endQuestion": "End this now?",
+    "endHelp": "It stops at once. It stays in the list as history."
+  },
+  "permissionGroup": {
+    "Admin": "Administration",
+    "Vehicles": "Vehicles and maintenance",
+    "Requests": "Own requests",
+    "Approval": "Approval",
+    "Finance": "Finance",
+    "Reports": "Reports"
+  },
+  "permission": {
+    "admin_users_manage": "Manage users and their roles",
+    "admin_roles_manage": "Manage roles",
+    "admin_masters_manage": "Manage branches, departments, employees and vendors",
+    "admin_categories_manage": "Manage expense categories",
+    "admin_workflows_manage": "Manage approval steps",
+    "admin_settings_manage": "Change system settings",
+    "audit_view": "See the audit log",
+    "vehicle_view": "See vehicles",
+    "vehicle_manage": "Add and change vehicles",
+    "vehicle_assign": "Assign vehicles to employees",
+    "vehicle_documents_manage": "Manage vehicle documents",
+    "maintenance_view": "See maintenance",
+    "maintenance_manage": "Manage maintenance",
+    "expense_create": "Send expense and advance requests",
+    "expense_view_own": "See own requests",
+    "expense_cancel_own": "Cancel own requests before approval",
+    "payment_confirm_own": "Confirm receiving own money",
+    "expense_view_scope": "See requests of their area",
+    "expense_approve": "Approve or reject requests",
+    "expense_approve_exception_invoice": "Approve a request without an invoice",
+    "finance_queue_view": "See the finance work list",
+    "finance_verify": "Check approved requests",
+    "finance_payment_prepare": "Prepare payments",
+    "finance_payment_record": "Record payments",
+    "finance_payment_adjust": "Correct payments",
+    "finance_advance_reconcile": "Settle advances",
+    "finance_fine_decide": "Decide who pays a traffic fine",
+    "vendor_bank_manage": "See and change bank details of vendors",
+    "dashboard_management": "See the management dashboard",
+    "report_view": "See reports",
+    "report_export": "Export reports"
+  },
+  "vehicles": {
+    "title": "Vehicles",
+    "add": "Add vehicle",
+    "search": "Search by plate, brand or number",
+    "vehicle": "Vehicle",
+    "number": "Vehicle number",
+    "plate": "Plate number",
+    "plateHelp": "For example 1234 ABC",
+    "brand": "Brand",
+    "brandHelp": "For example Toyota",
+    "model": "Model",
+    "modelHelp": "For example Hilux",
+    "year": "Year",
+    "color": "Color",
+    "vin": "Chassis number (VIN)",
+    "vinWrong": "Only English letters and numbers, 5 to 17 characters",
+    "type": "Vehicle type",
+    "ownership": "Who owns it",
+    "odometer": "Odometer (km)",
+    "odometerDate": "Day of the reading",
+    "documentExpired": "Document expired",
+    "photo": "Photo",
+    "noPhoto": "No photo yet.",
+    "addPhoto": "Add photo",
+    "replacePhoto": "Replace photo"
+  },
+  "vehicleStatus": {
+    "Active": "In use",
+    "UnderMaintenance": "In maintenance",
+    "Unavailable": "Not available",
+    "Inactive": "Inactive",
+    "Disposed": "Sold or scrapped"
+  },
+  "ownership": {
+    "Company": "The company",
+    "Leased": "Leased",
+    "Other": "Other"
+  },
+  "vehicleTypes": {
+    "title": "Vehicle types",
+    "add": "Add vehicle type"
+  },
+  "assignmentTypes": {
+    "title": "Assignment types",
+    "add": "Add assignment type",
+    "lastDay": "Needs a last day",
+    "lastDayHelp": "Turn on for types that always end, such as temporary",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "assignments": {
+    "title": "Drivers",
+    "help": "Who may use this vehicle, and on which days",
+    "add": "Add driver",
+    "empty": "Nobody has this vehicle yet",
+    "employee": "Employee",
+    "type": "Type of assignment",
+    "main": "Main driver",
+    "mainHelp": "The person responsible for the vehicle. Only one at a time.",
+    "remarks": "Remarks",
+    "otherBranch": "Other branch",
+    "otherBranchTitle": "This employee works in another branch",
+    "otherBranchText": "You can continue. Write the reason in the remarks.",
+    "lateHelp": "The first day has passed. Write why you add this late."
+  },
+  "documents": {
+    "title": "Documents",
+    "add": "Add document",
+    "empty": "No documents yet",
+    "renew": "Renew",
+    "correct": "Correct",
+    "type": "Document",
+    "name": "What is it",
+    "provider": "Issued by",
+    "reference": "Document number",
+    "issueDate": "Issue day",
+    "expiryDate": "Expiry day",
+    "responsible": "Who renews it",
+    "expires": "Expires on",
+    "keepsOld": "If there is already one of this kind, the new one replaces it. The old one stays in the list."
+  },
+  "documentType": {
+    "Istimara": "Istimara (registration)",
+    "Fahas": "Fahas (inspection)",
+    "Insurance": "Insurance",
+    "Other": "Other"
+  },
+  "documentStatus": {
+    "Valid": "Valid",
+    "Expired": "Expired",
+    "Replaced": "Replaced"
+  },
+  "categories": {
+    "title": "Expense categories",
+    "add": "Add category",
+    "mainGroup": "Main group",
+    "group": "Belongs to",
+    "groupHelp": "Leave empty to make a main group",
+    "groupOff": "Group is inactive",
+    "vat": "Usually has VAT",
+    "vatHelp": "A new request starts like this. The employee can change it.",
+    "supplier": "Needs a supplier",
+    "supplierHelp": "The employee must choose the shop or workshop",
+    "fine": "Traffic fines",
+    "fineHelp": "For each fine someone decides who pays: the company or the employee",
+    "policyVersion": "Version"
+  },
+  "settings": {
+    "title": "Settings",
+    "notSet": "Not set yet",
+    "on": "On",
+    "off": "Off",
+    "vatRate": {
+      "title": "VAT rate (%)",
+      "help": "Used to work out the VAT in an amount"
+    },
+    "advanceMax": {
+      "title": "Highest advance (SAR)",
+      "help": "An employee cannot ask for more. Nobody can ask for an advance until this is set."
+    },
+    "advanceDays": {
+      "title": "Days to settle an advance",
+      "help": "The employee must bring the invoices within this many days. Nobody can ask for an advance until this is set."
+    },
+    "advanceOverdue": {
+      "title": "Stop new advances when one is late",
+      "help": "An employee with a late advance cannot ask for another one"
+    },
+    "separatePayer": {
+      "title": "Approving and paying by different people",
+      "help": "Whoever approved a request cannot pay it too. Keep this on to protect the company money."
+    },
+    "filesMaxSize": {
+      "title": "Largest file size (MB)",
+      "help": "Applies to invoices, documents and photos. From 1 to 25."
+    }
+  },
+  "audit": {
+    "title": "Activity log",
+    "search": "Search by name or email",
+    "whatHappened": "What happened",
+    "about": "About",
+    "who": "Who",
+    "when": "When",
+    "details": "Details",
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "value": "Value",
+    "address": "Internet address",
+    "reference": "Reference",
+    "hidden": "Hidden",
+    "system": "The system",
+    "nobody": "Not signed in",
+    "action": {
+      "Added": "Added",
+      "Changed": "Changed",
+      "Removed": "Removed",
+      "SignedIn": "Signed in",
+      "SignInFailed": "Login failed",
+      "SignedOut": "Signed out"
+    },
+    "record": {
+      "User": "User",
+      "Role": "Role",
+      "UserRoleAssignment": "Role of a user",
+      "ApproverBackup": "Backup approver",
+      "SystemSetting": "Setting",
+      "Branch": "Branch",
+      "Department": "Department",
+      "Employee": "Employee",
+      "Vendor": "Vendor",
+      "VendorBankDetails": "Bank details of a vendor",
+      "Vehicle": "Vehicle",
+      "VehicleAssignment": "Driver of a vehicle",
+      "VehicleDocument": "Vehicle document",
+      "VehicleType": "Vehicle type",
+      "VehicleAssignmentType": "Assignment type",
+      "ExpenseCategory": "Expense category",
+      "StoredFile": "File",
+      "ExpenseRequest": "Expense request",
+      "ExpenseAttachment": "Request file"
+    },
+    "reason": {
+      "UnknownEmail": "No account has this email",
+      "WrongPassword": "Wrong password",
+      "TooManyTries": "Too many wrong passwords. The account is now locked for a while",
+      "Locked": "The account was locked",
+      "Inactive": "The account is not active"
+    },
+    "fields": {
+      "Email": "Email",
+      "PasswordHash": "Password",
+      "MustChangePassword": "Must choose a new password",
+      "EmployeeId": "Employee",
+      "IsActive": "Active",
+      "Name": "Name",
+      "Description": "Description",
+      "IsSystemSeeded": "Came with the system",
+      "UserId": "User",
+      "RoleId": "Role",
+      "ScopeType": "For which data",
+      "BranchId": "Branch",
+      "DepartmentId": "Department",
+      "ValidFrom": "First day",
+      "ValidTo": "Last day",
+      "EndedAt": "Stopped on",
+      "BackupUserId": "Backup approver",
+      "Key": "Setting",
+      "Value": "Value",
+      "ValueType": "Kind of value",
+      "Code": "Code",
+      "Address": "Address",
+      "Phone": "Phone",
+      "ManagerEmployeeId": "Manager",
+      "EmployeeNo": "Employee number",
+      "JobTitle": "Job title",
+      "Mobile": "Mobile",
+      "EmploymentStatus": "Status",
+      "ReportingManagerId": "Reports to",
+      "WhatsAppOptIn": "WhatsApp messages",
+      "WhatsAppConsentAt": "Agreed to WhatsApp on",
+      "Type": "Type",
+      "VatNumber": "VAT number",
+      "ContactName": "Contact person",
+      "VendorId": "Vendor",
+      "BankName": "Bank",
+      "AccountName": "Account name",
+      "Iban": "IBAN (last 4 digits)",
+      "NameEn": "Name in English",
+      "NameAr": "Name in Arabic",
+      "RequiresLastDay": "Needs a last day",
+      "ParentId": "Belongs to",
+      "VatApplicableByDefault": "Usually has VAT",
+      "RequiresSupplier": "Needs a supplier",
+      "IsFine": "Traffic fines",
+      "PolicyVersion": "Version",
+      "VehicleNo": "Vehicle number",
+      "PlateNumber": "Plate number",
+      "Brand": "Brand",
+      "Model": "Model",
+      "Year": "Year",
+      "Color": "Color",
+      "Vin": "Chassis number (VIN)",
+      "VehicleTypeId": "Vehicle type",
+      "Ownership": "Who owns it",
+      "Status": "Status",
+      "LatestOdometer": "Odometer (km)",
+      "LatestOdometerDate": "Day of the reading",
+      "VehicleId": "Vehicle",
+      "AssignmentTypeId": "Type of assignment",
+      "IsPrimary": "Main driver",
+      "Remarks": "Remarks",
+      "Provider": "Issued by",
+      "Reference": "Document number",
+      "IssueDate": "Issue day",
+      "ExpiryDate": "Expiry day",
+      "ResponsibleEmployeeId": "Who renews it",
+      "IsCurrent": "Current document",
+      "PermissionsAdded": "Permissions added",
+      "PermissionsRemoved": "Permissions removed",
+      "Reason": "Reason",
+      "PreferredLanguage": "Language",
+      "OriginalName": "File name",
+      "ContentType": "Kind of file",
+      "Size": "Size in bytes",
+      "ScanStatus": "Virus check",
+      "FileId": "File",
+      "PhotoFileId": "Photo",
+      "RequestType": "Kind of request",
+      "RequestStatus": "Status of the request",
+      "RequesterEmployeeId": "Requested by",
+      "ActualUserEmployeeId": "Used by",
+      "CategoryId": "Category",
+      "ExpenseDate": "Date paid",
+      "TotalAmount": "Total amount",
+      "HasVat": "With VAT",
+      "Odometer": "Odometer",
+      "SupplierId": "Supplier",
+      "SupplierName": "Supplier name",
+      "SubmittedAt": "Sent at",
+      "DeletedAt": "Deleted at",
+      "RequestId": "Request",
+      "Kind": "Kind of file",
+      "RemovedAt": "Removed at",
+      "VatRate": "VAT rate",
+      "TaxableAmount": "Amount without VAT",
+      "VatAmount": "VAT amount",
+      "RequestNo": "Request number",
+      "CurrentVersion": "Version",
+      "CategoryNameEn": "Category (English)",
+      "CategoryNameAr": "Category (Arabic)",
+      "CategoryPolicyVersion": "Category policy version",
+      "InvoiceNumber": "Receipt number",
+      "InvoiceDate": "Date on the receipt",
+      "DuplicateSuspected": "Possibly sent before"
+    }
+  },
+  "menuGroup": {
+    "fleet": "Fleet",
+    "company": "Company",
+    "admin": "Administration",
+    "expenses": "Expenses"
+  },
+  "profile": {
+    "name": "Name",
+    "roles": "My roles",
+    "noRoles": "No role yet. Ask your administrator."
+  },
+  "files": {
+    "open": "Open file",
+    "add": "Add file",
+    "replace": "Replace file",
+    "saved": "The file is saved"
+  },
+  "fileScan": {
+    "NotScanned": "Not checked"
+  },
+  "expenses": {
+    "title": "My requests",
+    "add": "New expense",
+    "empty": "You have no requests yet. Press “New expense” after you paid for a vehicle.",
+    "continue": "Continue",
+    "view": "View",
+    "request": "Expense request",
+    "noCategory": "Category not chosen",
+    "noAmount": "No amount yet",
+    "receipt": "Receipt",
+    "receiptHelp": "Take a photo of the receipt, or choose a PDF, JPG or PNG file. It is needed before you send.",
+    "addReceipt": "Choose receipt file",
+    "addOther": "Add another file",
+    "removeFile": "Remove",
+    "noVehicle": "No vehicle is assigned to you. Ask your administrator.",
+    "vehicle": "Vehicle",
+    "category": "Category",
+    "date": "Date you paid",
+    "amount": "Total amount (SAR)",
+    "amountHelp": "The total on the receipt, with VAT.",
+    "hasVat": "The receipt has VAT",
+    "hasVatHelp": "Switch off if no VAT is written on it.",
+    "supplier": "Supplier or workshop",
+    "supplierNeeded": "Supplier or workshop (needed for this category)",
+    "supplierName": "Or write its name",
+    "odometer": "Odometer (km)",
+    "remarks": "What was it for?",
+    "remarksHelp": "For example: filled up on the way to the Jeddah site.",
+    "saveDraft": "Save for later",
+    "send": "Send",
+    "sendTitle": "Send this request?",
+    "sendText": "After sending you cannot change it.",
+    "sent": "Your request was sent",
+    "delete": "Delete draft",
+    "deleteTitle": "Delete this draft?",
+    "deleteText": "It disappears from your list.",
+    "addAdvance": "Ask for an advance",
+    "advanceRequest": "Advance request",
+    "advancesClosed": "Advances are not open yet. You can save this, but you cannot send it until your administrator sets them up.",
+    "quotation": "Price quote",
+    "quotationHelp": "If you have a price quote from the workshop or shop, add it here. PDF, JPG or PNG.",
+    "addQuotation": "Add price quote",
+    "expectedDate": "Day you expect to pay",
+    "advanceAmount": "How much do you need? (SAR)",
+    "advanceAmountHelp": "Your best estimate, with VAT.",
+    "advanceMaxHelp": "Your best estimate, with VAT. At most {{amount}}.",
+    "purpose": "What do you need the money for?",
+    "purposeHelp": "For example: new tyres before the trip to Dammam.",
+    "taxable": "Amount without VAT",
+    "vat": "VAT ({{rate}}%)",
+    "number": "Request number",
+    "invoiceNumber": "Receipt number",
+    "invoiceDate": "Date on the receipt",
+    "toCheck": "Will be checked",
+    "duplicate": "This looks like a receipt that was sent before. It was sent, and someone will check it.",
+    "takePhoto": "Take photo",
+    "next": "Next",
+    "back": "Back",
+    "step": "Step {{step}} of 3: {{name}}",
+    "stepReceipt": "Receipt",
+    "stepQuotation": "Price quote",
+    "stepAmount": "Amount",
+    "stepCheck": "Check and send",
+    "all": "All",
+    "noneHere": "Nothing here."
+  },
+  "requestStatus": {
+    "Draft": "Not sent yet",
+    "Submitted": "Sent"
+  },
+  "requestType": {
+    "Reimbursement": "Reimbursement",
+    "Advance": "Advance"
+  },
+  "attachmentKind": {
+    "Invoice": "Receipt",
+    "Support": "Other file"
+  }
+}

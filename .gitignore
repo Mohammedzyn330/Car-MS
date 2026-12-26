@@ -5,3 +5,15 @@ CLAUDE.local.md
 .env
 .env.*
 !.env.example
+
+# Build output and logs
+bin/
+obj/
+TestResults/
+node_modules/
+dist/
+logs/
+
+# Editors
+.vs/
+*.user

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>fems-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only for the "dotnet ef" command; not part of the published app. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fems.Application\Fems.Application.csproj" />
+    <ProjectReference Include="..\Fems.Infrastructure\Fems.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
