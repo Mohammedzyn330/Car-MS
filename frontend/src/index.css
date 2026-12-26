@@ -250,6 +250,11 @@ a:focus-visible {
   gap: 12px;
 }
 
+/* With three buttons, the main one is last and gets the whole width. */
+.form-footer > :nth-child(3):last-child {
+  grid-column: 1 / -1;
+}
+
 .form-message {
   margin-block-end: 24px;
 }
