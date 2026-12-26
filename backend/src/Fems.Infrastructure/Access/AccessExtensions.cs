@@ -18,6 +18,7 @@ public static class AccessExtensions
             .AddSingleton<CompanyClock>()
             .AddScoped<IAccessService, AccessService>()
             .AddScoped<AdminGuard>()
+            .AddScoped<IAccessConfirmationService, AccessConfirmationService>()
             .AddScoped<IMasterDataService<RoleInput, RoleView>, RoleService>()
             .AddScoped<IMasterDataService<UserInput, UserView>, UserService>()
             .AddScoped<IDatedRecordService<UserRoleInput, UserRoleView>, UserRoleService>()

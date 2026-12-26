@@ -30,17 +30,20 @@ public sealed record UserInput(
 }
 
 /// <param name="Roles">Names of the roles that count today.</param>
+/// <param name="PasswordWaiting">A new password waits for a second admin.</param>
 public sealed record UserView(
     long Id, string Email, Reference? Employee, IReadOnlyList<string> Roles, bool MustChangePassword, bool IsLocked,
-    bool IsActive, byte[] RowVersion);
+    bool PasswordWaiting, bool IsActive, byte[] RowVersion);
 
 public sealed record UserRoleInput(
     [Range(1, long.MaxValue)] long RoleId, ScopeType ScopeType, long? BranchId, long? DepartmentId,
     DateOnly ValidFrom, DateOnly? ValidTo);
 
+/// <param name="Confirmation">Null when no second admin is needed.</param>
 public sealed record UserRoleView(
     long Id, Reference Role, ScopeType ScopeType, Reference? Branch, Reference? Department,
-    DateOnly ValidFrom, DateOnly? ValidTo, DateTime? EndedAt, PeriodStatus Status, byte[] RowVersion);
+    DateOnly ValidFrom, DateOnly? ValidTo, DateTime? EndedAt, PeriodStatus Status, AccessConfirmation? Confirmation,
+    byte[] RowVersion);
 
 public sealed record ApproverBackupInput(
     [Range(1, long.MaxValue)] long BackupUserId, DateOnly ValidFrom, DateOnly? ValidTo);

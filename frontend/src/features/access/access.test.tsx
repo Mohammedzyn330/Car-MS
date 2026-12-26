@@ -13,17 +13,22 @@ const role = {
 }
 const user = {
   id: 9, rowVersion: 'AAE=', email: 'omar@example.test', employee: null, roles: ['Accountant'],
-  mustChangePassword: false, isLocked: false, isActive: true,
+  mustChangePassword: false, isLocked: false, passwordWaiting: false, isActive: true,
 }
 const grant = {
   id: 2, rowVersion: 'AAI=', role: { id: 5, name: 'Accountant' }, scopeType: 'Branch',
   branch: { id: 1, name: 'Riyadh' }, department: null, validFrom: '2026-01-31', validTo: null, endedAt: null, status: 'Active',
+  confirmation: null,
+}
+const waiting = {
+  id: 7, rowVersion: 'AAM=', kind: 'Role', user: 'Omar Ali', role: 'Finance Manager', scopeType: 'Branch', area: 'Riyadh',
+  validFrom: '2026-01-31', validTo: null, askedBy: 'Sara Saleh', askedAt: '2026-01-30T10:00:00Z', isMine: false, mayConfirm: true,
 }
 const session = { email: 'a@example.test', name: null, roles: [], idleMinutes: 30, mustChangePassword: false, get language() { return i18n.language } }
 const permissions = ['admin.users.manage', 'admin.roles.manage']
 
 /** Answers by address, and remembers what was saved. */
-function stubApi(save: (path: string) => Response, start: object = { ...session, permissions }) {
+function stubApi(save: (path: string) => Response, start: object = { ...session, permissions }, waits: object[] = []) {
   const saved: { path: string; method: string; body: unknown }[] = []
   vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
     if (init.method !== 'GET') {
@@ -31,6 +36,7 @@ function stubApi(save: (path: string) => Response, start: object = { ...session,
       return Promise.resolve(save(path))
     }
     if (path.startsWith('/api/auth/session')) return Promise.resolve(Response.json(start))
+    if (path === '/api/access-confirmations') return Promise.resolve(Response.json(waits))
     if (path.startsWith('/api/pick-lists/roles')) return Promise.resolve(Response.json([{ id: 5, name: 'Accountant' }]))
     if (path.startsWith('/api/pick-lists')) return Promise.resolve(Response.json([]))
     if (path.endsWith('/roles')) return Promise.resolve(Response.json([grant, { ...grant, id: 1, endedAt: '2026-02-01T21:30:00Z', status: 'Ended' }]))
@@ -173,5 +179,42 @@ describe('users and roles', () => {
     expect(saved[1]).toMatchObject({
       path: '/api/auth/password', body: { currentPassword: 'temp-pass1', newPassword: 'my-own-pass2' },
     })
+  })
+
+  it('confirms what waits for a second administrator, after a question', async () => {
+    const saved = stubApi(() => new Response(null, { status: 204 }), undefined, [waiting])
+    open('/users')
+
+    expect(await screen.findByText('Omar Ali')).toBeInTheDocument()
+    expect(screen.getByText('Finance Manager')).toBeInTheDocument()
+    expect(screen.getByText('Sara Saleh')).toBeInTheDocument()
+    await clickButton(/Confirm$/)
+    expect(saved).toEqual([])
+    const question = (await screen.findByText('Confirm this?')).closest<HTMLElement>('.ant-popover')!
+    await userEvent.click(within(question).getByRole('button', { name: 'Confirm' }))
+
+    await waitFor(() => expect(saved).toEqual([
+      { path: '/api/access-confirmations/Role/7', method: 'POST', body: { confirm: true, rowVersion: 'AAM=' } },
+    ]))
+  })
+
+  it('lets the administrator who asked only take it back', async () => {
+    stubApi(() => new Response(null, { status: 204 }), undefined, [
+      { ...waiting, isMine: true, mayConfirm: false },
+      { ...waiting, id: 8, kind: 'Password', user: 'Huda', role: null, scopeType: null, area: null, validFrom: null, mayConfirm: false },
+    ])
+    open('/users')
+
+    expect(await screen.findByText('You asked for this. Another administrator has to confirm it.')).toBeInTheDocument()
+    expect(screen.getByText('This is for you. Another administrator has to confirm it.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Take back$/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Confirm$|Refuse$/ })).not.toBeInTheDocument()
+  })
+
+  it('shows on the home page how much waits', async () => {
+    stubApi(() => Response.json({}), undefined, [waiting, { ...waiting, id: 8 }])
+    open('/')
+
+    expect(await screen.findByText('2 waiting')).toBeInTheDocument()
   })
 })

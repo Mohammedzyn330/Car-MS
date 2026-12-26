@@ -35,6 +35,15 @@ Status: **Reviewed by Iqra and approved by Mohammed (2026-12-23, PR #6).** All i
 - Frontend: `.env.local` (ignored by git). Anything in the frontend is visible to users, so no secrets there.
 - If a secret is committed by mistake, change the secret. Deleting the file is not enough.
 
+### Accounts from the command line
+Run these on the server (or your computer), from the project folder. Each change is in the activity log as "The system".
+```
+dotnet run --project backend/src/Fems.Api -- create-user <email>      # asks for the password
+dotnet run --project backend/src/Fems.Api -- make-admin <email>       # for the first admin
+dotnet run --project backend/src/Fems.Api -- confirm-access <email>   # only when no second admin can sign in (Q47)
+```
+`confirm-access` confirms every role and new password that waits for that user.
+
 ### Uploaded files (task 2.1)
 - Files are saved on disk, not in the database, in the folder named by `Files:Directory`.
 - On a developer's computer the setting may be empty; the folder is then `%LOCALAPPDATA%\Fems\files`.

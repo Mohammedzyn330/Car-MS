@@ -318,6 +318,18 @@
     "fine_of_employee": {
       "title": "The employee pays this fine",
       "text": "So the company does not pay it, and the request cannot be approved. You can reject it with a reason."
+    },
+    "give_role_again": {
+      "title": "Give the role again",
+      "text": "This role can approve, pay or administer, so it cannot be made longer here. Give it again from the day after the last day. Another administrator then confirms it."
+    },
+    "other_admin_needed": {
+      "title": "Another administrator is needed",
+      "text": "You asked for this, or it is for you. Another administrator has to confirm it."
+    },
+    "access_already_decided": {
+      "title": "This is not waiting any more",
+      "text": "Someone else has decided, or it was stopped."
     }
   },
   "menu": {
@@ -443,7 +455,7 @@
     "firstPassword": "Temporary password",
     "firstPasswordHelp": "At least 8 characters, with letters and numbers. Tell it to the user. They choose their own at the first login.",
     "newPassword": "New temporary password",
-    "newPasswordHelp": "Only if the user forgot it. Leave empty to keep the password.",
+    "newPasswordHelp": "Only if the user forgot it. Leave empty to keep the password. For a user who can approve, pay or administer, another administrator has to confirm it.",
     "activeHelp": "Turn off to stop this user from signing in",
     "locked": "Locked",
     "waiting": "Temporary password",
@@ -852,7 +864,11 @@
       "ToStatus": "Status after",
       "IsInvoiceException": "No receipt",
       "InvoiceExceptionReason": "Why there is no receipt",
-      "FineLiability": "Who pays the fine"
+      "FineLiability": "Who pays the fine",
+      "PendingPasswordHash": "New password that waits",
+      "PendingPasswordBy": "New password asked by",
+      "PendingPasswordAt": "New password asked on",
+      "Confirmation": "Second administrator"
     }
   },
   "menuGroup": {
@@ -1104,5 +1120,34 @@
       "RequestInformation": "Your question was sent",
       "DecideFine": "Saved"
     }
+  },
+  "confirm": {
+    "title": "Waiting for a second administrator",
+    "help": "These have no effect until another administrator confirms them.",
+    "askedBy": "Asked by",
+    "youAsked": "You asked for this. Another administrator has to confirm it.",
+    "forYou": "This is for you. Another administrator has to confirm it.",
+    "question": "Confirm this?",
+    "effect": {
+      "Role": "The role works from its first day.",
+      "Password": "The old password stops at once. The user chooses their own at the next login."
+    },
+    "confirm": "Confirm",
+    "refuse": "Refuse",
+    "refuseQuestion": "Refuse this?",
+    "takeBack": "Take back",
+    "takeBackQuestion": "Take this back?",
+    "confirmed": "Confirmed",
+    "stopped": "Done. It has no effect.",
+    "newPassword": "New temporary password",
+    "passwordWaiting": "New password waits",
+    "roleWaiting": "Waiting for a second administrator",
+    "refused": "Refused or taken back",
+    "roleHelp": "A role that can approve, pay or administer works only after another administrator confirms it."
+  },
+  "accessConfirmation": {
+    "Waiting": "Waiting",
+    "Confirmed": "Confirmed",
+    "Refused": "Refused or taken back"
   }
 }

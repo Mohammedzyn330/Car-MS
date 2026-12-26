@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { groupPages, type PageInfo } from '../../app/pages'
 import { WaitingCount } from '../approvals/WaitingCount'
+import { listWaitingAccess } from '../../services/access'
+import { listWaiting } from '../../services/approvals'
 import { useCurrentSession } from '../session/SessionContext'
 
 /** Big buttons to everything the user may open. */
@@ -30,7 +32,8 @@ export function HomePage({ pages }: { pages: PageInfo[] }) {
                 <Card hoverable className="home-tile">
                   <span className="home-icon">{icon}</span>
                   {t(`menu.${label}`)}
-                  {label === 'toApprove' && <WaitingCount />}
+                  {label === 'toApprove' && <WaitingCount load={listWaiting} />}
+                  {label === 'users' && <WaitingCount load={listWaitingAccess} />}
                 </Card>
               </Link>
             ))}

@@ -30,7 +30,7 @@ public sealed class UserRoleService(
                 r.ValidFrom, r.ValidTo, r.EndedAt,
                 r.EndedAt != null || r.ValidTo < today ? PeriodStatus.Ended
                     : r.ValidFrom > today ? PeriodStatus.Upcoming : PeriodStatus.Active,
-                r.RowVersion);
+                r.Confirmation, r.RowVersion);
         }
     }
 
@@ -70,6 +70,7 @@ public sealed class UserRoleService(
             DepartmentId = needsDepartment ? input.DepartmentId : null,
             ValidFrom = input.ValidFrom,
             ValidTo = input.ValidTo,
+            Confirmation = await Db.IsImportantAsync(input.RoleId, cancellationToken) ? AccessConfirmation.Waiting : null,
         };
     }
 
@@ -79,7 +80,7 @@ public sealed class UserRoleService(
 
     protected override async Task SaveAsync(CancellationToken cancellationToken)
     {
-        RefuseLongerOwnRole();
+        await RefuseLongerRoleAsync(cancellationToken);
         await using var transaction = await Db.Database.BeginTransactionAsync(cancellationToken);
         await guard.RememberAsync(cancellationToken);
         await base.SaveAsync(cancellationToken);
@@ -87,16 +88,23 @@ public sealed class UserRoleService(
         await transaction.CommitAsync(cancellationToken);
     }
 
-    /// <summary>A later last day gives the role again, so it needs another admin too (decision Q41).</summary>
-    private void RefuseLongerOwnRole()
+    /// <summary>
+    /// A later last day gives the role again, so it needs another admin too (decision Q41). An important role that
+    /// lasts longer needs a second admin (decision Q47): it has to be given again.
+    /// </summary>
+    private async Task RefuseLongerRoleAsync(CancellationToken cancellationToken)
     {
         foreach (var record in Db.ChangeTracker.Entries<UserRoleAssignment>())
         {
             var lastDay = record.Property(r => r.ValidTo);
-            if (record.State == EntityState.Modified && record.Entity.UserId == currentUser.UserId
-                && lastDay.OriginalValue is { } before && !(lastDay.CurrentValue <= before))
+            var isLonger = record.State == EntityState.Modified
+                && lastDay.OriginalValue is { } before && !(lastDay.CurrentValue <= before);
+            if (!isLonger) continue;
+
+            if (record.Entity.UserId == currentUser.UserId) throw new RuleException(RuleCodes.OwnRole, "validTo");
+            if (await Db.IsImportantAsync(record.Entity.RoleId, cancellationToken))
             {
-                throw new RuleException(RuleCodes.OwnRole, "validTo");
+                throw new RuleException(RuleCodes.GiveRoleAgain, "validTo");
             }
         }
     }

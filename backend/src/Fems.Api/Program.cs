@@ -44,6 +44,7 @@ var app = builder.Build();
 switch (args)
 {
     case [CreateUserCommand.Name, var email]: return await CreateUserCommand.RunAsync(app.Services, email);
+    case [ConfirmAccessCommand.Name, var email]: return await ConfirmAccessCommand.RunAsync(app.Services, email);
     case [MakeAdminCommand.Name, var email]: return await MakeAdminCommand.RunAsync(app.Services, email);
 }
 

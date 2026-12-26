@@ -23,11 +23,14 @@ interface ResourcePageProps<View extends Row, Input extends object> {
   fields: (record: View | undefined) => ReactNode
   /** More buttons in a row. Call `reload` when one of them changed the record. */
   rowActions?: (record: View, reload: () => void) => ReactNode
+  /** Shown above the list. Call `reload` when it changed a record. */
+  intro?: (reload: () => void) => ReactNode
+  onSaved?: () => void
 }
 
 /** List, search, add and edit one kind of record. */
 export function ResourcePage<View extends Row, Input extends object>(props: ResourcePageProps<View, Input>) {
-  const { resource, title, addLabel, searchHint, columns, canEdit, newInput, toInput, fields, rowActions } = props
+  const { resource, title, addLabel, searchHint, columns, canEdit, newInput, toInput, fields, rowActions, intro, onSaved } = props
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
@@ -74,6 +77,7 @@ export function ResourcePage<View extends Row, Input extends object>(props: Reso
           </Button>
         )}
       </div>
+      {intro?.(reload)}
       <div className="list-filters">
         <TextInput
           size="large"
@@ -128,7 +132,9 @@ export function ResourcePage<View extends Row, Input extends object>(props: Reso
           onSave={(input) => (record ? resource.update(record, input) : resource.create(input))}
           onClose={(saved) => {
             setEditing(undefined)
-            if (saved) reload()
+            if (!saved) return
+            reload()
+            onSaved?.()
           }}
         >
           {fields(record)}

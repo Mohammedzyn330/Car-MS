@@ -28,19 +28,19 @@ public sealed class UserService(
         get
         {
             var today = clock.Today;
+            var inForce = Db.UserRoleAssignments.InForce(today);
             var now = DateTime.UtcNow; // Identity sets the lock with the system clock.
             return u => new UserView(
                 u.Id, u.Email,
                 u.Employee == null
                     ? null
                     : new Reference(u.Employee.Id, u.Employee.Name + " (" + u.Employee.EmployeeNo + ")"),
-                (from assignment in Db.UserRoleAssignments
+                (from assignment in inForce
                  join role in Db.Roles on assignment.RoleId equals role.Id
                  where assignment.UserId == u.Id && role.IsActive
-                     && assignment.EndedAt == null && assignment.ValidFrom <= today
-                     && (assignment.ValidTo == null || assignment.ValidTo >= today)
                  select role.Name).Distinct().OrderBy(name => name).ToList(),
-                u.MustChangePassword, u.LockoutEnd != null && u.LockoutEnd > now, u.IsActive, u.RowVersion);
+                u.MustChangePassword, u.LockoutEnd != null && u.LockoutEnd > now,
+                u.PendingPasswordHash != null, u.IsActive, u.RowVersion);
         }
     }
 
@@ -76,10 +76,15 @@ public sealed class UserService(
         var isNew = user.Id == 0;
         if (isNew || !string.IsNullOrEmpty(input.TemporaryPassword))
         {
-            await users.SetPasswordAsync(user, input.TemporaryPassword, "temporaryPassword");
-            user.MustChangePassword = true;
-            user.LockoutEnd = null;
-            user.AccessFailedCount = 0;
+            var hash = await users.HashAsync(user, input.TemporaryPassword, "temporaryPassword");
+            if (!isNew && await Db.HasImportantRoleAsync(user.Id, clock.Today, cancellationToken))
+            {
+                user.AskForPassword(hash, currentUser.UserId, clock.UtcNow); // Decision Q47.
+            }
+            else
+            {
+                user.SetTemporaryPassword(hash);
+            }
         }
     }
 

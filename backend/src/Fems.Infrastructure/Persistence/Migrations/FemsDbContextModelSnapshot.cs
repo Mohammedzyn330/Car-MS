@@ -228,6 +228,10 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<long?>("BranchId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Confirmation")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1634,6 +1638,16 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<DateTime?>("PendingPasswordAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("PendingPasswordBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PendingPasswordHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<string>("PreferredLanguage")
                         .HasMaxLength(2)
                         .HasColumnType("nvarchar(2)");
@@ -1663,6 +1677,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("NormalizedEmail")
                         .IsUnique();
+
+                    b.HasIndex("PendingPasswordBy");
 
                     b.ToTable("Users");
                 });
@@ -2364,6 +2380,11 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.HasOne("Fems.Domain.Organization.Employee", "Employee")
                         .WithOne()
                         .HasForeignKey("Fems.Domain.Users.User", "EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Fems.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("PendingPasswordBy")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Employee");
