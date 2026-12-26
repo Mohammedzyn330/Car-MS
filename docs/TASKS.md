@@ -10,7 +10,7 @@ Every task ends with a QA pass (tests + manual check) before it moves to `done`.
 |---|---|---|---|---|
 | 0 | Design & sign-off | — | done | 10 / 10 |
 | 1 | Foundation | 1st production release | **in review** | 0 / 10 (all 10 built and merged, waiting for the demo) |
-| 2 | Expense submission | 1st production release | **in review** | 0 / 9 (2.1 to 2.8 built and merged, waiting for the demo; 2.9 to do) |
+| 2 | Expense submission | 1st production release | **in review** | 0 / 10 (2.1 to 2.8 built and merged, waiting for the demo; 2.9 in review; 2.10 to do) |
 | 3 | Approval workflow | 1st production release | todo | 0 / 8 |
 | 4 | Finance operations | 1st production release | todo | 0 / 9 |
 | 5 | Notifications | 2nd release | todo | 0 / 5 |
@@ -75,17 +75,18 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.6 | Duplicate invoice flag (supplier + invoice no. + date + amount + file hash), never silent | Iqra | review |
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | review |
 | 2.8 | Phase 2 QA + demo | Iqra | review |
-| 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | Iqra | in-progress |
+| 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | Iqra | review |
+| 2.10 | A second admin confirms important roles and password resets (Q47), before go-live; the design is to be agreed with Iqra first | Iqra | todo |
 
 ### 2.9 — what to fix
 Found by Mohammed's review (all of 1.1 to 3.1, on the branch of 3.1). "Seen" = reproduced in the running app; "read" = from the code.
-- [ ] **Duplicates (Q48), seen:** two receipts with the same number, date and amount but no supplier are not marked (`DuplicateCheck.cs`, `ReceiptFacts.LooksLike`). Also when only one of the two has a supplier.
-- [ ] **Backup and own login (Q46), seen:** an admin can name themselves as a backup (`ApproverBackupService`) and link their own login to another employee (`UserService`), whose requests they then see.
-- [ ] **Vehicle under maintenance (Q50), seen:** refused at sending (`ExpenseRequestService.CheckCompleteAsync`).
-- [ ] **Quotation switch per category (Q55):** new column, so also `docs/updatedb.md`.
-- [ ] **Second admin (Q47), seen for roles, read for passwords:** one admin can make a second admin login and use it to give themselves Finance Manager. Larger; may be its own task, but before go-live.
-- [ ] **Downloads not in the activity log, read:** Phase0-Design 4.11 asks for it; opening a receipt or vehicle document writes no row.
-- [ ] **Small, seen:** on a phone in Arabic the filter labels of "My requests" are cut off, so the counts do not show.
+- [x] **Duplicates (Q48), seen:** two receipts with the same number, date and amount but no supplier are not marked (`DuplicateCheck.cs`, `ReceiptFacts.LooksLike`). Also when only one of the two has a supplier.
+- [x] **Backup and own login (Q46), seen:** an admin can name themselves as a backup (`ApproverBackupService`) and link their own login to another employee (`UserService`), whose requests they then see.
+- [x] **Vehicle under maintenance (Q50), seen:** refused at sending (`ExpenseRequestService.CheckCompleteAsync`).
+- [x] **Quotation switch per category (Q55):** new column, so also `docs/updatedb.md`.
+- [ ] **Second admin (Q47), now task 2.10, seen for roles, read for passwords:** one admin can make a second admin login and use it to give themselves Finance Manager. Larger; may be its own task, but before go-live.
+- [x] **Downloads not in the activity log, read:** Phase0-Design 4.11 asks for it; opening a receipt or vehicle document writes no row.
+- [x] **Small, seen:** on a phone in Arabic the filter labels of "My requests" are cut off, so the counts do not show.
 
 In PR #27 (3.1), before it is merged:
 - [ ] **Approver who cannot approve, seen:** a route accepts a role or a person without `expense.approve`, for example Accountant (Q11). Such a request would get stuck. Refuse it when saving; 3.2 must check it again at sending, because roles change later.
@@ -174,6 +175,7 @@ None open (answered 2026-12-26: Q46 to Q57).
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-26 · Iqra · 2.9 in review: all points of the list except the second admin (Q47), which is now task 2.10. 1 new column (`docs/updatedb.md`). Choices: an admin also cannot make their own backup period longer, or remove their own employee link; the price quote switch counts for the category itself, not for the items of a group, like "Needs a supplier"; the activity log says "File opened" with the request number or the plate, and leaves out vehicle photos, because the page shows them by itself. Tests: 84 unit, 221 integration, 60 frontend. The changed screens were checked in English and Arabic at 390 and 1280 wide, in a separate Chrome, because the "Iqra Developer Work" browser was not connected. Still open: a real phone (Q24). Next: Mohammed reviews the pull request; Iqra finishes PR #27.
 - 2026-12-26 · Mohammed · review of PRs #7 to #26 with Claude: approved and merged into `main` through one pull request, because merging them one by one gave conflicts in this file only. All questions answered (Q46 to Q57). On the branch of 3.1: 77 unit, 218 integration and 59 frontend tests pass, lint and build pass, no known vulnerable packages. Checked in the running app: access rules, amounts, dates, file types; all admin pages in both languages at 390 and 1280 wide; the first two steps of a new expense in Arabic at 390. Not checked: a real phone, and the advance form and step 3 on screen. Tasks stay in `review` until the demo (Q36). Next for Iqra: 1) `git pull`, new branch for 2.9; 2) finish PR #27 (now on top of `main`) with its two points; 3) then 3.2. Next for Mohammed: demo with `docs/Phase1-Demo.md` and `docs/Phase2-Demo.md`. `feature/1.10-motion` stays paused and unmerged.
 - 2026-12-25 · Iqra · 2.3 to 2.8 in review. Browser check: Iqra reported that everything is fine; Claude did not see the screens (no extension connected), and which languages and screen sizes were covered is not recorded. Camera on a real phone still to do (Q24). Next: Mohammed reviews PRs #19 to #26 in order with `docs/Phase2-Demo.md`; then Phase 3.
 - 2026-12-25 · Iqra · 2.8 in progress: demo guide `docs/Phase2-Demo.md`; all tests pass (77 unit, 214 integration, 57 frontend); the employee flows were walked through the running API (drafts, refusals, VAT, number, duplicate mark, advance closed, no access to admin), with no fault found. Still open: the browser check of 2.3 to 2.7 (English and Arabic, desktop and phone); then fix what it finds and mark the pull requests ready.

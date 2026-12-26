@@ -616,7 +616,7 @@ h2.ant-typography.receipt-title {
     align-items: center;
   }
 
-  .request-filter .ant-segmented-item-label {
+  .request-filter.ant-segmented .ant-segmented-item .ant-segmented-item-label {
     overflow: visible;
     min-height: 44px;
     padding: 4px;

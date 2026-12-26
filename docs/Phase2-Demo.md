@@ -21,8 +21,11 @@ with a vehicle assigned). Have one receipt file ready (PDF, JPG or PNG).
 | 11 | Use the filter "Not sent yet" and "Sent" | Only those requests | 2.7 |
 | 12 | Choose Arabic and repeat steps 1 to 3 | Right-to-left, all words in Arabic | 2.7 |
 | 13 | Sign in as another employee | None of the first employee's requests | 2.2 |
+| 14 | Send two expenses with the same receipt number and amount, without a supplier, with different files | The second is marked "Will be checked" | 2.9 |
+| 15 | Admin: set the vehicle to "Under maintenance". Employee: send an expense for it | It is sent | 2.9 |
+| 16 | Admin: Expense categories → switch on "Price quote needed for an advance". Employee: send an advance without a quote | Refused, and led back to step 1 | 2.9 |
+| 17 | Admin: Activity log → "File opened" | Who opened which receipt or document | 2.9 |
 
 Not in Phase 2: approval and correction (Phase 3), payments and advance settlement (Phase 4).
 
-The fixes of task 2.9 in `docs/TASKS.md` change some of this.
 Before the first release: check the camera on a real phone (Q24) and the virus check of uploaded files.
