@@ -104,7 +104,7 @@ Exit: correct route is applied; unauthorized/self-approval is blocked.
 | 3.4 | Locked rules: no self-approval, scope check, re-route on material change after approval; tests | Iqra | in-progress |
 | 3.5 | Correction & resubmission flow (restart point per decision 0.2), version history | Iqra | in-progress |
 | 3.6 | Missing-invoice exception (Finance Manager permission, reason, audit); traffic-fine liability decision | Iqra | in-progress |
-| 3.7 | Approver screens: simple inbox, one-tap approve/reject with reason, duplicate/exception warnings | — | todo |
+| 3.7 | Approver screens: simple inbox, one-tap approve/reject with reason, duplicate/exception warnings | Iqra | in-progress |
 | 3.8 | Phase 3 QA + demo | — | todo |
 
 ## Phase 4 — Finance operations (FR-016–020)
