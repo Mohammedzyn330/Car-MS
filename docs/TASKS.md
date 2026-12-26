@@ -76,6 +76,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | review |
 | 2.8 | Phase 2 QA + demo | Iqra | review |
 | 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | Iqra | in-progress |
+| 2.10 | A second admin confirms important roles and password resets (Q47), before go-live; design in PR #29 | Iqra | in-progress |
 
 ### 2.9 — what to fix
 Found by Mohammed's review (all of 1.1 to 3.1, on the branch of 3.1). "Seen" = reproduced in the running app; "read" = from the code.
@@ -171,6 +172,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
 None open (answered 2026-12-26: Q46 to Q57).
+- 2026-12-26 · 2.10 · Q47 covers giving someone a role that can approve, pay or administer. It does not cover adding such a permission to a role that people already have, for example "approve" to Employee: everyone with that role gets it at once. Should that change also wait for a second admin? Recommendation: yes, otherwise the new check is easy to get around. Until answered, only what Q47 says is built.
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
