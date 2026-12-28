@@ -60,3 +60,4 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q55 (2026-12-26):** (2.3) Each category gets a switch "Quotation needed for an advance", changed by the admin, off at the start.
 - **Q56 (2026-12-26):** (2.3) "Highest advance" limits the total of an employee's unsettled advances. Built with the advance payments (Phase 4); until then it limits each request.
 - **Q57 (2026-12-26):** (2.1) Windows Defender on the server watches the folder of uploaded files; part of the go-live checklist (4.9). No scanner is built in for now.
+- **Q58 (2026-12-28):** (2.10) Extends Q47: adding a permission to approve, pay or administer to an existing role also takes effect only after a different, already existing admin confirms it.

@@ -171,8 +171,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 ## Questions for Mohammed
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
-None open (answered 2026-12-26: Q46 to Q57).
-- 2026-12-26 · 2.10 · Q47 covers giving someone a role that can approve, pay or administer. It does not cover adding such a permission to a role that people already have, for example "approve" to Employee: everyone with that role gets it at once. Should that change also wait for a second admin? Recommendation: yes, otherwise the new check is easy to get around. Until answered, only what Q47 says is built.
+None open (answered 2026-12-26: Q46 to Q57; 2026-12-28: Q58).
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
