@@ -76,7 +76,7 @@ Exit: both request types submit correctly with unique IDs and valid evidence.
 | 2.7 | Employee screens: camera-first receipt upload, "My requests" with clear status icons | Iqra | review |
 | 2.8 | Phase 2 QA + demo | Iqra | review |
 | 2.9 | Fixes from the review of 2026-12-26 (list below), before 3.2 starts | Iqra | in-progress |
-| 2.10 | A second admin confirms important roles and password resets (Q47), before go-live; design in PR #29 | Iqra | in-progress |
+| 2.10 | A second admin confirms important roles and password resets (Q47), also when such a permission is added to an existing role (Q58), before go-live; design in PR #29 | Iqra | in-progress |
 
 ### 2.9 — what to fix
 Found by Mohammed's review (all of 1.1 to 3.1, on the branch of 3.1). "Seen" = reproduced in the running app; "read" = from the code.
@@ -107,6 +107,7 @@ Exit: correct route is applied; unauthorized/self-approval is blocked.
 | 3.6 | Missing-invoice exception (Finance Manager permission, reason, audit); traffic-fine liability decision | Iqra | in-progress |
 | 3.7 | Approver screens: simple inbox, one-tap approve/reject with reason, duplicate/exception warnings | Iqra | in-progress |
 | 3.8 | Phase 3 QA + demo | Iqra | in-progress |
+| 3.9 | One person may not approve two steps of a request, also not as a backup (Q59); a fine the employee pays closes the request without payment (Q60); tests; update `docs/Phase3-Demo.md` | Iqra | todo |
 
 ## Phase 4 — Finance operations (FR-016–020)
 Exit: payments and balances reconcile; no unapproved payment can be processed.
