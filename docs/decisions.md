@@ -61,3 +61,5 @@ Append new decisions at the bottom (date + number). To change one, add a new ent
 - **Q56 (2026-12-26):** (2.3) "Highest advance" limits the total of an employee's unsettled advances. Built with the advance payments (Phase 4); until then it limits each request.
 - **Q57 (2026-12-26):** (2.1) Windows Defender on the server watches the folder of uploaded files; part of the go-live checklist (4.9). No scanner is built in for now.
 - **Q58 (2026-12-28):** (2.10) Extends Q47: adding a permission to approve, pay or administer to an existing role also takes effect only after a different, already existing admin confirms it.
+- **Q59 (2026-12-28):** (3.3) One person may not approve two steps of the same request, also not as a backup. If nobody else can approve a step, the request waits until an admin names a backup.
+- **Q60 (2026-12-28):** (3.6) When it is decided that the employee pays a traffic fine (Q3), the request is closed without payment; the decision and its reason stay in the history. The company does not pay the fine and recover it.

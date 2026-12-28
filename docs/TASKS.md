@@ -171,7 +171,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 ## Questions for Mohammed
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
-None open (answered 2026-12-26: Q46 to Q57; 2026-12-28: Q58).
+None open (answered 2026-12-26: Q46 to Q57; 2026-12-28: Q58 to Q60).
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
