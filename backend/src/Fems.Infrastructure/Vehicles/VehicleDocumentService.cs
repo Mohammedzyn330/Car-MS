@@ -30,7 +30,7 @@ public sealed class VehicleDocumentService(FemsDbContext db, VehicleAccess vehic
         var document = new VehicleDocument { VehicleId = vehicleId };
         await ApplyAsync(document, input, cancellationToken);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await db.BeginOrJoinAsync(cancellationToken);
         await vehicles.LockAsync(vehicleId, cancellationToken);
         var replaced = await OfVehicle(vehicleId).SingleOrDefaultAsync(
             d => d.IsCurrent && d.Type == document.Type && d.Name == document.Name, cancellationToken);

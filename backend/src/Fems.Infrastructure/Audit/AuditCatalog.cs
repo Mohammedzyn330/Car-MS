@@ -29,6 +29,7 @@ public static class AuditCatalog
         [typeof(Vendor)] = [nameof(Vendor.Name), nameof(Vendor.Code)],
         [typeof(VendorBankDetails)] = [nameof(VendorBankDetails.VendorId)],
         [typeof(VehicleType)] = [nameof(Lookup.NameEn), nameof(Lookup.NameAr)],
+        [typeof(Company)] = [nameof(Lookup.NameEn), nameof(Lookup.NameAr)],
         [typeof(VehicleAssignmentType)] = [nameof(Lookup.NameEn), nameof(Lookup.NameAr)],
         [typeof(ExpenseCategory)] = [nameof(Lookup.NameEn), nameof(Lookup.NameAr)],
         [typeof(Vehicle)] = [nameof(Vehicle.PlateNumber), nameof(Vehicle.VehicleNo)],

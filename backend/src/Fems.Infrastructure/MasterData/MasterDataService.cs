@@ -84,7 +84,7 @@ public abstract class MasterDataService<TEntity, TInput, TView>(FemsDbContext db
 
     private async Task<TView> SaveAsync(TEntity record, DataScope scope, CancellationToken cancellationToken)
     {
-        await using var transaction = await Db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await Db.BeginOrJoinAsync(cancellationToken);
         await Db.SaveOrExplainAsync(cancellationToken);
 
         // Nobody may create a record outside their scope, or move one there. Without the commit nothing is saved.

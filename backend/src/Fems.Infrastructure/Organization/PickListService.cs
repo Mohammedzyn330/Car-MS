@@ -56,6 +56,10 @@ public sealed class PickListService(FemsDbContext db) : IPickListService
         TakeAsync(
             Lookups<VehicleType>(search).Select(l => new LookupReference(l.Id, l.NameEn, l.NameAr)), cancellationToken);
 
+    public Task<IReadOnlyList<LookupReference>> CompaniesAsync(string? search, CancellationToken cancellationToken) =>
+        TakeAsync(
+            Lookups<Company>(search).Select(l => new LookupReference(l.Id, l.NameEn, l.NameAr)), cancellationToken);
+
     public Task<IReadOnlyList<AssignmentTypeReference>> VehicleAssignmentTypesAsync(
         string? search, CancellationToken cancellationToken) =>
         TakeAsync(

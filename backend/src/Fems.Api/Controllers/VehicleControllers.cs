@@ -11,6 +11,11 @@ namespace Fems.Api.Controllers;
 public sealed class VehicleTypesController(IMasterDataService<VehicleTypeInput, VehicleTypeView> service)
     : MasterDataController<VehicleTypeInput, VehicleTypeView>(service);
 
+[Route("api/companies")]
+[RequirePermission(PermissionKeys.VehicleManage)]
+public sealed class CompaniesController(IMasterDataService<CompanyInput, CompanyView> service)
+    : MasterDataController<CompanyInput, CompanyView>(service);
+
 [Route("api/vehicle-assignment-types")]
 [RequirePermission(PermissionKeys.VehicleManage)]
 public sealed class VehicleAssignmentTypesController(

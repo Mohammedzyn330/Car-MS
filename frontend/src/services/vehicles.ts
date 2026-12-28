@@ -13,6 +13,8 @@ export type VehicleType = z.infer<typeof vehicleTypeSchema>
 export type VehicleTypeInput = Omit<VehicleType, 'id' | 'rowVersion'>
 export const vehicleTypes = createResource<VehicleType, VehicleTypeInput>('/api/vehicle-types', vehicleTypeSchema)
 
+export const companies = createResource<VehicleType, VehicleTypeInput>('/api/companies', vehicleTypeSchema)
+
 const assignmentTypeSchema = vehicleTypeSchema.extend({ requiresLastDay: z.boolean() })
 export type AssignmentType = z.infer<typeof assignmentTypeSchema>
 export type AssignmentTypeInput = Omit<AssignmentType, 'id' | 'rowVersion'>
@@ -24,14 +26,14 @@ export const vehicleStatuses = ['Active', 'UnderMaintenance', 'Unavailable', 'In
 export const ownerships = ['Company', 'Leased', 'Other'] as const
 const vehicleSchema = z.object({
   ...row, vehicleNo: text, plateNumber: text, brand: text, model: text, year: z.number(), color: optional, vin: optional,
-  vehicleType: lookupSchema, branch: referenceSchema, department: referenceSchema, ownership: z.enum(ownerships),
+  vehicleType: lookupSchema, company: lookupSchema.nullable(), branch: referenceSchema, department: referenceSchema, ownership: z.enum(ownerships),
   status: z.enum(vehicleStatuses), latestOdometer: z.number().nullable(), latestOdometerDate: optional,
   hasExpiredDocument: z.boolean(), photoFileId: z.number().nullable(),
 })
 export type Vehicle = z.infer<typeof vehicleSchema>
 export type VehicleInput = Omit<
-  Vehicle, 'id' | 'rowVersion' | 'vehicleNo' | 'vehicleType' | 'branch' | 'department' | 'hasExpiredDocument' | 'photoFileId'
-> & { vehicleTypeId: number; branchId: number; departmentId: number }
+  Vehicle, 'id' | 'rowVersion' | 'vehicleNo' | 'vehicleType' | 'company' | 'branch' | 'department' | 'hasExpiredDocument' | 'photoFileId'
+> & { vehicleTypeId: number; companyId?: number; branchId: number; departmentId: number }
 export const vehicles = createResource<Vehicle, VehicleInput>('/api/vehicles', vehicleSchema)
 
 const assignmentSchema = z.object({

@@ -1,5 +1,5 @@
 import {
-  ApartmentOutlined, AppstoreOutlined, AuditOutlined, BankOutlined, CarOutlined, CheckSquareOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
+  ApartmentOutlined, AppstoreOutlined, AuditOutlined, BankOutlined, CarOutlined, CheckSquareOutlined, ClusterOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
   TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined, WalletOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
@@ -15,7 +15,7 @@ import { VendorsPage } from '../features/organization/VendorsPage'
 import { AuditPage } from '../features/audit/AuditPage'
 import { CategoriesPage } from '../features/settings/CategoriesPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
-import { AssignmentTypesPage, VehicleTypesPage } from '../features/vehicles/VehicleTypePages'
+import { AssignmentTypesPage, CompaniesPage, VehicleTypesPage } from '../features/vehicles/VehicleTypePages'
 import { VehiclesPage } from '../features/vehicles/VehiclesPage'
 import type en from '../i18n/en.json'
 
@@ -57,6 +57,10 @@ export const pages: PageInfo[] = [
   {
     group: 'fleet', path: '/vehicle-types', label: 'vehicleTypes', icon: <TagsOutlined />,
     permissions: ['vehicle.manage'], element: <VehicleTypesPage />,
+  },
+  {
+    group: 'fleet', path: '/companies', label: 'companies', icon: <ClusterOutlined />,
+    permissions: ['vehicle.manage'], element: <CompaniesPage />,
   },
   {
     group: 'fleet', path: '/assignment-types', label: 'assignmentTypes', icon: <UnorderedListOutlined />,

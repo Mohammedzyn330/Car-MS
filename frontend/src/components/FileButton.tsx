@@ -11,11 +11,13 @@ interface FileButtonProps {
   /** Opens the camera of a phone instead of its files. */
   camera?: boolean
   type?: 'primary'
+  /** Turn off when the file is only checked, not saved. */
+  saysSaved?: boolean
   onFile: (file: File) => Promise<void>
 }
 
 /** One big button that chooses a file and sends it at once. */
-export function FileButton({ label, icon, accept, camera, type, onFile }: FileButtonProps) {
+export function FileButton({ label, icon, accept, camera, type, saysSaved = true, onFile }: FileButtonProps) {
   const { t } = useTranslation()
   const { message } = App.useApp()
   const input = useRef<HTMLInputElement>(null)
@@ -25,7 +27,7 @@ export function FileButton({ label, icon, accept, camera, type, onFile }: FileBu
     setBusy(true)
     try {
       await onFile(file)
-      void message.success(t('files.saved'))
+      if (saysSaved) void message.success(t('files.saved'))
     } catch (caught) {
       const { code } = toApiError(caught)
       void message.error(`${t(`error.${code}.title`)}. ${t(`error.${code}.text`)}`, 8)

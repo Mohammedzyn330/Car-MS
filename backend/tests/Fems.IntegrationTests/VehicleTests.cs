@@ -38,6 +38,8 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     [InlineData("GET", "/api/vehicles/{0}/documents", PermissionKeys.VehicleView, PermissionKeys.MaintenanceView)]
     [InlineData("POST", "/api/vehicles/{0}/documents", PermissionKeys.VehicleDocumentsManage, PermissionKeys.VehicleManage)]
     [InlineData("GET", "/api/vehicle-types", PermissionKeys.VehicleManage, PermissionKeys.VehicleView)]
+    [InlineData("GET", "/api/companies", PermissionKeys.VehicleManage, PermissionKeys.VehicleView)]
+    [InlineData("GET", "/api/pick-lists/companies", PermissionKeys.VehicleManage, PermissionKeys.VehicleView)]
     [InlineData("GET", "/api/vehicle-assignment-types", PermissionKeys.VehicleManage, PermissionKeys.VehicleAssign)]
     [InlineData("GET", "/api/pick-lists/vehicle-types", PermissionKeys.VehicleManage, PermissionKeys.VehicleView)]
     [InlineData("GET", "/api/pick-lists/vehicle-assignment-types", PermissionKeys.VehicleAssign, PermissionKeys.VehicleView)]
@@ -137,7 +139,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         foreach (var (field, value) in new (string, object?)[]
         {
             ("plateNumber", ""), ("brand", " "), ("year", 1800), ("vin", "has space 1"), ("status", "Flying"),
-            ("ownership", 1), ("latestOdometer", -1), ("vehicleTypeId", 0),
+            ("ownership", 1), ("latestOdometer", -1), ("vehicleTypeId", 0), ("companyId", 0),
         })
         {
             await SendAsync(admin, HttpMethod.Post, "/api/vehicles", await WithAsync(field, value), HttpStatusCode.BadRequest);
@@ -147,6 +149,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         (await RefusedAsync(admin, "/api/vehicles", await WithAsync("latestOdometer", 5))).Should().Be(("odometer_date_needed", "latestOdometerDate"));
         (await RefusedAsync(admin, "/api/vehicles", await WithAsync("latestOdometerDate", Today.AddDays(1)))).Should().Be(("date_in_future", "latestOdometerDate"));
         (await RefusedAsync(admin, "/api/vehicles", await WithAsync("vehicleTypeId", long.MaxValue))).Should().Be(("unknown_reference", "vehicleTypeId"));
+        (await RefusedAsync(admin, "/api/vehicles", await WithAsync("companyId", long.MaxValue))).Should().Be(("unknown_reference", "companyId"));
         (await RefusedAsync(admin, "/api/vehicles", await WithAsync("departmentId", (await CreatePlaceAsync()).DepartmentId)))
             .Should().Be(("department_not_in_branch", "departmentId"));
     }
@@ -181,6 +184,25 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         var branchAdmin = await SignInAsync(ScopeType.Branch, (await CreatePlaceAsync()).BranchId);
         input["nameEn"] = input["nameAr"] = SharedApi.NewCode();
         (await RefusedAsync(branchAdmin, "/api/vehicle-types", input))!.Value.Code.Should().Be("outside_your_scope");
+    }
+
+    [Fact]
+    public async Task Vehicle_BelongsToACompany_AndIsFoundByIt()
+    {
+        var admin = await SignInAsync();
+        var name = SharedApi.NewCode();
+        var input = await VehicleInputAsync(await CreatePlaceAsync());
+        input["companyId"] = await CreateCompanyAsync(name);
+        var created = await SendAsync(admin, HttpMethod.Post, "/api/vehicles", input, HttpStatusCode.Created);
+
+        created.GetProperty("company").GetProperty("nameEn").GetString().Should().Be(name);
+        (await ListAsync(admin, name)).Should().Equal(Id(created));
+        (await ListAsync(admin, $"شركة {name}")).Should().Equal(Id(created));
+        (await NamesAsync(admin, "/api/pick-lists/companies")).Should().NotBeEmpty();
+
+        // One from before there were companies is still shown.
+        var old = await admin.GetFromJsonAsync<JsonElement>($"/api/vehicles/{await CreateVehicleAsync(await CreatePlaceAsync())}");
+        old.GetProperty("company").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Fact]
@@ -452,8 +474,18 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         ["plateNumber"] = $"{SharedApi.NewCode()[..6]} {SharedApi.NewCode()[..6]}", ["brand"] = "Toyota", ["model"] = "Hilux",
         ["year"] = 2024, ["vin"] = SharedApi.NewCode(), ["vehicleTypeId"] = await TypeIdAsync<VehicleType>("Car"),
+        ["companyId"] = await CreateCompanyAsync(SharedApi.NewCode()),
         ["branchId"] = place.BranchId, ["departmentId"] = place.DepartmentId, ["ownership"] = "Company", ["status"] = "Active",
     };
+
+    private async Task<long> CreateCompanyAsync(string name)
+    {
+        await using var db = database.CreateContext();
+        var company = new Company { NameEn = name, NameAr = $"شركة {name}" };
+        db.Add(company);
+        await db.SaveChangesAsync();
+        return company.Id;
+    }
 
     private async Task<Dictionary<string, object?>> AssignmentInputAsync(
         long employeeId, DateOnly? from = null, DateOnly? to = null, string type = "Permanent") => new()

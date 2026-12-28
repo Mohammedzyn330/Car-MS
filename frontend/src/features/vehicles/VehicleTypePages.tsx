@@ -5,7 +5,7 @@ import { SwitchField, TextField } from '../../components/fields'
 import { ResourcePage } from '../../components/ResourcePage'
 import { toReference } from '../../services/pickLists'
 import {
-  assignmentTypes, vehicleTypes, type AssignmentType, type AssignmentTypeInput, type VehicleType, type VehicleTypeInput,
+  assignmentTypes, companies, vehicleTypes, type AssignmentType, type AssignmentTypeInput, type VehicleType, type VehicleTypeInput,
 } from '../../services/vehicles'
 
 export function VehicleTypesPage() {
@@ -20,6 +20,23 @@ export function VehicleTypesPage() {
       columns={useNameColumns<VehicleType>()}
       newInput={{ isActive: true }}
       toInput={(type) => type}
+      fields={() => <NameFields />}
+    />
+  )
+}
+
+export function CompaniesPage() {
+  const { t } = useTranslation()
+  return (
+    <ResourcePage<VehicleType, VehicleTypeInput>
+      resource={companies}
+      title={t('companies.title')}
+      addLabel={t('companies.add')}
+      searchHint={t('roles.search')}
+      canEdit
+      columns={useNameColumns<VehicleType>()}
+      newInput={{ isActive: true }}
+      toInput={(company) => company}
       fields={() => <NameFields />}
     />
   )
