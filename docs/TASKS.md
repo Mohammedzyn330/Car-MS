@@ -61,7 +61,7 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 | 1.8 | Expense categories/subcategories (ar/en names, VAT default, policy version), system settings | Iqra | review |
 | 1.9 | Append-only audit log for logins, role/permission changes, settings, master data | Iqra | review |
 | 1.10 | App shell: language choice on first login, RTL, responsive layout, PWA manifest, simple navigation per role; Phase 1 QA + demo | Iqra | review |
-| 1.11 | Company of a vehicle (Q61); import of vehicles, drivers and document dates from the Excel template (Q62) | Mohammed | in-progress |
+| 1.11 | Company of a vehicle (Q61); import of vehicles, drivers and document dates from the Excel template (Q62) | Mohammed | review |
 
 ## Phase 2 — Expense submission (FR-010–012)
 Exit: both request types submit correctly with unique IDs and valid evidence.
@@ -177,6 +177,7 @@ None open (answered 2026-12-26: Q46 to Q57; 2026-12-28: Q58 to Q62).
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
+- 2026-12-28 · Mohammed · 1.11 in review, built with Claude on top of 2.10 (PR #36): page "Companies", company on every vehicle, and "Import from Excel" on the Vehicles page with the template to download. 1 new table and 1 new column (`docs/updatedb.md` on the branch). All tests pass (115 unit, 329 integration, 86 frontend); tried in the running app with 500 invented vehicles, in both languages on a desktop. Not checked: a phone. Next for Iqra: review the pull request, above all `BeginOrJoinAsync` in `SaveExtensions.cs`, which other services now use. Before the real import: fill in the template outside the repo (Q37).
 - 2026-12-26 · Mohammed · review of PRs #7 to #26 with Claude: approved and merged into `main` through one pull request, because merging them one by one gave conflicts in this file only. All questions answered (Q46 to Q57). On the branch of 3.1: 77 unit, 218 integration and 59 frontend tests pass, lint and build pass, no known vulnerable packages. Checked in the running app: access rules, amounts, dates, file types; all admin pages in both languages at 390 and 1280 wide; the first two steps of a new expense in Arabic at 390. Not checked: a real phone, and the advance form and step 3 on screen. Tasks stay in `review` until the demo (Q36). Next for Iqra: 1) `git pull`, new branch for 2.9; 2) finish PR #27 (now on top of `main`) with its two points; 3) then 3.2. Next for Mohammed: demo with `docs/Phase1-Demo.md` and `docs/Phase2-Demo.md`. `feature/1.10-motion` stays paused and unmerged.
 - 2026-12-25 · Iqra · 2.3 to 2.8 in review. Browser check: Iqra reported that everything is fine; Claude did not see the screens (no extension connected), and which languages and screen sizes were covered is not recorded. Camera on a real phone still to do (Q24). Next: Mohammed reviews PRs #19 to #26 in order with `docs/Phase2-Demo.md`; then Phase 3.
 - 2026-12-25 · Iqra · 2.8 in progress: demo guide `docs/Phase2-Demo.md`; all tests pass (77 unit, 214 integration, 57 frontend); the employee flows were walked through the running API (drafts, refusals, VAT, number, duplicate mark, advance closed, no access to admin), with no fault found. Still open: the browser check of 2.3 to 2.7 (English and Arabic, desktop and phone); then fix what it finds and mark the pull requests ready.
