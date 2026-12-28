@@ -17,6 +17,14 @@ public sealed record VehicleTypeInput(
 
 public sealed record VehicleTypeView(long Id, string NameEn, string NameAr, bool IsActive, byte[] RowVersion);
 
+public sealed record CompanyInput(
+    [Required, MaxLength(100)] string NameEn,
+    [Required, MaxLength(100)] string NameAr,
+    bool IsActive,
+    byte[]? RowVersion) : IMasterDataInput;
+
+public sealed record CompanyView(long Id, string NameEn, string NameAr, bool IsActive, byte[] RowVersion);
+
 public sealed record VehicleAssignmentTypeInput(
     [Required, MaxLength(100)] string NameEn,
     [Required, MaxLength(100)] string NameAr,
@@ -35,6 +43,7 @@ public sealed record VehicleInput(
     [MaxLength(30)] string? Color,
     [RegularExpression("^[A-Za-z0-9]{5,17}$")] string? Vin,
     [Range(1, long.MaxValue)] long VehicleTypeId,
+    [Range(1, long.MaxValue)] long CompanyId,
     [Range(1, long.MaxValue)] long BranchId,
     [Range(1, long.MaxValue)] long DepartmentId,
     OwnershipType Ownership,
@@ -46,7 +55,7 @@ public sealed record VehicleInput(
 /// <param name="HasExpiredDocument">A document that nobody renewed has passed its last day.</param>
 public sealed record VehicleView(
     long Id, string VehicleNo, string PlateNumber, string Brand, string Model, int Year, string? Color, string? Vin,
-    LookupReference VehicleType, Reference Branch, Reference Department, OwnershipType Ownership, VehicleStatus Status,
+    LookupReference VehicleType, LookupReference? Company, Reference Branch, Reference Department, OwnershipType Ownership, VehicleStatus Status,
     int? LatestOdometer, DateOnly? LatestOdometerDate, bool HasExpiredDocument, long? PhotoFileId, byte[] RowVersion);
 
 /// <param name="ValidFrom">Nullable only to notice when it is missing.</param>

@@ -25,6 +25,20 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-28 · Mohammed · AddVehicleCompanies
+- **Task:** TASKS.md #1.11 — every vehicle belongs to a company (Q61), needed for the import from Excel (Q62)
+- **Apply:** the command above
+- **Added tables:**
+  - `Companies` — the companies that vehicles belong to; starts empty
+    - `Id` bigint, NOT NULL, PK, identity
+    - `NameEn` nvarchar(100), NOT NULL, unique
+    - `NameAr` nvarchar(100), NOT NULL, unique
+    - `IsActive` bit, NOT NULL
+    - `CreatedAt` datetime2, NOT NULL · `CreatedBy` bigint, NULL · `UpdatedAt` datetime2, NULL · `UpdatedBy` bigint, NULL · `RowVersion` rowversion, NOT NULL
+- **Added / changed columns on existing tables:**
+  - `Vehicles.CompanyId` bigint, NULL, FK to `Companies` (no cascade), index `IX_Vehicles_CompanyId` — NULL only for vehicles from before this change; the screen asks for it at the next edit
+- **Removed:** none
+
 ### 2026-12-26 · Iqra · AddAccessConfirmation
 - **Task:** TASKS.md #2.10 — a second admin confirms important roles and password resets (Q47)
 - **Apply:** the command above

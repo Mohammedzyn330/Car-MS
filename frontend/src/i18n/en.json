@@ -219,6 +219,14 @@
       "title": "This kind of file is not allowed",
       "text": "Choose a PDF, JPG or PNG file. A photo must be JPG or PNG."
     },
+    "import_template": {
+      "title": "This is not the import template",
+      "text": "Download the template here, fill it in and choose that file. Do not rename sheets or headings."
+    },
+    "import_empty": {
+      "title": "The file is empty",
+      "text": "Fill in the sheets “Vehicles” and “Employees” first."
+    },
     "no_employee": {
       "title": "Your sign-in is not linked to an employee",
       "text": "Ask your administrator to link it in “Users”."
@@ -343,6 +351,7 @@
     "roles": "Roles",
     "vehicles": "Vehicles",
     "vehicleTypes": "Vehicle types",
+    "companies": "Companies",
     "assignmentTypes": "Assignment types",
     "categories": "Expense categories",
     "settings": "Settings",
@@ -547,7 +556,7 @@
   "vehicles": {
     "title": "Vehicles",
     "add": "Add vehicle",
-    "search": "Search by plate, brand or number",
+    "search": "Search by plate, brand, company or number",
     "vehicle": "Vehicle",
     "number": "Vehicle number",
     "plate": "Plate number",
@@ -561,6 +570,7 @@
     "vin": "Chassis number (VIN)",
     "vinWrong": "Only English letters and numbers, 5 to 17 characters",
     "type": "Vehicle type",
+    "company": "Company",
     "ownership": "Who owns it",
     "odometer": "Odometer (km)",
     "odometerDate": "Day of the reading",
@@ -569,6 +579,50 @@
     "noPhoto": "No photo yet.",
     "addPhoto": "Add photo",
     "replacePhoto": "Replace photo"
+  },
+  "vehicleImport": {
+    "open": "Import from Excel",
+    "help": "Fill in the template in Excel, then choose the file here. It is checked first. Nothing is saved until you press “Import”.",
+    "template": "Download the template",
+    "choose": "Choose the filled-in file",
+    "chooseAgain": "Choose the file again",
+    "mistakes": "Mistakes in the file: {{number}}",
+    "mistakesText": "Nothing was saved. Correct these cells in Excel, save the file and choose it again.",
+    "ready": "The file has no mistakes",
+    "readyText": "This will be added:",
+    "vehicles": "Vehicles",
+    "drivers": "Main drivers, from today",
+    "documents": "Documents (Istimara, Fahas, insurance)",
+    "newEmployees": "New employees",
+    "knownEmployees": "Employees already in the system (they stay as they are)",
+    "newCompanies": "New companies",
+    "newVehicleTypes": "New vehicle types",
+    "newBranches": "New branches",
+    "newDepartments": "New departments",
+    "save": "Import",
+    "done": "The import is saved",
+    "sheet": "Sheet",
+    "row": "Row",
+    "column": "Column",
+    "what": "What is wrong",
+    "problem": {
+      "Required": "This is missing",
+      "WrongValue": "This value is not allowed",
+      "ExcelError": "The cell shows an Excel error",
+      "NotInList": "This is not in the lists, or it is inactive",
+      "TwiceInFile": "This is in the file twice",
+      "AlreadyInSystem": "This is already in the system",
+      "WrongDate": "This is not a date. Write year-month-day, for example 1448-11-14 or 2027-04-21",
+      "DateInFuture": "This day has not come yet",
+      "EndBeforeStart": "This is before the issue date",
+      "ExpiryNeeded": "The expiry date is missing",
+      "OdometerIncomplete": "Fill in both the kilometers and the date",
+      "DepartmentNotInBranch": "This department does not belong to the branch",
+      "OtherBranchReason": "The driver is from another branch. Write why",
+      "UnknownEmployee": "Nobody who works here has this number",
+      "VehicleNotInUse": "This vehicle is not in use, so it cannot have a driver",
+      "Refused": "The system refused this row. Check it and try again"
+    }
   },
   "vehicleStatus": {
     "Active": "In use",
@@ -585,6 +639,10 @@
   "vehicleTypes": {
     "title": "Vehicle types",
     "add": "Add vehicle type"
+  },
+  "companies": {
+    "title": "Companies",
+    "add": "Add company"
   },
   "assignmentTypes": {
     "title": "Assignment types",
@@ -724,6 +782,7 @@
       "VehicleAssignment": "Driver of a vehicle",
       "VehicleDocument": "Vehicle document",
       "VehicleType": "Vehicle type",
+      "Company": "Company",
       "VehicleAssignmentType": "Assignment type",
       "ExpenseCategory": "Expense category",
       "StoredFile": "File",
@@ -797,6 +856,7 @@
       "Color": "Color",
       "Vin": "Chassis number (VIN)",
       "VehicleTypeId": "Vehicle type",
+      "CompanyId": "Company",
       "Ownership": "Who owns it",
       "Status": "Status",
       "LatestOdometer": "Odometer (km)",

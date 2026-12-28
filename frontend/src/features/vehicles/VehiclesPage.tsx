@@ -1,4 +1,4 @@
-import { CameraOutlined, FileTextOutlined, TeamOutlined } from '@ant-design/icons'
+import { CameraOutlined, FileExcelOutlined, FileTextOutlined, TeamOutlined } from '@ant-design/icons'
 import { Button, Form, Select } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +12,7 @@ import { StatusTag } from '../../components/StatusTag'
 import { toReference } from '../../services/pickLists'
 import { ownerships, vehicles, vehicleStatuses, type Vehicle, type VehicleInput } from '../../services/vehicles'
 import { useCan } from '../session/SessionContext'
+import { ImportVehicles } from './ImportVehicles'
 import { VehicleAssignments } from './VehicleAssignments'
 import { VehicleDocuments } from './VehicleDocuments'
 import { VehiclePhoto } from './VehiclePhoto'
@@ -22,6 +23,10 @@ export function VehiclesPage() {
   const { t, i18n } = useTranslation()
   const canEdit = useCan('vehicle.manage')
   const canAssign = useCan('vehicle.assign')
+  const canManageDocuments = useCan('vehicle.documents.manage')
+  const canManageEmployees = useCan('admin.masters.manage')
+  const canImport = canEdit && canAssign && canManageDocuments && canManageEmployees
+  const [importing, setImporting] = useState<{ reload: () => void }>()
   const [open, setOpen] = useState<{ what: 'assignments' | 'documents' | 'photo'; vehicle: Vehicle; reload: () => void }>()
 
   const close = () => {
@@ -37,6 +42,11 @@ export function VehiclesPage() {
         addLabel={t('vehicles.add')}
         searchHint={t('vehicles.search')}
         canEdit={canEdit}
+        intro={canImport ? (reload) => (
+          <Button className="form-message" icon={<FileExcelOutlined />} onClick={() => setImporting({ reload })}>
+            {t('vehicleImport.open')}
+          </Button>
+        ) : undefined}
         columns={[
           {
             key: 'name',
@@ -57,6 +67,7 @@ export function VehiclesPage() {
           },
           textColumn('number', t('vehicles.number'), (v) => v.vehicleNo),
           textColumn('type', t('vehicles.type'), (v) => toReference(v.vehicleType, i18n.language).name),
+          textColumn('company', t('vehicles.company'), (v) => (v.company ? toReference(v.company, i18n.language).name : '—')),
           textColumn('branch', t('field.branch'), (v) => v.branch.name),
           textColumn('department', t('field.department'), (v) => v.department.name),
           {
@@ -65,8 +76,8 @@ export function VehiclesPage() {
           },
         ]}
         newInput={{ ownership: 'Company', status: 'Active' }}
-        toInput={({ vehicleType, branch, department, ...vehicle }) => ({
-          ...vehicle, vehicleTypeId: vehicleType.id, branchId: branch.id, departmentId: department.id,
+        toInput={({ vehicleType, company, branch, department, ...vehicle }) => ({
+          ...vehicle, vehicleTypeId: vehicleType.id, companyId: company?.id, branchId: branch.id, departmentId: department.id,
         })}
         rowActions={(vehicle, reload) => (
           <>
@@ -87,6 +98,14 @@ export function VehiclesPage() {
         )}
         fields={(vehicle) => <VehicleFields vehicle={vehicle} />}
       />
+      {importing && (
+        <ImportVehicles
+          onClose={(saved) => {
+            if (saved) importing.reload()
+            setImporting(undefined)
+          }}
+        />
+      )}
       {open?.what === 'assignments' && <VehicleAssignments vehicle={open.vehicle} onClose={close} />}
       {open?.what === 'documents' && <VehicleDocuments vehicle={open.vehicle} onClose={close} />}
       {open?.what === 'photo' && <VehiclePhoto vehicle={open.vehicle} onClose={close} />}
@@ -120,6 +139,9 @@ function VehicleFields({ vehicle }: { vehicle?: Vehicle }) {
       <NumberField name="year" label={t('vehicles.year')} required min={1950} max={Number(today.slice(0, 4)) + 1} />
       <Field name="vehicleTypeId" label={t('vehicles.type')} required>
         <PickList kind="vehicle-types" current={vehicle && toReference(vehicle.vehicleType, i18n.language)} />
+      </Field>
+      <Field name="companyId" label={t('vehicles.company')} required>
+        <PickList kind="companies" current={vehicle?.company ? toReference(vehicle.company, i18n.language) : undefined} />
       </Field>
       <Field name="branchId" label={t('field.branch')} required>
         <PickList kind="branches" current={vehicle?.branch} />

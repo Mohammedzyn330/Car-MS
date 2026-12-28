@@ -21,7 +21,7 @@ const pickItemSchema = referenceSchema.extend({
 export type PickItem = z.infer<typeof pickItemSchema>
 
 export type PickListKind =
-  | 'branches' | 'departments' | 'employees' | 'roles' | 'users' | 'vehicle-types' | 'vehicle-assignment-types'
+  | 'branches' | 'departments' | 'employees' | 'roles' | 'users' | 'vehicle-types' | 'companies' | 'vehicle-assignment-types'
   | 'expense-category-groups'
 
 export function loadPickList(

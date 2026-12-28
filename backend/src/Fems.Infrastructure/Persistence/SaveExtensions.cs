@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Fems.Application.Common;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Fems.Infrastructure.Persistence;
 
@@ -32,6 +33,18 @@ internal static partial class SaveExtensions
         }
     }
 
+    /// <summary>Starts a transaction. When one is open already, joins it, and that one decides about the commit.</summary>
+    public static async Task<JoinedTransaction> BeginOrJoinAsync(this FemsDbContext db, CancellationToken cancellationToken) =>
+        new(db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken) : null);
+
     [GeneratedRegex(@"'IX_\w+?_(\w+)'")]
     private static partial Regex UniqueIndex();
+}
+
+/// <param name="own">Null when it joined a transaction of the caller.</param>
+internal sealed class JoinedTransaction(IDbContextTransaction? own) : IAsyncDisposable
+{
+    public Task CommitAsync(CancellationToken cancellationToken) => own?.CommitAsync(cancellationToken) ?? Task.CompletedTask;
+
+    public ValueTask DisposeAsync() => own?.DisposeAsync() ?? ValueTask.CompletedTask;
 }

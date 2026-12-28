@@ -29,6 +29,7 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
             return v => new VehicleView(
                 v.Id, v.VehicleNo, v.PlateNumber, v.Brand, v.Model, v.Year, v.Color, v.Vin,
                 new LookupReference(v.VehicleType!.Id, v.VehicleType.NameEn, v.VehicleType.NameAr),
+                v.Company == null ? null : new LookupReference(v.Company.Id, v.Company.NameEn, v.Company.NameAr),
                 new Reference(v.Branch!.Id, v.Branch.Name), new Reference(v.Department!.Id, v.Department.Name),
                 v.Ownership, v.Status, v.LatestOdometer, v.LatestOdometerDate,
                 Db.Set<VehicleDocument>().Any(d => d.VehicleId == v.Id && d.IsCurrent && d.ExpiryDate < today),
@@ -45,7 +46,8 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
         var plate = Vehicle.ToPlateKey(text);
         return records.Where(v =>
             (plate != "" && v.PlateKey.Contains(plate)) || v.VehicleNo.Contains(text) || v.Vin!.Contains(text)
-            || (v.Brand + " " + v.Model).Contains(text));
+            || (v.Brand + " " + v.Model).Contains(text)
+            || v.Company!.NameEn.Contains(text) || v.Company.NameAr.Contains(text));
     }
 
     protected override IOrderedQueryable<Vehicle> Sort(IQueryable<Vehicle> records) =>
@@ -67,6 +69,10 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
             t => t.Id == input.VehicleTypeId && t.IsActive, cancellationToken);
         if (!typeFits) throw new RuleException(RuleCodes.UnknownReference, "vehicleTypeId");
 
+        var companyFits = input.CompanyId == vehicle.CompanyId || await Db.Set<Company>().AnyAsync(
+            c => c.Id == input.CompanyId && c.IsActive, cancellationToken);
+        if (!companyFits) throw new RuleException(RuleCodes.UnknownReference, "companyId");
+
         var departmentFits = await Db.Set<Department>().AnyAsync(
             d => d.Id == input.DepartmentId && (d.BranchId == null || d.BranchId == input.BranchId), cancellationToken);
         if (!departmentFits) throw new RuleException(RuleCodes.DepartmentNotInBranch, "departmentId");
@@ -77,6 +83,7 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
         vehicle.Color = Text.Clean(input.Color);
         vehicle.Vin = Text.Clean(input.Vin)?.ToUpperInvariant();
         vehicle.VehicleTypeId = input.VehicleTypeId;
+        vehicle.CompanyId = input.CompanyId;
         vehicle.BranchId = input.BranchId;
         vehicle.DepartmentId = input.DepartmentId;
         vehicle.Ownership = input.Ownership;

@@ -10,8 +10,10 @@ public static class VehiclesExtensions
         .AddScoped<VehicleAccess>()
         .AddScoped<IMasterDataService<VehicleTypeInput, VehicleTypeView>, VehicleTypeService>()
         .AddScoped<IMasterDataService<VehicleAssignmentTypeInput, VehicleAssignmentTypeView>, VehicleAssignmentTypeService>()
+        .AddScoped<IMasterDataService<CompanyInput, CompanyView>, CompanyService>()
         .AddScoped<IMasterDataService<VehicleInput, VehicleView>, VehicleService>()
         .AddScoped<IDatedRecordService<VehicleAssignmentInput, VehicleAssignmentView>, VehicleAssignmentService>()
         .AddScoped<IVehicleDocumentService, VehicleDocumentService>()
-        .AddScoped<IVehicleFileService, VehicleFileService>();
+        .AddScoped<IVehicleFileService, VehicleFileService>()
+        .AddScoped<IVehicleImportService, VehicleImportService>();
 }

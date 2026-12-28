@@ -44,6 +44,11 @@ public sealed class Vehicle : Entity
 
     public VehicleType? VehicleType { get; }
 
+    /// <summary>Empty only on vehicles from before there were companies.</summary>
+    public long? CompanyId { get; set; }
+
+    public Company? Company { get; }
+
     public long BranchId { get; set; }
 
     public Branch? Branch { get; }

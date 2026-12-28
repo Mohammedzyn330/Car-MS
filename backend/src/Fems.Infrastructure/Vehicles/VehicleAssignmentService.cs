@@ -118,7 +118,7 @@ public sealed class VehicleAssignmentService(FemsDbContext db, CompanyClock cloc
     private async Task<VehicleAssignmentView> InLockAsync(
         long vehicleId, Func<Task<VehicleAssignmentView>> change, CancellationToken cancellationToken)
     {
-        await using var transaction = await Db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await Db.BeginOrJoinAsync(cancellationToken);
         await vehicles.LockAsync(vehicleId, cancellationToken);
         var view = await change();
         await transaction.CommitAsync(cancellationToken);

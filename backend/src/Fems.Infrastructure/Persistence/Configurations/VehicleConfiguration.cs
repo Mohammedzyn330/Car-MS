@@ -8,11 +8,13 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Fems.Infrastructure.Persistence.Configurations;
 
 internal sealed class VehicleConfiguration
-    : IEntityTypeConfiguration<VehicleType>, IEntityTypeConfiguration<VehicleAssignmentType>,
+    : IEntityTypeConfiguration<VehicleType>, IEntityTypeConfiguration<Company>, IEntityTypeConfiguration<VehicleAssignmentType>,
       IEntityTypeConfiguration<Vehicle>, IEntityTypeConfiguration<VehicleAssignment>,
       IEntityTypeConfiguration<VehicleDocument>
 {
     public void Configure(EntityTypeBuilder<VehicleType> type) => ConfigureLookup(type, "VehicleTypes");
+
+    public void Configure(EntityTypeBuilder<Company> company) => ConfigureLookup(company, "Companies");
 
     public void Configure(EntityTypeBuilder<VehicleAssignmentType> type) => ConfigureLookup(type, "VehicleAssignmentTypes");
 
@@ -36,6 +38,7 @@ internal sealed class VehicleConfiguration
         vehicle.Property(v => v.Status).HasConversion<string>().HasMaxLength(20);
         vehicle.HasOne<StoredFile>().WithMany().HasForeignKey(v => v.PhotoFileId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.VehicleType).WithMany().HasForeignKey(v => v.VehicleTypeId).OnDelete(DeleteBehavior.Restrict);
+        vehicle.HasOne(v => v.Company).WithMany().HasForeignKey(v => v.CompanyId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.Branch).WithMany().HasForeignKey(v => v.BranchId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.Department).WithMany().HasForeignKey(v => v.DepartmentId).OnDelete(DeleteBehavior.Restrict);
     }

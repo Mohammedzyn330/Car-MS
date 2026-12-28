@@ -9,7 +9,7 @@ using Fems.Infrastructure.Persistence;
 
 namespace Fems.Infrastructure.Vehicles;
 
-/// <summary>The part that is the same for vehicle types and assignment types. They hold for the whole company.</summary>
+/// <summary>The part that is the same for vehicle types, companies and assignment types. They hold for the whole company.</summary>
 public abstract class VehicleLookupService<TLookup, TInput, TView>(FemsDbContext db, IAccessService access)
     : MasterDataService<TLookup, TInput, TView>(db, access)
     where TLookup : Lookup, new()
@@ -47,6 +47,19 @@ public sealed class VehicleTypeService(FemsDbContext db, IAccessService access)
     protected override Task ApplyAsync(VehicleType type, VehicleTypeInput input, CancellationToken cancellationToken)
     {
         Apply(type, input.NameEn, input.NameAr, input.IsActive);
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class CompanyService(FemsDbContext db, IAccessService access)
+    : VehicleLookupService<Company, CompanyInput, CompanyView>(db, access)
+{
+    protected override Expression<Func<Company, CompanyView>> ToView =>
+        c => new CompanyView(c.Id, c.NameEn, c.NameAr, c.IsActive, c.RowVersion);
+
+    protected override Task ApplyAsync(Company company, CompanyInput input, CancellationToken cancellationToken)
+    {
+        Apply(company, input.NameEn, input.NameAr, input.IsActive);
         return Task.CompletedTask;
     }
 }
