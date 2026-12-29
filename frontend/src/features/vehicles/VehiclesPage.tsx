@@ -67,17 +67,18 @@ export function VehiclesPage() {
           textColumn('number', t('vehicles.number'), (v) => v.vehicleNo),
           textColumn('type', t('vehicles.type'), (v) => toReference(v.vehicleType, i18n.language).name),
           textColumn('company', t('vehicles.company'), (v) => (v.company ? toReference(v.company, i18n.language).name : '—')),
-          textColumn('branch', t('field.branch'), (v) => v.branch.name),
-          textColumn('department', t('field.department'), (v) => v.department.name),
+          {
+            key: 'branch', title: t('field.branch'), responsive: ['md'],
+            render: (_, { branch }) => (branch ? <bdi>{branch.name}</bdi> : <StatusTag look="waiting" label={t('drivers.none')} />),
+          },
+          textColumn('department', t('field.department'), (v) => v.department?.name ?? '—'),
           {
             key: 'status', title: t('field.status'), responsive: ['md'], // On a phone it is below the name.
             render: (_, vehicle) => <VehicleState vehicle={vehicle} />,
           },
         ]}
         newInput={{ ownership: 'Company', status: 'Active' }}
-        toInput={({ vehicleType, company, branch, department, ...vehicle }) => ({
-          ...vehicle, vehicleTypeId: vehicleType.id, companyId: company?.id, branchId: branch.id, departmentId: department.id,
-        })}
+        toInput={({ vehicleType, company, ...vehicle }) => ({ ...vehicle, vehicleTypeId: vehicleType.id, companyId: company?.id })}
         rowActions={(vehicle, reload) => (
           <>
             {canAssign && (
@@ -125,12 +126,12 @@ function VehicleState({ vehicle }: { vehicle: Vehicle }) {
 function VehicleFields({ vehicle }: { vehicle?: Vehicle }) {
   const { t, i18n } = useTranslation()
   const form = Form.useFormInstance<VehicleInput>()
-  const branchId = Form.useWatch('branchId', form)
   const odometer = Form.useWatch('latestOdometer', form)
   const today = companyToday()
 
   return (
     <>
+      <p>{t('vehicles.branchHelp')}</p>
       <TextField name="plateNumber" label={t('vehicles.plate')} help={t('vehicles.plateHelp')} required mixed maxLength={20} />
       <TextField name="brand" label={t('vehicles.brand')} help={t('vehicles.brandHelp')} required maxLength={50} />
       <TextField name="model" label={t('vehicles.model')} help={t('vehicles.modelHelp')} required maxLength={50} />
@@ -141,12 +142,6 @@ function VehicleFields({ vehicle }: { vehicle?: Vehicle }) {
       </Field>
       <Field name="companyId" label={t('vehicles.company')} required>
         <PickList kind="companies" current={vehicle?.company ? toReference(vehicle.company, i18n.language) : undefined} />
-      </Field>
-      <Field name="branchId" label={t('field.branch')} required>
-        <PickList kind="branches" current={vehicle?.branch} />
-      </Field>
-      <Field name="departmentId" label={t('field.department')} required>
-        <PickList kind="departments" current={vehicle?.department} branchId={branchId} />
       </Field>
       <Field name="status" label={t('field.status')} required>
         <Select options={vehicleStatuses.map((value) => ({ value, label: t(`vehicleStatus.${value}`) }))} />

@@ -15,7 +15,7 @@ const vehicle = {
 const assignment = {
   id: 7, rowVersion: 'AAI=', employee: { id: 3, name: 'Omar' },
   assignmentType: { id: 1, nameEn: 'Permanent', nameAr: 'دائم', requiresLastDay: false },
-  isPrimary: true, otherBranch: true, remarks: 'Helps out', validFrom: '2026-01-31', validTo: null, endedAt: null, status: 'Active',
+  isPrimary: true, remarks: 'Helps out', validFrom: '2026-01-31', validTo: null, endedAt: null, status: 'Active',
 }
 const document = {
   id: 8, rowVersion: 'AAM=', type: 'Insurance', name: null, provider: 'Test Insurer', reference: 'POL-1', issueDate: null,
@@ -31,7 +31,7 @@ function stubApi(permissions: string[], answer: () => Response = () => Response.
     '/api/vehicles/4/assignments': [
       assignment,
       {
-        ...assignment, id: 9, employee: { id: 6, name: 'Huda' }, validTo: '2026-03-31', otherBranch: false,
+        ...assignment, id: 9, employee: { id: 6, name: 'Huda' }, validTo: '2026-03-31',
         assignmentType: { id: 2, nameEn: 'Temporary', nameAr: 'مؤقت', requiresLastDay: true },
       },
     ],
@@ -83,6 +83,7 @@ describe('vehicles', () => {
     await clickButton(/edit/i)
     expect(await screen.findByLabelText('Plate number')).toHaveValue('1234 ABC')
     expect(screen.queryByLabelText('Day of the reading')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/branch|department/i)).not.toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Odometer (km)'), '45000')
     expect(await screen.findByLabelText('Day of the reading')).toBeInTheDocument()
     await clickButton(/save/i)
@@ -94,34 +95,30 @@ describe('vehicles', () => {
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({
       path: '/api/vehicles/4', method: 'PUT',
-      body: { vehicleTypeId: 1, companyId: 5, branchId: 1, departmentId: 2, latestOdometer: null, rowVersion: 'AAE=' },
+      body: { vehicleTypeId: 1, companyId: 5, latestOdometer: null, rowVersion: 'AAE=' },
     })
   })
 
-  it('warns about an employee of another branch and needs a reason', async () => {
+  it('shows that a vehicle without a driver has no branch', async () => {
+    stubApi(['vehicle.view'], undefined, { ...vehicle, branch: null, department: null })
+    open()
+    expect(await screen.findByText('No driver')).toBeInTheDocument()
+  })
+
+  it('adds a driver of any branch without asking why', async () => {
     const saved = stubApi(all, () => Response.json(assignment))
     open()
     await clickButton(/drivers/i)
-    expect(await screen.findByText('Other branch')).toBeInTheDocument()
     await clickButton(/add driver/i)
     await userEvent.click(await screen.findByLabelText('Type of assignment'))
     await userEvent.click(await screen.findByTitle('Permanent'))
     await userEvent.click(screen.getByLabelText('Employee'))
-    await userEvent.click(await screen.findByTitle('Omar'))
-    expect(screen.queryByText('This employee works in another branch')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByLabelText('Employee'))
     await userEvent.click(await screen.findByTitle('Sara'))
-    expect(await screen.findByText('This employee works in another branch')).toBeInTheDocument()
-
-    await clickButton(/save/i)
-    expect((await screen.findAllByText('Please fill this in')).length).toBeGreaterThan(0)
-    expect(saved).toHaveLength(0)
-    await userEvent.type(screen.getByLabelText('Remarks'), 'Helps for a week')
     await clickButton(/save/i)
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved[0]).toMatchObject({
       path: '/api/vehicles/4/assignments', method: 'POST',
-      body: { employeeId: 5, assignmentTypeId: 1, validFrom: companyToday(), remarks: 'Helps for a week', isPrimary: false },
+      body: { employeeId: 5, assignmentTypeId: 1, validFrom: companyToday(), isPrimary: false },
     })
   })
 

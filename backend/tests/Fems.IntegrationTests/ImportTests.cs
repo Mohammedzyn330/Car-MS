@@ -248,6 +248,45 @@ public sealed class ImportTests(TestDatabase database, SharedApi shared) : IClas
     }
 
     [Fact]
+    public async Task CompanyOfATammFile_IsChosenOnce_ThenKnownByItsNumber()
+    {
+        var admin = await SignInAsync();
+        await EmployeesAsync(admin, People(), save: true);
+        var choices = await ChoicesAsync();
+        var types = choices[choices.IndexOf('&', StringComparison.Ordinal)..];
+        var line = $"moi number  7{_digits}";
+        static (string? Name, bool Recognised) CompanyOf(JsonElement result)
+        {
+            var company = result.GetProperty("company");
+            return (company.ValueKind == JsonValueKind.Null ? null : company.GetProperty("nameEn").GetString(),
+                result.GetProperty("recognised").GetBoolean());
+        }
+
+        var unknown = await TammAsync(admin, Cars(), "", save: false, line);
+        Issues(unknown).Should().BeEmpty();
+        CompanyOf(unknown).Should().Be((null, false));
+        (await CodeAsync(admin, $"{TammPath}?save=true{types}", TammFile(Cars(), line))).Should().Be("import_choices_needed");
+        CompanyOf(await TammAsync(admin, Cars(), choices, save: false, line)).Should().Be((Company, false));
+        (await NumberAsync()).Should().BeNull("it was only a check");
+
+        await TammAsync(admin, Cars(), choices, save: true, line);
+        (await NumberAsync()).Should().Be($"7{_digits}");
+        var next = await TammAsync(admin, Cars(), "", save: true, line);
+        CompanyOf(next).Should().Be((Company, true));
+        Counts(next).Should().Be((0, 0, 2));
+
+        // Nobody can put the file on another company, or a file with another number on this one.
+        await using var db = database.CreateContext();
+        var other = new Company { NameEn = $"Other {_code}", NameAr = $"Other {_code}" };
+        db.Add(other);
+        await db.SaveChangesAsync();
+        (await CodeAsync(admin, $"{TammPath}?companyId={other.Id}", TammFile(Cars(), line))).Should().Be("company_has_other_number");
+        (await CodeAsync(admin, $"{TammPath}?{choices}", TammFile(Cars(), $"moi number  8{_digits}"))).Should().Be("company_has_other_number");
+
+        async Task<string?> NumberAsync() => (await PersonAsync(1)).Company!.MoiNumber;
+    }
+
+    [Fact]
     public async Task OtherFiles_AreRefused()
     {
         var admin = await SignInAsync();
@@ -282,7 +321,7 @@ public sealed class ImportTests(TestDatabase database, SharedApi shared) : IClas
             .Should().Be(HttpStatusCode.Unauthorized);
         (await noVehicles.GetAsync("/api/vehicles/drivers")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var car = await CreateVehicleAsync(_code);
-        (await branchAdmin.PutAsJsonAsync($"/api/vehicles/{car}/driver", new { employeeId = 1, moveVehicle = false })).StatusCode
+        (await branchAdmin.PutAsJsonAsync($"/api/vehicles/{car}/driver", new { employeeId = 1 })).StatusCode
             .Should().Be(HttpStatusCode.NotFound, "the vehicle is of another branch");
     }
 
@@ -305,28 +344,34 @@ public sealed class ImportTests(TestDatabase database, SharedApi shared) : IClas
         (await SetDriverAsync(admin, car.Id, first.Id)).Should().BeNull("again changes nothing");
         (await DriversAsync(admin, needsDriver: true)).Should().ContainSingle();
 
-        // The second works in another branch: say why, or move the vehicle (decision Q45).
-        (await SetDriverAsync(admin, car.Id, second.Id)).Should().Be("other_branch_reason");
+        // The second works in another branch, and the vehicle follows. An admin of the first branch may do this, also
+        // when the second shared the vehicle before; after it the vehicle is not theirs any more (decision Q65).
         await using var db = database.CreateContext();
         (await AssignmentsAsync()).Should().Equal((first.Id, false));
-        (await SetDriverAsync(admin, car.Id, second.Id, move: true)).Should().BeNull();
-        (await AssignmentsAsync()).Should().Equal((first.Id, true), (second.Id, false));
-        (await CarAsync(1)).BranchId.Should().Be(second.BranchId);
+        db.Add(new VehicleAssignment
+        {
+            VehicleId = car.Id, EmployeeId = second.Id, IsPrimary = false,
+            ValidFrom = (await db.Set<VehicleAssignment>().SingleAsync(a => a.VehicleId == car.Id)).ValidFrom,
+            AssignmentTypeId = await db.Set<VehicleAssignmentType>().Where(t => t.NameEn == "Permanent").Select(t => t.Id).SingleAsync(),
+        });
+        await db.SaveChangesAsync();
+        var branchAdmin = (await shared.SignInWithUserAsync(Everything, ScopeType.Branch, first.BranchId, SharedApi.LongAgo)).Client;
+        (await SetDriverAsync(branchAdmin, car.Id, second.Id)).Should().BeNull();
+        (await AssignmentsAsync()).Should().Equal((first.Id, true), (second.Id, true), (second.Id, false));
+        (await DriversAsync(admin, needsDriver: false)).Single(v => v.GetProperty("id").GetInt64() == car.Id)
+            .GetProperty("branch").GetProperty("id").GetInt64().Should().Be(second.BranchId);
+        (await branchAdmin.PutAsJsonAsync($"/api/vehicles/{car.Id}/driver", new { employeeId = first.Id })).StatusCode
+            .Should().Be(HttpStatusCode.NotFound);
 
         // A new Tamm file never changes the driver, and a driver who left makes the vehicle wait again.
         await TammAsync(admin, Cars(), await ChoicesAsync(), save: true);
-        (await AssignmentsAsync()).Should().Equal((first.Id, true), (second.Id, false));
+        (await AssignmentsAsync()).Should().Equal((first.Id, true), (second.Id, true), (second.Id, false));
         await db.Set<Employee>().Where(e => e.Id == second.Id)
             .ExecuteUpdateAsync(set => set.SetProperty(e => e.EmploymentStatus, EmploymentStatus.Left));
         (await DriversAsync(admin, needsDriver: true)).Single(v => v.GetProperty("id").GetInt64() == car.Id)
             .GetProperty("driverLeft").GetBoolean().Should().BeTrue();
-        (await SetDriverAsync(admin, car.Id, first.Id, remarks: "Helps out in Tabuk")).Should().BeNull();
-        (await AssignmentsAsync()).Should().Equal((first.Id, true), (second.Id, true), (first.Id, false));
-
-        // Moving the vehicle changes the vehicle, so it needs that permission too.
-        var assigner = await SignInAsync(PermissionKeys.VehicleAssign);
-        (await assigner.PutAsJsonAsync($"/api/vehicles/{car.Id}/driver", new { employeeId = first.Id, moveVehicle = true }))
-            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await SetDriverAsync(admin, car.Id, first.Id)).Should().BeNull();
+        (await AssignmentsAsync()).Should().Equal((first.Id, true), (second.Id, true), (second.Id, true), (first.Id, false));
 
         async Task<List<(long, bool)>> AssignmentsAsync() =>
             [.. (await db.Set<VehicleAssignment>().AsNoTracking().Where(a => a.VehicleId == car.Id).OrderBy(a => a.Id).ToListAsync())
@@ -397,7 +442,7 @@ public sealed class ImportTests(TestDatabase database, SharedApi shared) : IClas
         var person = await PersonAsync(1);
         var car = await db.Set<VehicleType>().Where(t => t.NameEn == "Car").Select(t => t.Id).SingleAsync();
         var van = await db.Set<VehicleType>().Where(t => t.NameEn == "Van").Select(t => t.Id).SingleAsync();
-        return $"companyId={person.CompanyId}&branchId={person.BranchId}&departmentId={person.DepartmentId}&carTypeId={car}&otherTypeId={van}";
+        return $"companyId={person.CompanyId}&carTypeId={car}&otherTypeId={van}";
     }
 
     private async Task<Employee> PersonAsync(int number)
@@ -425,13 +470,9 @@ public sealed class ImportTests(TestDatabase database, SharedApi shared) : IClas
     private async Task<long> CreateVehicleAsync(string plate)
     {
         await using var db = database.CreateContext();
-        var branch = new Branch { Code = SharedApi.NewCode(), Name = "Branch" };
-        var department = new Department { Code = SharedApi.NewCode(), Name = "Department" };
-        db.AddRange(branch, department);
-        await db.SaveChangesAsync();
         var vehicle = new Vehicle
         {
-            Brand = "Toyota", Model = "Yaris", Year = 2023, BranchId = branch.Id, DepartmentId = department.Id,
+            Brand = "Toyota", Model = "Yaris", Year = 2023,
             VehicleTypeId = await db.Set<VehicleType>().Where(t => t.NameEn == "Car").Select(t => t.Id).SingleAsync(),
         };
         vehicle.SetPlate(plate);
@@ -445,11 +486,9 @@ public sealed class ImportTests(TestDatabase database, SharedApi shared) : IClas
             .GetProperty("items").EnumerateArray()];
 
     /// <returns>The code of the refusal, or null.</returns>
-    private static async Task<string?> SetDriverAsync(
-        HttpClient client, long vehicleId, long employeeId, bool move = false, string? remarks = null)
+    private static async Task<string?> SetDriverAsync(HttpClient client, long vehicleId, long employeeId)
     {
-        using var response = await client.PutAsJsonAsync(
-            $"/api/vehicles/{vehicleId}/driver", new { employeeId, moveVehicle = move, remarks });
+        using var response = await client.PutAsJsonAsync($"/api/vehicles/{vehicleId}/driver", new { employeeId });
         if (response.StatusCode == HttpStatusCode.NoContent) return null;
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();

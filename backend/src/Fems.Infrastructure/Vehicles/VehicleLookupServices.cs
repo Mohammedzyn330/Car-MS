@@ -55,11 +55,12 @@ public sealed class CompanyService(FemsDbContext db, IAccessService access)
     : VehicleLookupService<Company, CompanyInput, CompanyView>(db, access)
 {
     protected override Expression<Func<Company, CompanyView>> ToView =>
-        c => new CompanyView(c.Id, c.NameEn, c.NameAr, c.IsActive, c.RowVersion);
+        c => new CompanyView(c.Id, c.NameEn, c.NameAr, c.MoiNumber, c.IsActive, c.RowVersion);
 
     protected override Task ApplyAsync(Company company, CompanyInput input, CancellationToken cancellationToken)
     {
         Apply(company, input.NameEn, input.NameAr, input.IsActive);
+        company.MoiNumber = Text.Clean(input.MoiNumber);
         return Task.CompletedTask;
     }
 }

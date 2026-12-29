@@ -25,6 +25,14 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-29 · Mohammed · VehicleFollowsDriver
+- **Task:** TASKS.md #1.12 — branch and department of a vehicle follow its main driver (Q65)
+- **Apply:** the command above. **It deletes the branch and department stored on vehicles.** A vehicle without a main driver shows "No driver" afterwards; link one on the page "Vehicle drivers"
+- **Added tables:** none
+- **Added / changed columns on existing tables:**
+  - `Companies.MoiNumber` nvarchar(20), NULL, unique when filled — the number at the top of the Tamm files of the company
+- **Removed:** `Vehicles.BranchId` and `Vehicles.DepartmentId`, with their foreign keys and indexes
+
 ### 2026-12-29 · Mohammed · AddEmployeeMasterAndTamm
 - **Task:** TASKS.md #1.12 — employee list, Tamm import and driver page (Q63, Q64)
 - **Apply:** the command above

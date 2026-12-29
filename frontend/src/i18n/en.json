@@ -187,10 +187,6 @@
       "title": "A reason is needed",
       "text": "The first day has passed. Write why you add this late."
     },
-    "other_branch_reason": {
-      "title": "A reason is needed",
-      "text": "The employee works in another branch. Write why they need this vehicle."
-    },
     "last_day_needed": {
       "title": "The last day is missing",
       "text": "This type of assignment needs a last day. Choose one."
@@ -233,7 +229,7 @@
     },
     "import_choices_needed": {
       "title": "Something is not chosen yet",
-      "text": "Choose the branch, department and types for the new vehicles."
+      "text": "Choose the company of the file and the types for the new vehicles."
     },
     "no_employee": {
       "title": "Your sign-in is not linked to an employee",
@@ -346,6 +342,10 @@
     "access_already_decided": {
       "title": "This is not waiting any more",
       "text": "Someone else has decided, or it was stopped."
+    },
+    "company_has_other_number": {
+      "title": "This file is of another company",
+      "text": "Its MOI number does not belong to the company you chose. Check the company, or its number on the page “Companies”."
     }
   },
   "menu": {
@@ -595,7 +595,8 @@
     "photo": "Photo",
     "noPhoto": "No photo yet.",
     "addPhoto": "Add photo",
-    "replacePhoto": "Replace photo"
+    "replacePhoto": "Replace photo",
+    "branchHelp": "Branch and department come from the main driver."
   },
   "import": {
     "done": "The file is saved",
@@ -636,11 +637,9 @@
     },
     "vehicles": {
       "open": "Load Tamm file",
-      "help": "Choose the company, then the vehicle list as you downloaded it from Tamm. Drivers stay as they are.",
+      "help": "Choose the vehicle list as you downloaded it from Tamm. Drivers stay as they are.",
       "companyId": "Company of this file",
       "forNew": "The Tamm file does not say this about the new vehicles. You can change it later for each vehicle.",
-      "branchId": "Branch of the new vehicles",
-      "departmentId": "Department of the new vehicles",
       "carTypeId": "Type for private cars",
       "otherTypeId": "Type for transport vehicles",
       "added": "New vehicles",
@@ -650,12 +649,14 @@
       "incomplete": "The file says {{expected}} vehicles, but has {{rows}}",
       "incompleteText": "Rows may be missing. Download the file from Tamm again if you are not sure.",
       "missing": "Vehicles that are not in this file: {{number}}",
-      "missingText": "They stay in the system as they are. If a vehicle was sold, change its status on the page “Vehicles”."
+      "missingText": "They stay in the system as they are. If a vehicle was sold, change its status on the page “Vehicles”.",
+      "companyFound": "Company of this file:",
+      "companyNew": "The system does not know this file’s company yet. Choose it once; the next file is recognised."
     }
   },
   "drivers": {
     "title": "Vehicle drivers",
-    "help": "Choose the main driver of each vehicle. The driver before stays in the history.",
+    "help": "Choose the main driver of each vehicle. The vehicle is in the branch and department of the driver. The driver before stays in the history.",
     "search": "Search by plate, brand or driver",
     "onlyWithout": "Only vehicles that need a driver",
     "waiting": "Vehicles that need a driver: {{number}}",
@@ -669,11 +670,7 @@
     "change": "Change driver",
     "choose": "Choose driver",
     "formTitle": "Driver of {{plate}}",
-    "otherBranch": "This driver works in another branch. The vehicle is in {{branch}}.",
-    "whatToDo": "What should happen with the vehicle?",
-    "move": "Move it to the branch of the driver",
-    "stay": "Leave it in its branch",
-    "reason": "Why this driver needs the vehicle"
+    "follows": "The vehicle goes to the branch and department of this employee."
   },
   "vehicleStatus": {
     "Active": "In use",
@@ -693,7 +690,9 @@
   },
   "companies": {
     "title": "Companies",
-    "add": "Add company"
+    "add": "Add company",
+    "moiNumber": "MOI number",
+    "moiNumberHelp": "It is at the top of the Tamm file. The system fills it in with the first file."
   },
   "assignmentTypes": {
     "title": "Assignment types",
@@ -711,11 +710,8 @@
     "employee": "Employee",
     "type": "Type of assignment",
     "main": "Main driver",
-    "mainHelp": "The person responsible for the vehicle. Only one at a time.",
+    "mainHelp": "The person responsible for the vehicle. Only one at a time. The vehicle is in their branch and department.",
     "remarks": "Remarks",
-    "otherBranch": "Other branch",
-    "otherBranchTitle": "This employee works in another branch",
-    "otherBranchText": "You can continue. Write the reason in the remarks.",
     "lateHelp": "The first day has passed. Write why you add this late."
   },
   "documents": {
@@ -982,7 +978,8 @@
       "Confirmation": "Second administrator",
       "NationalId": "Iqama or ID number",
       "SequenceNumber": "Sequence number",
-      "TammDriverId": "Driver ID in Tamm"
+      "TammDriverId": "Driver ID in Tamm",
+      "MoiNumber": "MOI number"
     }
   },
   "menuGroup": {

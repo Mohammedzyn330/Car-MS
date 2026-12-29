@@ -61,6 +61,12 @@ public abstract class DatedRecordService<TRecord, TInput, TView>(FemsDbContext d
     public virtual async Task<TView> AddAsync(long ownerId, TInput input, CancellationToken cancellationToken)
     {
         await CheckOwnerAsync(ownerId, cancellationToken);
+        return await AddCheckedAsync(ownerId, input, cancellationToken);
+    }
+
+    /// <summary>Adds without a check of the owner.</summary>
+    protected async Task<TView> AddCheckedAsync(long ownerId, TInput input, CancellationToken cancellationToken)
+    {
         var (from, to) = PeriodOf(input);
         CheckStart(input, from);
         if (to < from) throw new RuleException(RuleCodes.EndBeforeStart, "validTo");

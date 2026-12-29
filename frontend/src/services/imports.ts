@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ApiError, request } from './apiClient'
+import { lookupSchema } from './pickLists'
 import { toQuery } from './resource'
 
 const LARGEST_FILE = 5 * 1024 * 1024 - 10_000 // The server counts the wrapping of the upload too.
@@ -16,7 +17,7 @@ const common = {
 }
 const employeeResultSchema = z.object({ ...common, newCompanies: names, newBranches: names, newDepartments: names })
 const tammResultSchema = z.object({
-  ...common, expected: z.number().nullable(), rows: z.number(), documents: z.number(), missing: names,
+  ...common, company: lookupSchema.nullable(), recognised: z.boolean(), expected: z.number().nullable(), rows: z.number(), documents: z.number(), missing: names,
 })
 
 export type EmployeeImportResult = z.infer<typeof employeeResultSchema>
@@ -24,11 +25,9 @@ export type TammImportResult = z.infer<typeof tammResultSchema>
 export type ImportResult = Pick<EmployeeImportResult, keyof typeof common>
 export type ImportIssue = ImportResult['issues'][number]
 
-/** What the Tamm file does not say. All but the company are only for new vehicles. */
+/** What the Tamm file does not say. The types are only for new vehicles, the company only for its first file. */
 export interface TammChoices {
   companyId?: number
-  branchId?: number
-  departmentId?: number
   carTypeId?: number
   otherTypeId?: number
 }

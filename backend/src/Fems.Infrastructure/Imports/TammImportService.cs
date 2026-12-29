@@ -17,7 +17,8 @@ namespace Fems.Infrastructure.Imports;
 /// </summary>
 public sealed partial class TammImportService(
     FemsDbContext db, IAccessService access, CompanyClock clock,
-    IMasterDataService<VehicleInput, VehicleView> vehicles, IVehicleDocumentService documents) : ITammImportService
+    IMasterDataService<VehicleInput, VehicleView> vehicles, IMasterDataService<CompanyInput, CompanyView> companies,
+    IVehicleDocumentService documents) : ITammImportService
 {
     private const string Plate = "Plate Number", PlateType = "Plate Type", Maker = "Vehicle Maker", Model = "Vehicle Model",
         Year = "Model Year", Sequence = "Sequence Number", Chassis = "Chassis Number", Color = "Major Color",
@@ -50,49 +51,75 @@ public sealed partial class TammImportService(
     {
         await access.EnsureEverythingAsync(
             [PermissionKeys.VehicleManage, PermissionKeys.VehicleDocumentsManage], cancellationToken);
-        if (!await db.Set<Company>().AnyAsync(c => c.Id == choices.CompanyId && c.IsActive, cancellationToken))
-        {
-            throw new RuleException(RuleCodes.UnknownReference, "companyId");
-        }
-
         var issues = new List<ImportIssue>();
         var sheet = await ImportSheet.ReadAsync(content, Needed, [], issues, cancellationToken);
+        var number = NumberAbove(sheet.Above, MoiNumber());
+        var (company, recognised) = await FindCompanyAsync(number, choices.CompanyId, cancellationToken);
         var known = await db.Set<Vehicle>().AsNoTracking().ToListAsync(cancellationToken);
         var expiries = await db.Set<VehicleDocument>()
             .Where(d => d.IsCurrent && (d.Type == VehicleDocumentType.Istimara || d.Type == VehicleDocumentType.Fahas))
             .ToDictionaryAsync(d => (d.VehicleId, d.Type), d => d.ExpiryDate, cancellationToken);
 
-        var plan = PlanRows(sheet.Rows, known, expiries, choices);
+        var plan = PlanRows(sheet.Rows, known, expiries, company?.Id ?? 0, choices);
         var found = plan.Select(p => p.Known?.Id).ToHashSet();
         string[] missing =
         [
-            .. known.Where(v => v.CompanyId == choices.CompanyId && !found.Contains(v.Id)
+            .. known.Where(v => v.CompanyId is not null && v.CompanyId == company?.Id && !found.Contains(v.Id)
                     && v.Status is not (VehicleStatus.Inactive or VehicleStatus.Disposed))
                 .Select(v => v.PlateNumber),
         ];
 
         var added = plan.Count(p => p.Known is null);
-        if (save && issues.Count == 0 && added > 0
-            && choices is not { BranchId: not null, DepartmentId: not null, CarTypeId: not null, OtherTypeId: not null })
+        if (save && issues.Count == 0
+            && (company is null || (added > 0 && choices is not { CarTypeId: not null, OtherTypeId: not null })))
         {
             throw new RuleException(RuleCodes.ImportChoicesNeeded);
         }
 
         var saved = save && issues.Count == 0 && await db.SaveAllAsync(async () =>
         {
+            if (!recognised && number is not null)
+            {
+                var input = new CompanyInput(company!.NameEn, company.NameAr, number, company.IsActive, company.RowVersion);
+                await companies.UpdateAsync(company.Id, input, cancellationToken);
+            }
+
             foreach (var vehicle in plan.Where(p => p.Known is null || p.IsChange))
             {
                 await db.SaveRowAsync(vehicle.Row, Plate, () => SaveVehicleAsync(vehicle, cancellationToken));
             }
         }, cancellationToken);
         return new TammImportResult(
-            saved, ExpectedNumber(sheet.Above), sheet.Rows.Count, added, plan.Count(p => p.IsChange),
+            saved, company is null ? null : new LookupReference(company.Id, company.NameEn, company.NameAr), recognised,
+            NumberAbove(sheet.Above, NumberOfVehicles()) is { } expected ? int.Parse(expected, CultureInfo.InvariantCulture) : null, sheet.Rows.Count, added, plan.Count(p => p.IsChange),
             plan.Count(p => p.Known is not null && !p.IsChange), plan.Sum(p => p.Documents.Count), missing, issues);
     }
 
+    /// <summary>By the MOI number of the file, or else the one that the user chose.</summary>
+    private async Task<(Company? Company, bool Recognised)> FindCompanyAsync(
+        string? number, long? chosenId, CancellationToken cancellationToken)
+    {
+        var found = await db.Set<Company>().AsNoTracking()
+            .Where(c => c.Id == chosenId || (number != null && c.MoiNumber == number)).ToListAsync(cancellationToken);
+        var recognised = found.Find(c => number is not null && c.MoiNumber == number);
+        var company = recognised ?? found.Find(c => c.Id == chosenId);
+        if (company is null && chosenId is null) return (null, false);
+        if (company is not { IsActive: true }) throw new RuleException(RuleCodes.UnknownReference, "companyId");
+
+        // The user chose another company than the one the number belongs to, or one that has another number.
+        if ((chosenId is not null && company.Id != chosenId)
+            || (recognised is null && number is not null && company.MoiNumber is not null))
+        {
+            throw new RuleException(RuleCodes.CompanyHasOtherNumber, "companyId");
+        }
+
+        return (company, recognised is not null);
+    }
+
+    /// <param name="companyId">0 while nobody chose it.</param>
     private List<Planned> PlanRows(
         IReadOnlyList<ImportRow> rows, List<Vehicle> known, Dictionary<(long, VehicleDocumentType), DateOnly> expiries,
-        TammImportChoices choices)
+        long companyId, TammImportChoices choices)
     {
         var bySequence = known.Where(v => v.SequenceNumber is not null).ToDictionary(v => v.SequenceNumber!);
         var byVin = known.Where(v => v.Vin is not null).ToDictionary(v => v.Vin!, StringComparer.OrdinalIgnoreCase);
@@ -118,8 +145,8 @@ public sealed partial class TammImportService(
                 row.Refuse(Chassis, ImportProblem.DifferentVehicles);
             }
 
-            if (vehicle?.CompanyId is { } company && company != choices.CompanyId) row.Refuse(Plate, ImportProblem.OtherCompany);
-            plan.Add(PlanRow(row, vehicle, plate, sequence, vin, expiries, choices));
+            if (companyId != 0 && vehicle?.CompanyId is { } company && company != companyId) row.Refuse(Plate, ImportProblem.OtherCompany);
+            plan.Add(PlanRow(row, vehicle, plate, sequence, vin, expiries, companyId, choices));
         }
 
         return plan;
@@ -130,7 +157,7 @@ public sealed partial class TammImportService(
 
     private Planned PlanRow(
         ImportRow row, Vehicle? known, string? plate, string? sequence, string? vin,
-        Dictionary<(long, VehicleDocumentType), DateOnly> expiries, TammImportChoices choices)
+        Dictionary<(long, VehicleDocumentType), DateOnly> expiries, long companyId, TammImportChoices choices)
     {
         // For a new vehicle. A missing choice is refused before anything is saved.
         var typeId = string.Equals(row.Needed(PlateType), PrivateCar, StringComparison.OrdinalIgnoreCase)
@@ -138,13 +165,13 @@ public sealed partial class TammImportService(
         var start = known is not null
             ? VehicleService.ToInput(known)
             : new VehicleInput(
-                "", "", "", 0, null, null, null, typeId ?? 0, choices.CompanyId, choices.BranchId ?? 0, choices.DepartmentId ?? 0,
+                "", "", "", 0, null, null, null, typeId ?? 0, companyId,
                 OwnershipType.Company, VehicleStatus.Active, null, null, null);
         var input = start with
         {
             PlateNumber = plate ?? "", Brand = row.Needed(Maker) ?? "", Model = row.Needed(Model) ?? "",
             Year = row.Whole(Year) ?? 0, Color = row.Text(Color) ?? start.Color, Vin = vin, SequenceNumber = sequence,
-            CompanyId = choices.CompanyId,
+            CompanyId = companyId,
         };
         row.Check(input, Headings);
 
@@ -180,12 +207,13 @@ public sealed partial class TammImportService(
         foreach (var document in planned.Documents) await documents.AddAsync(id, document, cancellationToken);
     }
 
-    /// <summary>From the line "Number of vehicles  48" above the headings.</summary>
-    private static int? ExpectedNumber(IReadOnlyList<string> above) =>
-        above.Select(text => NumberOfVehicles().Match(text)).FirstOrDefault(m => m.Success) is { } match
-            ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)
-            : null;
+    /// <summary>From a line above the headings, for example "Number of vehicles  48".</summary>
+    private static string? NumberAbove(IReadOnlyList<string> above, Regex line) =>
+        above.Select(text => line.Match(text)).FirstOrDefault(m => m.Success)?.Groups[1].Value;
 
     [GeneratedRegex(@"^\s*Number of vehicles\s*:?\s*([0-9]{1,6})\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex NumberOfVehicles();
+
+    [GeneratedRegex(@"^\s*moi number\s*:?\s*([0-9]{1,20})\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex MoiNumber();
 }

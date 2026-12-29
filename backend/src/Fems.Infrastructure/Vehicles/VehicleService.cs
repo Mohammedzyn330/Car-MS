@@ -3,7 +3,6 @@ using Fems.Application.Access;
 using Fems.Application.Common;
 using Fems.Application.Organization;
 using Fems.Application.Vehicles;
-using Fems.Domain.Organization;
 using Fems.Domain.Vehicles;
 using Fems.Infrastructure.MasterData;
 using Fems.Infrastructure.Persistence;
@@ -30,7 +29,10 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
                 v.Id, v.VehicleNo, v.PlateNumber, v.Brand, v.Model, v.Year, v.Color, v.Vin, v.SequenceNumber,
                 new LookupReference(v.VehicleType!.Id, v.VehicleType.NameEn, v.VehicleType.NameAr),
                 v.Company == null ? null : new LookupReference(v.Company.Id, v.Company.NameEn, v.Company.NameAr),
-                new Reference(v.Branch!.Id, v.Branch.Name), new Reference(v.Department!.Id, v.Department.Name),
+                vehicles.MainDrivers().Where(a => a.VehicleId == v.Id)
+                    .Select(a => new Reference(a.Employee!.Branch!.Id, a.Employee.Branch.Name)).FirstOrDefault(),
+                vehicles.MainDrivers().Where(a => a.VehicleId == v.Id)
+                    .Select(a => new Reference(a.Employee!.Department!.Id, a.Employee.Department.Name)).FirstOrDefault(),
                 v.Ownership, v.Status, v.LatestOdometer, v.LatestOdometerDate,
                 Db.Set<VehicleDocument>().Any(d => d.VehicleId == v.Id && d.IsCurrent && d.ExpiryDate < today),
                 v.PhotoFileId, v.RowVersion);
@@ -73,10 +75,6 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
             c => c.Id == input.CompanyId && c.IsActive, cancellationToken);
         if (!companyFits) throw new RuleException(RuleCodes.UnknownReference, "companyId");
 
-        var departmentFits = await Db.Set<Department>().AnyAsync(
-            d => d.Id == input.DepartmentId && (d.BranchId == null || d.BranchId == input.BranchId), cancellationToken);
-        if (!departmentFits) throw new RuleException(RuleCodes.DepartmentNotInBranch, "departmentId");
-
         vehicle.Brand = input.Brand.Trim();
         vehicle.Model = input.Model.Trim();
         vehicle.Year = input.Year;
@@ -85,8 +83,6 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
         vehicle.SequenceNumber = Text.Clean(input.SequenceNumber);
         vehicle.VehicleTypeId = input.VehicleTypeId;
         vehicle.CompanyId = input.CompanyId == 0 ? null : input.CompanyId; // 0 only for a vehicle from before there were companies.
-        vehicle.BranchId = input.BranchId;
-        vehicle.DepartmentId = input.DepartmentId;
         vehicle.Ownership = input.Ownership;
         vehicle.Status = input.Status;
         vehicle.LatestOdometer = input.LatestOdometer;
@@ -95,8 +91,8 @@ public sealed class VehicleService(FemsDbContext db, IAccessService access, Vehi
 
     /// <summary>The vehicle as it is, for a change of a few fields through the same rules as the form.</summary>
     internal static VehicleInput ToInput(Vehicle v) => new(
-        v.PlateNumber, v.Brand, v.Model, v.Year, v.Color, v.Vin, v.SequenceNumber, v.VehicleTypeId, v.CompanyId ?? 0, v.BranchId,
-        v.DepartmentId, v.Ownership, v.Status, v.LatestOdometer, v.LatestOdometerDate, v.RowVersion);
+        v.PlateNumber, v.Brand, v.Model, v.Year, v.Color, v.Vin, v.SequenceNumber, v.VehicleTypeId, v.CompanyId ?? 0,
+        v.Ownership, v.Status, v.LatestOdometer, v.LatestOdometerDate, v.RowVersion);
 
     /// <summary>The vehicle row is locked now, so nobody can add an assignment at the same moment.</summary>
     protected override async Task CheckSavedAsync(Vehicle vehicle, CancellationToken cancellationToken)

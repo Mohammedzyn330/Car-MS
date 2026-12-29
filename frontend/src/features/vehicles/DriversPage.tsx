@@ -1,10 +1,10 @@
 import { CheckOutlined, SearchOutlined, UserSwitchOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Empty, Form, Input, Radio, Switch, Table, Typography } from 'antd'
+import { Button, Card, Empty, Input, Switch, Table, Typography } from 'antd'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { textColumn } from '../../components/columns'
 import { ErrorResult } from '../../components/ErrorResult'
-import { Field, TextField } from '../../components/fields'
+import { Field } from '../../components/fields'
 import { FormDrawer } from '../../components/FormDrawer'
 import { PickList } from '../../components/PickList'
 import { StatusTag } from '../../components/StatusTag'
@@ -14,7 +14,6 @@ import { toReference } from '../../services/pickLists'
 import {
   listVehicleDrivers, setDriver, type Driver, type VehicleDriver, type VehicleDriverInput,
 } from '../../services/vehicleDrivers'
-import { useCan } from '../session/SessionContext'
 
 const PAGE_SIZE = 20
 const nameOf = (driver: Driver) => `${driver.name} (${driver.employeeNo})`
@@ -83,7 +82,7 @@ export function DriversPage() {
                 ),
               },
               textColumn('company', t('vehicles.company'), (v) => (v.company ? toReference(v.company, i18n.language).name : '—')),
-              textColumn('branch', t('field.branch'), (v) => v.branch.name),
+              textColumn('branch', t('field.branch'), (v) => v.branch?.name ?? '—'),
               { key: 'driver', title: t('drivers.driver'), render: (_, v) => <DriverCell vehicle={v} /> },
               {
                 key: 'actions', align: 'end',
@@ -137,37 +136,17 @@ function DriverForm({ vehicle, suggested, onClose }: {
   onClose: (saved: boolean) => void
 }) {
   const { t } = useTranslation()
-  const canMove = useCan('vehicle.manage')
-  const [branchId, setBranchId] = useState(suggested?.branchId)
-  const otherBranch = branchId !== undefined && branchId !== vehicle.branch.id
   return (
     <FormDrawer<VehicleDriverInput>
       title={t('drivers.formTitle', { plate: vehicle.plateNumber })}
-      initial={{ employeeId: suggested?.id, moveVehicle: canMove }}
-      onSave={(input) => setDriver(vehicle.id, { ...input, moveVehicle: otherBranch && input.moveVehicle === true })}
+      initial={{ employeeId: suggested?.id }}
+      onSave={(input) => setDriver(vehicle.id, input)}
       onClose={onClose}
     >
       <Field name="employeeId" label={t('drivers.driver')} help={t('drivers.driverHelp')} required>
-        <PickList
-          kind="employees" current={suggested && { id: suggested.id, name: nameOf(suggested) }}
-          onPick={(item) => setBranchId(item?.branchId)}
-        />
+        <PickList kind="employees" current={suggested && { id: suggested.id, name: nameOf(suggested) }} />
       </Field>
-      {otherBranch && (
-        <>
-          <Alert className="form-message" type="warning" showIcon title={t('drivers.otherBranch', { branch: vehicle.branch.name })} />
-          {canMove && (
-            <Field name="moveVehicle" label={t('drivers.whatToDo')}>
-              <Radio.Group options={[{ value: true, label: t('drivers.move') }, { value: false, label: t('drivers.stay') }]} />
-            </Field>
-          )}
-          <Form.Item noStyle dependencies={['moveVehicle']}>
-            {({ getFieldValue }) => (!canMove || getFieldValue('moveVehicle') === false) && (
-              <TextField name="remarks" label={t('drivers.reason')} required maxLength={500} />
-            )}
-          </Form.Item>
-        </>
-      )}
+      <p>{t('drivers.follows')}</p>
     </FormDrawer>
   )
 }

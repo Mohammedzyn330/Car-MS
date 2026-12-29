@@ -10,12 +10,12 @@ const people = {
   saved: false, added: 137, changed: 2, unchanged: 0, issues: [], newCompanies: ['North Co'], newBranches: ['Riyadh', 'Tabuk'],
   newDepartments: [],
 }
-const tamm = { saved: false, added: 45, changed: 0, unchanged: 0, issues: [], expected: 48, rows: 45, documents: 80, missing: ['ABC 1234'] }
 const lookup = { id: 5, nameEn: 'North Co', nameAr: 'شركة الشمال' }
-const sara = { id: 7, name: 'Sara Test', employeeNo: 'EMP-0007', branchId: 1 }
-const omar = { id: 8, name: 'Omar Test', employeeNo: 'EMP-0008', branchId: 2 }
+const tamm = { company: lookup, recognised: true, saved: false, added: 45, changed: 0, unchanged: 0, issues: [], expected: 48, rows: 45, documents: 80, missing: ['ABC 1234'] }
+const sara = { id: 7, name: 'Sara Test', employeeNo: 'EMP-0007' }
+const omar = { id: 8, name: 'Omar Test', employeeNo: 'EMP-0008' }
 const car = {
-  id: 3, plateNumber: 'ABC 1234', brand: 'Toyota', model: 'Yaris', year: 2023, company: lookup, branch: { id: 1, name: 'Riyadh' },
+  id: 3, plateNumber: 'ABC 1234', brand: 'Toyota', model: 'Yaris', year: 2023, company: lookup, branch: null,
   driver: null, driverLeft: false, suggested: sara,
 }
 const employee = {
@@ -49,7 +49,7 @@ function stubApi(permissions: string[], ...results: object[]) {
     if (address.startsWith('/api/pick-lists/companies') || address.startsWith('/api/pick-lists/vehicle-types')) {
       return Promise.resolve(Response.json([lookup]))
     }
-    if (address.startsWith('/api/pick-lists/employees')) return Promise.resolve(Response.json([sara, omar].map(({ id, name, employeeNo, branchId }) => ({ id, name: `${name} (${employeeNo})`, branchId }))))
+    if (address.startsWith('/api/pick-lists/employees')) return Promise.resolve(Response.json([sara, omar].map(({ id, name, employeeNo }) => ({ id, name: `${name} (${employeeNo})` }))))
     return Promise.resolve(Response.json([{ id: 1, name: 'First' }]))
   })
   return { uploads, saved }
@@ -89,28 +89,44 @@ describe('loading lists from Excel', () => {
     expect(api.uploads).toEqual([false, false, true].map((save) => `/api/employees/import?save=${save}`))
   })
 
-  it('asks for the company first, warns about missing rows, and asks what Tamm does not say', async () => {
+  it('knows the company of the file, warns about missing rows, and asks only for the types', async () => {
     const api = stubApi(all, tamm, { ...tamm, saved: true })
     open('/vehicles')
     await clickButton(/load tamm file/i)
-    expect(screen.queryByLabelText('Choose the Excel file', { selector: 'input' })).not.toBeInTheDocument()
-    await pick('Company of this file', 'North Co')
     await upload('Choose the Excel file')
     expect(await screen.findByText('The file says 48 vehicles, but has 45')).toBeInTheDocument()
     expect(screen.getByText('ABC 1234')).toBeInTheDocument()
+    expect(screen.getByText('North Co')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/company|branch|department/i, { selector: 'input' })).not.toBeInTheDocument()
 
     const save = screen.getByRole('button', { name: /save$/i })
     expect(save).toBeDisabled()
-    await pick('Branch of the new vehicles', 'First')
-    await pick('Department of the new vehicles', 'First')
     await pick('Type for private cars', 'North Co')
     await pick('Type for transport vehicles', 'North Co')
     await waitFor(() => expect(save).toBeEnabled())
     await userEvent.click(save)
     expect(await screen.findByText('The file is saved')).toBeInTheDocument()
     expect(api.uploads).toEqual([
-      '/api/vehicles/import?companyId=5&save=false',
-      '/api/vehicles/import?companyId=5&branchId=1&departmentId=1&carTypeId=5&otherTypeId=5&save=true',
+      '/api/vehicles/import?save=false',
+      '/api/vehicles/import?carTypeId=5&otherTypeId=5&save=true',
+    ])
+  })
+
+  it('asks once for the company of a file it does not know, and checks the file again with it', async () => {
+    const unknown = { ...tamm, company: null, recognised: false, added: 0, changed: 3, missing: [] }
+    const chosen = { ...unknown, company: lookup, missing: ['XYZ 9'] }
+    const api = stubApi(all, unknown, chosen, { ...chosen, saved: true })
+    open('/vehicles')
+    await clickButton(/load tamm file/i)
+    await upload('Choose the Excel file')
+    await waitFor(() => expect(screen.getByRole('button', { name: /save$/i })).toBeDisabled())
+    await pick('Company of this file', 'North Co')
+    expect(await screen.findByText('XYZ 9')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: /save$/i })).toBeEnabled())
+    await clickButton(/save$/i)
+    expect(await screen.findByText('The file is saved')).toBeInTheDocument()
+    expect(api.uploads).toEqual([
+      '/api/vehicles/import?save=false', '/api/vehicles/import?companyId=5&save=false', '/api/vehicles/import?companyId=5&save=true',
     ])
   })
 
@@ -153,21 +169,17 @@ describe('vehicle drivers', () => {
     expect(within(await screen.findByRole('dialog')).getByText('Sara Test (EMP-0007)')).toBeInTheDocument()
     await clickButton(/save$/i)
     expect(await screen.findByText('Every vehicle has a driver')).toBeInTheDocument()
-    expect(api.saved).toEqual([{ address: '/api/vehicles/3/driver', body: { employeeId: 7, moveVehicle: false } }])
+    expect(api.saved).toEqual([{ address: '/api/vehicles/3/driver', body: { employeeId: 7 } }])
   })
 
-  it('moves the vehicle to the branch of the driver, or asks why not', async () => {
+  it('asks only for the driver, because the branch follows', async () => {
     const api = stubApi(all)
     open('/vehicle-drivers')
     await clickButton(/choose driver/i)
     await pick('Main driver', 'Omar Test (EMP-0008)')
-    expect(await screen.findByText('This driver works in another branch. The vehicle is in Riyadh.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: 'Leave it in its branch' }))
-    await clickButton(/save$/i)
-    expect(await screen.findByText('Please fill this in')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: 'Move it to the branch of the driver' }))
+    expect(screen.getByText('The vehicle goes to the branch and department of this employee.')).toBeInTheDocument()
     await clickButton(/save$/i)
     await waitFor(() => expect(api.saved).toHaveLength(1))
-    expect(api.saved[0].body).toEqual({ employeeId: 8, moveVehicle: true })
+    expect(api.saved[0].body).toEqual({ employeeId: 8 })
   })
 })

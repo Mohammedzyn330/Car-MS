@@ -48,7 +48,6 @@ public static class RuleCodes
     public const string AlreadyAssigned = "already_assigned";
     public const string AlreadyHasMainUser = "already_has_main_user";
     public const string LateEntryReason = "late_entry_reason";
-    public const string OtherBranchReason = "other_branch_reason";
     public const string LastDayNeeded = "last_day_needed";
     public const string DocumentNameNeeded = "document_name_needed";
     public const string RenewalNotLater = "renewal_not_later";
@@ -60,6 +59,7 @@ public static class RuleCodes
     public const string ImportHeadings = "import_headings";
     public const string ImportEmpty = "import_empty";
     public const string ImportChoicesNeeded = "import_choices_needed";
+    public const string CompanyHasOtherNumber = "company_has_other_number";
     public const string NoEmployee = "no_employee";
     public const string NotDraft = "not_draft";
     public const string AmountWrong = "amount_wrong";

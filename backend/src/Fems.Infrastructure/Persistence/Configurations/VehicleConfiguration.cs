@@ -14,7 +14,12 @@ internal sealed class VehicleConfiguration
 {
     public void Configure(EntityTypeBuilder<VehicleType> type) => ConfigureLookup(type, "VehicleTypes");
 
-    public void Configure(EntityTypeBuilder<Company> company) => ConfigureLookup(company, "Companies");
+    public void Configure(EntityTypeBuilder<Company> company)
+    {
+        ConfigureLookup(company, "Companies");
+        company.Property(c => c.MoiNumber).HasMaxLength(20);
+        company.HasIndex(c => c.MoiNumber).IsUnique().HasFilter("[MoiNumber] IS NOT NULL");
+    }
 
     public void Configure(EntityTypeBuilder<VehicleAssignmentType> type) => ConfigureLookup(type, "VehicleAssignmentTypes");
 
@@ -42,8 +47,6 @@ internal sealed class VehicleConfiguration
         vehicle.HasOne<StoredFile>().WithMany().HasForeignKey(v => v.PhotoFileId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.VehicleType).WithMany().HasForeignKey(v => v.VehicleTypeId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.Company).WithMany().HasForeignKey(v => v.CompanyId).OnDelete(DeleteBehavior.Restrict);
-        vehicle.HasOne(v => v.Branch).WithMany().HasForeignKey(v => v.BranchId).OnDelete(DeleteBehavior.Restrict);
-        vehicle.HasOne(v => v.Department).WithMany().HasForeignKey(v => v.DepartmentId).OnDelete(DeleteBehavior.Restrict);
     }
 
     public void Configure(EntityTypeBuilder<VehicleAssignment> assignment)

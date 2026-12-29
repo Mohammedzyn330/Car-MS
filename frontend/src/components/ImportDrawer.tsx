@@ -12,17 +12,14 @@ interface ImportDrawerProps<Result extends ImportResult> {
   /** Only checks the file, unless `save` is true. */
   upload: (file: File, save: boolean) => Promise<Result>
   /** What the file would change. */
-  summary: (result: Result) => ReactNode
-  /** Above the button for the file. */
-  before?: ReactNode
-  canChoose?: boolean
+  summary: (result: Result, checkAgain: (check: (file: File) => Promise<Result>) => void) => ReactNode
   canSave?: (result: Result) => boolean
   onClose: (saved: boolean) => void
 }
 
 /** Checks an Excel file first and shows what it would change. Saves only after that. */
 export function ImportDrawer<Result extends ImportResult>(props: ImportDrawerProps<Result>) {
-  const { title, help, upload, summary, before, canChoose = true, canSave = () => true, onClose } = props
+  const { title, help, upload, summary, canSave = () => true, onClose } = props
   const { t } = useTranslation()
   const { message } = App.useApp()
   const [checked, setChecked] = useState<{ file: File; result: Result }>()
@@ -35,16 +32,16 @@ export function ImportDrawer<Result extends ImportResult>(props: ImportDrawerPro
     setChecked({ file, result: await upload(file, false) })
   }
 
-  const save = async (file: File) => {
+  const run = async (file: File, send: (file: File) => Promise<Result>) => {
     setBusy(true)
     try {
-      const result = await upload(file, true)
+      const result = await send(file)
       if (result.saved) {
         void message.success(t('import.done'))
         onClose(true)
         return
       }
-      setChecked({ file, result }) // Someone changed something since the check.
+      setChecked({ file, result }) // After saving: someone changed something since the check.
     } catch (caught) {
       const { code } = toApiError(caught)
       void message.error(`${t(`error.${code}.title`)}. ${t(`error.${code}.text`)}`, 8)
@@ -59,15 +56,14 @@ export function ImportDrawer<Result extends ImportResult>(props: ImportDrawerPro
       footer={good && !nothing && (
         <Button
           block size="large" type="primary" icon={<SaveOutlined />} loading={busy} disabled={!canSave(checked.result)}
-          onClick={() => void save(checked.file)}
+          onClick={() => void run(checked.file, (file) => upload(file, true))}
         >
           {t('import.save')}
         </Button>
       )}
     >
       <p>{help}</p>
-      {before}
-      {canChoose && !busy && (
+      {!busy && (
         <div className="row-actions form-message">
           <FileButton
             type={good ? undefined : 'primary'} icon={<FileExcelOutlined />} accept=".xlsx" saysSaved={false} onFile={check}
@@ -82,7 +78,7 @@ export function ImportDrawer<Result extends ImportResult>(props: ImportDrawerPro
           description={nothing ? undefined : t('import.readyText')}
         />
       )}
-      {checked && (good ? summary(checked.result) : <Issues issues={checked.result.issues} />)}
+      {checked && (good ? summary(checked.result, (check) => void run(checked.file, check)) : <Issues issues={checked.result.issues} />)}
     </Drawer>
   )
 }

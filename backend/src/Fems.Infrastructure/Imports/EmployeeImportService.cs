@@ -150,7 +150,7 @@ public sealed class EmployeeImportService(
             // The list has one name for these. The admin can add the other language later.
             foreach (var company in companyPlaces.Added)
             {
-                company.Id = (await companies.CreateAsync(new(company.Name, company.Name, true, null), cancellationToken)).Id;
+                company.Id = (await companies.CreateAsync(new(company.Name, company.Name, null, true, null), cancellationToken)).Id;
             }
 
             var branchCodes = NewCodes("BR", knownBranches.Select(b => b.Code));

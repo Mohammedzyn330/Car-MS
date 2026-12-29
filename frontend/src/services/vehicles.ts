@@ -13,7 +13,10 @@ export type VehicleType = z.infer<typeof vehicleTypeSchema>
 export type VehicleTypeInput = Omit<VehicleType, 'id' | 'rowVersion'>
 export const vehicleTypes = createResource<VehicleType, VehicleTypeInput>('/api/vehicle-types', vehicleTypeSchema)
 
-export const companies = createResource<VehicleType, VehicleTypeInput>('/api/companies', vehicleTypeSchema)
+const companySchema = vehicleTypeSchema.extend({ moiNumber: optional })
+export type Company = z.infer<typeof companySchema>
+export type CompanyInput = Omit<Company, 'id' | 'rowVersion'>
+export const companies = createResource<Company, CompanyInput>('/api/companies', companySchema)
 
 const assignmentTypeSchema = vehicleTypeSchema.extend({ requiresLastDay: z.boolean() })
 export type AssignmentType = z.infer<typeof assignmentTypeSchema>
@@ -27,18 +30,18 @@ export const ownerships = ['Company', 'Leased', 'Other'] as const
 const vehicleSchema = z.object({
   ...row, vehicleNo: text, plateNumber: text, brand: text, model: text, year: z.number(), color: optional, vin: optional,
   sequenceNumber: optional,
-  vehicleType: lookupSchema, company: lookupSchema.nullable(), branch: referenceSchema, department: referenceSchema, ownership: z.enum(ownerships),
+  vehicleType: lookupSchema, company: lookupSchema.nullable(), branch: referenceSchema.nullable(), department: referenceSchema.nullable(), ownership: z.enum(ownerships),
   status: z.enum(vehicleStatuses), latestOdometer: z.number().nullable(), latestOdometerDate: optional,
   hasExpiredDocument: z.boolean(), photoFileId: z.number().nullable(),
 })
 export type Vehicle = z.infer<typeof vehicleSchema>
 export type VehicleInput = Omit<
   Vehicle, 'id' | 'rowVersion' | 'vehicleNo' | 'vehicleType' | 'company' | 'branch' | 'department' | 'hasExpiredDocument' | 'photoFileId'
-> & { vehicleTypeId: number; companyId?: number; branchId: number; departmentId: number }
+> & { vehicleTypeId: number; companyId?: number }
 export const vehicles = createResource<Vehicle, VehicleInput>('/api/vehicles', vehicleSchema)
 
 const assignmentSchema = z.object({
-  ...period, employee: referenceSchema, isPrimary: z.boolean(), otherBranch: z.boolean(),
+  ...period, employee: referenceSchema, isPrimary: z.boolean(),
   remarks: optional, assignmentType: lookupSchema.extend({ requiresLastDay: z.boolean() }),
 })
 export type Assignment = z.infer<typeof assignmentSchema>
