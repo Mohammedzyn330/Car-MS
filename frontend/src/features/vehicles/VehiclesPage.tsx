@@ -24,8 +24,7 @@ export function VehiclesPage() {
   const canEdit = useCan('vehicle.manage')
   const canAssign = useCan('vehicle.assign')
   const canManageDocuments = useCan('vehicle.documents.manage')
-  const canManageEmployees = useCan('admin.masters.manage')
-  const canImport = canEdit && canAssign && canManageDocuments && canManageEmployees
+  const canImport = canEdit && canManageDocuments
   const [importing, setImporting] = useState<{ reload: () => void }>()
   const [open, setOpen] = useState<{ what: 'assignments' | 'documents' | 'photo'; vehicle: Vehicle; reload: () => void }>()
 
@@ -44,7 +43,7 @@ export function VehiclesPage() {
         canEdit={canEdit}
         intro={canImport ? (reload) => (
           <Button className="form-message" icon={<FileExcelOutlined />} onClick={() => setImporting({ reload })}>
-            {t('vehicleImport.open')}
+            {t('import.vehicles.open')}
           </Button>
         ) : undefined}
         columns={[
@@ -159,6 +158,10 @@ function VehicleFields({ vehicle }: { vehicle?: Vehicle }) {
       <TextField
         name="vin" label={t('vehicles.vin')} ltr maxLength={17}
         rules={[{ pattern: /^[A-Za-z0-9]{5,17}$/, message: t('vehicles.vinWrong') }]}
+      />
+      <TextField
+        name="sequenceNumber" label={t('vehicles.sequenceNumber')} ltr inputMode="numeric" maxLength={20}
+        rules={[{ pattern: /^[0-9]+$/, message: t('vehicles.sequenceNumberWrong') }]}
       />
       <NumberField
         name="latestOdometer" label={t('vehicles.odometer')} min={0} max={9_999_999}

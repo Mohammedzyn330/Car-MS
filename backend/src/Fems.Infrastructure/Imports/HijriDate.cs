@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Fems.Infrastructure.Vehicles;
+namespace Fems.Infrastructure.Imports;
 
 /// <summary>Dates as people write them in the import file: Gregorian, or Hijri as on Saudi documents.</summary>
 public static partial class HijriDate

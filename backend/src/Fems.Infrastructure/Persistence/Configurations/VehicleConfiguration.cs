@@ -34,6 +34,9 @@ internal sealed class VehicleConfiguration
         vehicle.Property(v => v.Color).HasMaxLength(30);
         vehicle.Property(v => v.Vin).HasMaxLength(17);
         vehicle.HasIndex(v => v.Vin).IsUnique().HasFilter("[Vin] IS NOT NULL");
+        vehicle.Property(v => v.SequenceNumber).HasMaxLength(20);
+        vehicle.HasIndex(v => v.SequenceNumber).IsUnique().HasFilter("[SequenceNumber] IS NOT NULL");
+        vehicle.Property(v => v.TammDriverId).HasMaxLength(20);
         vehicle.Property(v => v.Ownership).HasConversion<string>().HasMaxLength(20);
         vehicle.Property(v => v.Status).HasConversion<string>().HasMaxLength(20);
         vehicle.HasOne<StoredFile>().WithMany().HasForeignKey(v => v.PhotoFileId).OnDelete(DeleteBehavior.Restrict);

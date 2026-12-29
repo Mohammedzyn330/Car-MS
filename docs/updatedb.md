@@ -25,6 +25,19 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-29 · Mohammed · AddEmployeeMasterAndTamm
+- **Task:** TASKS.md #1.12 — employee list, Tamm import and driver page (Q63, Q64)
+- **Apply:** the command above
+- **Added tables:** none
+- **Added sequence:** `EmployeeNumbers` (bigint, from 1) — the number in the codes `EMP-0001` and on
+- **Added / changed columns on existing tables:**
+  - `Employees.NationalId` nvarchar(10), NULL, unique when filled — Iqama or Saudi ID number; the import finds people by it. Masked in the activity log
+  - `Employees.NameAr` nvarchar(150), NULL — full name in Arabic
+  - `Employees.CompanyId` bigint, NULL, FK to `Companies` (no cascade), indexed — who employs the person
+  - `Vehicles.SequenceNumber` nvarchar(20), NULL, unique when filled — number of the traffic department; the Tamm import finds vehicles by it
+  - `Vehicles.TammDriverId` nvarchar(20), NULL — ID number of the actual driver in the last Tamm file; only suggests a driver. Masked in the activity log
+- **Removed:** none
+
 ### 2026-12-28 · Mohammed · AddVehicleCompanies
 - **Task:** TASKS.md #1.11 — every vehicle belongs to a company (Q61), needed for the import from Excel (Q62)
 - **Apply:** the command above

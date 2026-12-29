@@ -42,6 +42,7 @@ public sealed record VehicleInput(
     [Range(1950, 2100)] int Year,
     [MaxLength(30)] string? Color,
     [RegularExpression("^[A-Za-z0-9]{5,17}$")] string? Vin,
+    [RegularExpression("^[0-9]{1,20}$")] string? SequenceNumber,
     [Range(1, long.MaxValue)] long VehicleTypeId,
     [Range(1, long.MaxValue)] long CompanyId,
     [Range(1, long.MaxValue)] long BranchId,
@@ -55,7 +56,7 @@ public sealed record VehicleInput(
 /// <param name="HasExpiredDocument">A document that nobody renewed has passed its last day.</param>
 public sealed record VehicleView(
     long Id, string VehicleNo, string PlateNumber, string Brand, string Model, int Year, string? Color, string? Vin,
-    LookupReference VehicleType, LookupReference? Company, Reference Branch, Reference Department, OwnershipType Ownership, VehicleStatus Status,
+    string? SequenceNumber, LookupReference VehicleType, LookupReference? Company, Reference Branch, Reference Department, OwnershipType Ownership, VehicleStatus Status,
     int? LatestOdometer, DateOnly? LatestOdometerDate, bool HasExpiredDocument, long? PhotoFileId, byte[] RowVersion);
 
 /// <param name="ValidFrom">Nullable only to notice when it is missing.</param>
@@ -98,6 +99,33 @@ public enum VehicleDocumentStatus
 public sealed record VehicleDocumentView(
     long Id, VehicleDocumentType Type, string? Name, string? Provider, string? Reference, DateOnly? IssueDate,
     DateOnly ExpiryDate, Reference? ResponsibleEmployee, VehicleDocumentStatus Status, string? FileName, byte[] RowVersion);
+
+/// <param name="NeedsDriver">Only vehicles without a main driver, and those whose driver left the company.</param>
+public sealed record VehicleDriverQuery(
+    [MaxLength(100)] string? Search, bool NeedsDriver, [Range(1, 1_000_000)] int Page = 1, [Range(1, 100)] int PageSize = 20);
+
+public sealed record DriverReference(long Id, string Name, string EmployeeNo, long BranchId);
+
+/// <param name="Driver">The main driver today.</param>
+/// <param name="DriverLeft">The driver does not work here any more, so the vehicle needs another one.</param>
+/// <param name="Suggested">The employee with the driver ID of the last Tamm file, when that is not the driver.</param>
+public sealed record VehicleDriverView(
+    long Id, string PlateNumber, string Brand, string Model, int Year, LookupReference? Company, Reference Branch,
+    DriverReference? Driver, bool DriverLeft, DriverReference? Suggested);
+
+/// <param name="MoveVehicle">The vehicle goes to the branch and department of the driver.</param>
+/// <param name="Remarks">Needed when the driver is from another branch and the vehicle does not move (decision Q45).</param>
+public sealed record VehicleDriverInput(
+    [Range(1, long.MaxValue)] long EmployeeId, bool MoveVehicle, [MaxLength(500)] string? Remarks);
+
+/// <summary>Who drives which vehicle, on one page (decision Q64).</summary>
+public interface IVehicleDriverService
+{
+    Task<PagedResult<VehicleDriverView>> ListAsync(VehicleDriverQuery query, CancellationToken cancellationToken);
+
+    /// <summary>Makes this employee the main driver from today. The driver before stays in the history.</summary>
+    Task SetAsync(long vehicleId, VehicleDriverInput input, CancellationToken cancellationToken);
+}
 
 public interface IVehicleDocumentService
 {

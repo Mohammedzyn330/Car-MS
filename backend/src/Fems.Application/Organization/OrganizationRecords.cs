@@ -12,6 +12,9 @@ public sealed record EmployeeReference(long Id, string Name, long BranchId);
 
 public static class Formats
 {
+    /// <summary>An Iqama number starts with 2, a Saudi ID number with 1.</summary>
+    public const string NationalId = "^[12][0-9]{9}$";
+
     public const string Phone = @"^\+?[0-9 ]{8,20}$";
 
     /// <summary>A Saudi VAT number: 15 digits that start and end with 3.</summary>
@@ -43,9 +46,13 @@ public sealed record DepartmentInput(
 public sealed record DepartmentView(
     long Id, string Code, string Name, Reference? Branch, Reference? Manager, bool IsActive, byte[] RowVersion);
 
+/// <param name="EmployeeNo">Empty for a new employee gives the next free code. It cannot change afterwards.</param>
 public sealed record EmployeeInput(
-    [Required, MaxLength(20)] string EmployeeNo,
+    [MaxLength(20)] string? EmployeeNo,
     [Required, MaxLength(150)] string Name,
+    [MaxLength(150)] string? NameAr,
+    [RegularExpression(Formats.NationalId)] string? NationalId,
+    long? CompanyId,
     [Range(1, long.MaxValue)] long BranchId,
     [Range(1, long.MaxValue)] long DepartmentId,
     [Required, MaxLength(100)] string JobTitle,
@@ -57,7 +64,7 @@ public sealed record EmployeeInput(
     byte[]? RowVersion) : IMasterDataInput;
 
 public sealed record EmployeeView(
-    long Id, string EmployeeNo, string Name, Reference Branch, Reference Department, string JobTitle, string Mobile,
+    long Id, string EmployeeNo, string Name, string? NameAr, string? NationalId, LookupReference? Company, Reference Branch, Reference Department, string JobTitle, string Mobile,
     string? Email, EmploymentStatus EmploymentStatus, Reference? ReportingManager, bool WhatsAppOptIn,
     byte[] RowVersion);
 

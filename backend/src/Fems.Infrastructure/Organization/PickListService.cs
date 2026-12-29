@@ -33,7 +33,7 @@ public sealed class PickListService(FemsDbContext db) : IPickListService
         TakeAsync(
             db.Set<Employee>()
                 .Where(e => e.EmploymentStatus != EmploymentStatus.Left
-                    && (search == null || e.Name.Contains(search) || e.EmployeeNo.Contains(search)))
+                    && (search == null || e.Name.Contains(search) || e.NameAr!.Contains(search) || e.EmployeeNo.Contains(search)))
                 .OrderBy(e => e.Name).Select(e => new EmployeeReference(e.Id, e.Name + " (" + e.EmployeeNo + ")", e.BranchId)),
             cancellationToken);
 

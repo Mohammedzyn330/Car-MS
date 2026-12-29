@@ -8,7 +8,7 @@ import { clickButton } from '../../test/clickButton'
 
 const vehicle = {
   id: 4, rowVersion: 'AAE=', vehicleNo: 'VEH-000004', plateNumber: '1234 ABC', brand: 'Toyota', model: 'Hilux', year: 2024,
-  color: null, vin: null, vehicleType: { id: 1, nameEn: 'Truck', nameAr: 'شاحنة' }, company: { id: 5, nameEn: 'North Co', nameAr: 'شركة الشمال' }, branch: { id: 1, name: 'Riyadh' },
+  color: null, vin: null, sequenceNumber: null, vehicleType: { id: 1, nameEn: 'Truck', nameAr: 'شاحنة' }, company: { id: 5, nameEn: 'North Co', nameAr: 'شركة الشمال' }, branch: { id: 1, name: 'Riyadh' },
   department: { id: 2, name: 'Transport' }, ownership: 'Company', status: 'Active', latestOdometer: null,
   latestOdometerDate: null, hasExpiredDocument: true, photoFileId: null,
 }

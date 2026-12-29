@@ -87,6 +87,10 @@
       "title": "Wrong manager",
       "text": "An employee cannot report to themselves. Choose someone else."
     },
+    "employee_no_fixed": {
+      "title": "The employee number cannot change",
+      "text": "Everyone keeps the number they got first."
+    },
     "invalid_iban": {
       "title": "Wrong IBAN",
       "text": "The IBAN has a typing mistake. Check every character."
@@ -219,13 +223,17 @@
       "title": "This kind of file is not allowed",
       "text": "Choose a PDF, JPG or PNG file. A photo must be JPG or PNG."
     },
-    "import_template": {
-      "title": "This is not the import template",
-      "text": "Download the template here, fill it in and choose that file. Do not rename sheets or headings."
+    "import_headings": {
+      "title": "This is not the right file",
+      "text": "The columns are different. Choose the file as it was downloaded, and do not change its headings."
     },
     "import_empty": {
       "title": "The file is empty",
-      "text": "Fill in the sheets “Vehicles” and “Employees” first."
+      "text": "There are no rows below the headings."
+    },
+    "import_choices_needed": {
+      "title": "Something is not chosen yet",
+      "text": "Choose the branch, department and types for the new vehicles."
     },
     "no_employee": {
       "title": "Your sign-in is not linked to an employee",
@@ -350,6 +358,7 @@
     "users": "Users",
     "roles": "Roles",
     "vehicles": "Vehicles",
+    "vehicleDrivers": "Vehicle drivers",
     "vehicleTypes": "Vehicle types",
     "companies": "Companies",
     "assignmentTypes": "Assignment types",
@@ -433,9 +442,15 @@
   "employees": {
     "title": "Employees",
     "add": "Add employee",
-    "search": "Search by name, number or mobile",
+    "search": "Search by name, number, mobile or Iqama",
     "whatsApp": "WhatsApp messages",
-    "whatsAppHelp": "Turn on only if the employee agreed"
+    "whatsAppHelp": "Turn on only if the employee agreed",
+    "nameAr": "Full name in Arabic",
+    "nationalId": "Iqama or ID number",
+    "nationalIdWrong": "10 digits that start with 1 or 2",
+    "company": "Company",
+    "numberHelp": "Leave empty to get the next code, for example EMP-0001",
+    "numberFixed": "This number never changes"
   },
   "vendors": {
     "title": "Vendors",
@@ -569,6 +584,8 @@
     "color": "Color",
     "vin": "Chassis number (VIN)",
     "vinWrong": "Only English letters and numbers, 5 to 17 characters",
+    "sequenceNumber": "Sequence number",
+    "sequenceNumberWrong": "Only digits",
     "type": "Vehicle type",
     "company": "Company",
     "ownership": "Who owns it",
@@ -580,28 +597,16 @@
     "addPhoto": "Add photo",
     "replacePhoto": "Replace photo"
   },
-  "vehicleImport": {
-    "open": "Import from Excel",
-    "help": "Fill in the template in Excel, then choose the file here. It is checked first. Nothing is saved until you press “Import”.",
-    "template": "Download the template",
-    "choose": "Choose the filled-in file",
+  "import": {
+    "done": "The file is saved",
+    "save": "Save",
+    "choose": "Choose the Excel file",
     "chooseAgain": "Choose the file again",
+    "ready": "The file has no mistakes",
+    "readyText": "Nothing is saved yet. Look at the numbers below, then press “Save”.",
+    "nothing": "Everything in this file is in the system already",
     "mistakes": "Mistakes in the file: {{number}}",
     "mistakesText": "Nothing was saved. Correct these cells in Excel, save the file and choose it again.",
-    "ready": "The file has no mistakes",
-    "readyText": "This will be added:",
-    "vehicles": "Vehicles",
-    "drivers": "Main drivers, from today",
-    "documents": "Documents (Istimara, Fahas, insurance)",
-    "newEmployees": "New employees",
-    "knownEmployees": "Employees already in the system (they stay as they are)",
-    "newCompanies": "New companies",
-    "newVehicleTypes": "New vehicle types",
-    "newBranches": "New branches",
-    "newDepartments": "New departments",
-    "save": "Import",
-    "done": "The import is saved",
-    "sheet": "Sheet",
     "row": "Row",
     "column": "Column",
     "what": "What is wrong",
@@ -609,20 +614,66 @@
       "Required": "This is missing",
       "WrongValue": "This value is not allowed",
       "ExcelError": "The cell shows an Excel error",
-      "NotInList": "This is not in the lists, or it is inactive",
+      "NotActive": "This is switched off in the system",
       "TwiceInFile": "This is in the file twice",
-      "AlreadyInSystem": "This is already in the system",
       "WrongDate": "This is not a date. Write year-month-day, for example 1448-11-14 or 2027-04-21",
       "DateInFuture": "This day has not come yet",
       "EndBeforeStart": "This is before the issue date",
-      "ExpiryNeeded": "The expiry date is missing",
-      "OdometerIncomplete": "Fill in both the kilometers and the date",
-      "DepartmentNotInBranch": "This department does not belong to the branch",
-      "OtherBranchReason": "The driver is from another branch. Write why",
-      "UnknownEmployee": "Nobody who works here has this number",
-      "VehicleNotInUse": "This vehicle is not in use, so it cannot have a driver",
+      "OtherEmployeeNo": "This number does not fit the person. Everyone keeps the number they have in the system",
+      "OtherCompany": "This vehicle belongs to another company. Check the company you chose",
+      "DifferentVehicles": "The sequence number and the chassis number belong to two different vehicles in the system",
       "Refused": "The system refused this row. Check it and try again"
+    },
+    "employees": {
+      "open": "Load employee list",
+      "help": "Choose the employee list of HR. New people are added and get a code. People who are in the system already are updated. Nobody is deleted.",
+      "added": "New employees",
+      "changed": "Employees to update",
+      "unchanged": "Employees without a change",
+      "newCompanies": "New companies",
+      "newBranches": "New branches",
+      "newDepartments": "New departments"
+    },
+    "vehicles": {
+      "open": "Load Tamm file",
+      "help": "Choose the company, then the vehicle list as you downloaded it from Tamm. Drivers stay as they are.",
+      "companyId": "Company of this file",
+      "forNew": "The Tamm file does not say this about the new vehicles. You can change it later for each vehicle.",
+      "branchId": "Branch of the new vehicles",
+      "departmentId": "Department of the new vehicles",
+      "carTypeId": "Type for private cars",
+      "otherTypeId": "Type for transport vehicles",
+      "added": "New vehicles",
+      "changed": "Vehicles to update",
+      "unchanged": "Vehicles without a change",
+      "documents": "New Istimara and Fahas dates",
+      "incomplete": "The file says {{expected}} vehicles, but has {{rows}}",
+      "incompleteText": "Rows may be missing. Download the file from Tamm again if you are not sure.",
+      "missing": "Vehicles that are not in this file: {{number}}",
+      "missingText": "They stay in the system as they are. If a vehicle was sold, change its status on the page “Vehicles”."
     }
+  },
+  "drivers": {
+    "title": "Vehicle drivers",
+    "help": "Choose the main driver of each vehicle. The driver before stays in the history.",
+    "search": "Search by plate, brand or driver",
+    "onlyWithout": "Only vehicles that need a driver",
+    "waiting": "Vehicles that need a driver: {{number}}",
+    "allDone": "Every vehicle has a driver",
+    "driver": "Main driver",
+    "driverHelp": "Type a name or an employee number",
+    "none": "No driver",
+    "left": "Left the company",
+    "suggested": "In the Tamm file:",
+    "useSuggested": "Use this driver",
+    "change": "Change driver",
+    "choose": "Choose driver",
+    "formTitle": "Driver of {{plate}}",
+    "otherBranch": "This driver works in another branch. The vehicle is in {{branch}}.",
+    "whatToDo": "What should happen with the vehicle?",
+    "move": "Move it to the branch of the driver",
+    "stay": "Leave it in its branch",
+    "reason": "Why this driver needs the vehicle"
   },
   "vehicleStatus": {
     "Active": "In use",
@@ -928,7 +979,10 @@
       "PendingPasswordHash": "New password that waits",
       "PendingPasswordBy": "New password asked by",
       "PendingPasswordAt": "New password asked on",
-      "Confirmation": "Second administrator"
+      "Confirmation": "Second administrator",
+      "NationalId": "Iqama or ID number",
+      "SequenceNumber": "Sequence number",
+      "TammDriverId": "Driver ID in Tamm"
     }
   },
   "menuGroup": {

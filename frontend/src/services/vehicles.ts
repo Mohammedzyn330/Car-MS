@@ -26,6 +26,7 @@ export const vehicleStatuses = ['Active', 'UnderMaintenance', 'Unavailable', 'In
 export const ownerships = ['Company', 'Leased', 'Other'] as const
 const vehicleSchema = z.object({
   ...row, vehicleNo: text, plateNumber: text, brand: text, model: text, year: z.number(), color: optional, vin: optional,
+  sequenceNumber: optional,
   vehicleType: lookupSchema, company: lookupSchema.nullable(), branch: referenceSchema, department: referenceSchema, ownership: z.enum(ownerships),
   status: z.enum(vehicleStatuses), latestOdometer: z.number().nullable(), latestOdometerDate: optional,
   hasExpiredDocument: z.boolean(), photoFileId: z.number().nullable(),

@@ -60,3 +60,21 @@ public sealed class VehicleDocumentsController(IVehicleDocumentService service) 
         long vehicleId, long id, VehicleDocumentInput input, CancellationToken cancellationToken) =>
         Ok(await service.CorrectAsync(vehicleId, id, input, cancellationToken));
 }
+
+[ApiController]
+[Route("api/vehicles")]
+[RequirePermission(PermissionKeys.VehicleAssign)]
+public sealed class VehicleDriversController(IVehicleDriverService service) : ControllerBase
+{
+    [HttpGet("drivers")]
+    public async Task<ActionResult<PagedResult<VehicleDriverView>>> List(
+        [FromQuery] VehicleDriverQuery query, CancellationToken cancellationToken) =>
+        Ok(await service.ListAsync(query, cancellationToken));
+
+    [HttpPut("{vehicleId:long}/driver")]
+    public async Task<IActionResult> Set(long vehicleId, VehicleDriverInput input, CancellationToken cancellationToken)
+    {
+        await service.SetAsync(vehicleId, input, cancellationToken);
+        return NoContent();
+    }
+}

@@ -40,6 +40,12 @@ public sealed class Vehicle : Entity
 
     public string? Vin { get; set; }
 
+    /// <summary>The number of the traffic department. It stays when the plate changes, so the Tamm import finds the vehicle by it.</summary>
+    public string? SequenceNumber { get; set; }
+
+    /// <summary>The ID number of the actual driver in the last Tamm file. Only suggests a driver (decision Q64).</summary>
+    public string? TammDriverId { get; set; }
+
     public long VehicleTypeId { get; set; }
 
     public VehicleType? VehicleType { get; }
