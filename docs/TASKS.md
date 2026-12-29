@@ -62,6 +62,7 @@ Exit (BRD 17): admin can configure master data; permissions and assignment histo
 | 1.9 | Append-only audit log for logins, role/permission changes, settings, master data | Iqra | review |
 | 1.10 | App shell: language choice on first login, RTL, responsive layout, PWA manifest, simple navigation per role; Phase 1 QA + demo | Iqra | review |
 | 1.11 | Company of a vehicle (Q61); import of vehicles, drivers and document dates from the Excel template (Q62) | Mohammed | review |
+| 1.12 | Employee master from the HR list with permanent codes, vehicles from the Tamm export (Q63); page that links vehicles to drivers (Q64); replaces the template of 1.11 | Mohammed | in-progress |
 
 ## Phase 2 — Expense submission (FR-010–012)
 Exit: both request types submit correctly with unique IDs and valid evidence.
@@ -173,7 +174,7 @@ Exit: no duplicate sync; failures recoverable and reconciled.
 ## Questions for Mohammed
 Big questions only (see `CLAUDE.md`). Format: date · task # · question · recommendation. Log the answer in `docs/decisions.md`, then remove the line.
 
-None open (answered 2026-12-26: Q46 to Q57; 2026-12-28: Q58 to Q62).
+None open (answered 2026-12-26: Q46 to Q57; 2026-12-28: Q58 to Q62; 2026-12-29: Q63, Q64).
 
 ## Handoff notes
 <!-- Newest first. Format: YYYY-MM-DD · name · task # · done / next / open issues -->
