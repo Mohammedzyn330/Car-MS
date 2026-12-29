@@ -1,4 +1,4 @@
-using Fems.Infrastructure.Vehicles;
+using Fems.Infrastructure.Imports;
 
 namespace Fems.UnitTests;
 

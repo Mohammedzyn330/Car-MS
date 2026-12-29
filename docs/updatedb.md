@@ -25,6 +25,27 @@ The integration tests rebuild `Fems_Test` by themselves.
 ```
 
 ## Changes
+### 2026-12-29 · Mohammed · VehicleFollowsDriver
+- **Task:** TASKS.md #1.12 — branch and department of a vehicle follow its main driver (Q65)
+- **Apply:** the command above. **It deletes the branch and department stored on vehicles.** A vehicle without a main driver shows "No driver" afterwards; link one on the page "Vehicle drivers"
+- **Added tables:** none
+- **Added / changed columns on existing tables:**
+  - `Companies.MoiNumber` nvarchar(20), NULL, unique when filled — the number at the top of the Tamm files of the company
+- **Removed:** `Vehicles.BranchId` and `Vehicles.DepartmentId`, with their foreign keys and indexes
+
+### 2026-12-29 · Mohammed · AddEmployeeMasterAndTamm
+- **Task:** TASKS.md #1.12 — employee list, Tamm import and driver page (Q63, Q64)
+- **Apply:** the command above
+- **Added tables:** none
+- **Added sequence:** `EmployeeNumbers` (bigint, from 1) — the number in the codes `EMP-0001` and on
+- **Added / changed columns on existing tables:**
+  - `Employees.NationalId` nvarchar(10), NULL, unique when filled — Iqama or Saudi ID number; the import finds people by it. Masked in the activity log
+  - `Employees.NameAr` nvarchar(150), NULL — full name in Arabic
+  - `Employees.CompanyId` bigint, NULL, FK to `Companies` (no cascade), indexed — who employs the person
+  - `Vehicles.SequenceNumber` nvarchar(20), NULL, unique when filled — number of the traffic department; the Tamm import finds vehicles by it
+  - `Vehicles.TammDriverId` nvarchar(20), NULL — ID number of the actual driver in the last Tamm file; only suggests a driver. Masked in the activity log
+- **Removed:** none
+
 ### 2026-12-28 · Mohammed · AddVehicleCompanies
 - **Task:** TASKS.md #1.11 — every vehicle belongs to a company (Q61), needed for the import from Excel (Q62)
 - **Apply:** the command above

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { request } from './apiClient'
-import { referenceSchema } from './pickLists'
+import { lookupSchema, referenceSchema } from './pickLists'
 import { blankToNull, createResource } from './resource'
 
 const row = { id: z.number(), rowVersion: z.string() }
@@ -30,15 +30,15 @@ export const departments = createResource<Department, DepartmentInput>('/api/dep
 
 export const employmentStatuses = ['Active', 'OnLeave', 'Left'] as const
 const employeeSchema = z.object({
-  ...row, employeeNo: text, name: text, branch: referenceSchema, department: referenceSchema, jobTitle: text,
+  ...row, employeeNo: text, name: text, nameAr: optional, nationalId: optional, company: lookupSchema.nullable(), branch: referenceSchema, department: referenceSchema, jobTitle: text,
   mobile: text, email: optional, employmentStatus: z.enum(employmentStatuses), reportingManager: reference,
   whatsAppOptIn: z.boolean(),
 })
 export type Employee = z.infer<typeof employeeSchema>
 export type EmployeeInput = Pick<
   Employee,
-  'employeeNo' | 'name' | 'jobTitle' | 'mobile' | 'email' | 'employmentStatus' | 'whatsAppOptIn'
-> & { branchId: number; departmentId: number; reportingManagerId?: number | null }
+  'name' | 'nameAr' | 'nationalId' | 'jobTitle' | 'mobile' | 'email' | 'employmentStatus' | 'whatsAppOptIn'
+> & { employeeNo?: string | null; companyId?: number | null; branchId: number; departmentId: number; reportingManagerId?: number | null }
 export const employees = createResource<Employee, EmployeeInput>('/api/employees', employeeSchema)
 
 export const vendorTypes = ['Workshop', 'Supplier', 'Other'] as const

@@ -1,6 +1,6 @@
 import {
   ApartmentOutlined, AppstoreOutlined, AuditOutlined, BankOutlined, CarOutlined, CheckSquareOutlined, ClusterOutlined, HistoryOutlined, SafetyCertificateOutlined, SettingOutlined, ShopOutlined,
-  TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined, WalletOutlined,
+  TagsOutlined, TeamOutlined, UnorderedListOutlined, UserOutlined, UserSwitchOutlined, WalletOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 import { ToApprovePage } from '../features/approvals/ToApprovePage'
@@ -16,6 +16,7 @@ import { AuditPage } from '../features/audit/AuditPage'
 import { CategoriesPage } from '../features/settings/CategoriesPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { AssignmentTypesPage, CompaniesPage, VehicleTypesPage } from '../features/vehicles/VehicleTypePages'
+import { DriversPage } from '../features/vehicles/DriversPage'
 import { VehiclesPage } from '../features/vehicles/VehiclesPage'
 import type en from '../i18n/en.json'
 
@@ -46,6 +47,10 @@ export const pages: PageInfo[] = [
   {
     group: 'fleet', path: '/vehicles', label: 'vehicles', icon: <CarOutlined />, element: <VehiclesPage />,
     permissions: ['vehicle.view', 'vehicle.manage', 'vehicle.assign', 'vehicle.documents.manage'],
+  },
+  {
+    group: 'fleet', path: '/vehicle-drivers', label: 'vehicleDrivers', icon: <UserSwitchOutlined />,
+    permissions: ['vehicle.assign'], element: <DriversPage />,
   },
   { group: 'company', path: '/employees', label: 'employees', icon: <TeamOutlined />, permissions: masters, element: <EmployeesPage /> },
   { group: 'company', path: '/branches', label: 'branches', icon: <BankOutlined />, permissions: masters, element: <BranchesPage /> },

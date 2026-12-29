@@ -693,7 +693,7 @@ public sealed partial class ExpenseRequestTests(TestDatabase database, SharedApi
         };
         var vehicle = new Vehicle
         {
-            Brand = "Toyota", Model = "Hilux", Year = 2024, BranchId = branch.Id, DepartmentId = department.Id,
+            Brand = "Toyota", Model = "Hilux", Year = 2024,
             VehicleTypeId = await db.Set<VehicleType>().Where(t => t.NameEn == "Car").Select(t => t.Id).SingleAsync(),
         };
         vehicle.SetPlate(SharedApi.NewCode());

@@ -16,22 +16,40 @@ public sealed class VehicleAccess(FemsDbContext db, IAccessService access, ICurr
         PermissionKeys.VehicleDocumentsManage,
     ];
 
-    /// <summary>Vehicles of the user's branches and departments. The scope Own gives no right to change anything.</summary>
-    public IQueryable<Vehicle> Editable(DataScope scope) => db.Set<Vehicle>().Where(v =>
-        scope.All || scope.BranchIds.Contains(v.BranchId) || scope.DepartmentIds.Contains(v.DepartmentId));
+    /// <summary>The assignments of today. Ended, expired and upcoming ones are left out.</summary>
+    public IQueryable<VehicleAssignment> CurrentAssignments()
+    {
+        var today = clock.Today;
+        return db.Set<VehicleAssignment>().Where(
+            a => a.EndedAt == null && a.ValidFrom <= today && (a.ValidTo == null || a.ValidTo >= today));
+    }
+
+    /// <summary>The main driver of each vehicle today. A vehicle is in the branch and department of this employee (decision Q65).</summary>
+    public IQueryable<VehicleAssignment> MainDrivers() => CurrentAssignments().Where(a => a.IsPrimary);
+
+    /// <summary>
+    /// Vehicles whose main driver works in the user's branches or departments. One without a main driver is only for
+    /// users who may work with everything. The scope Own gives no right to change anything.
+    /// </summary>
+    public IQueryable<Vehicle> Editable(DataScope scope)
+    {
+        if (scope.All) return db.Set<Vehicle>();
+
+        var drivers = MainDrivers().Where(a =>
+            scope.BranchIds.Contains(a.Employee!.BranchId) || scope.DepartmentIds.Contains(a.Employee.DepartmentId));
+        return db.Set<Vehicle>().Where(v => drivers.Any(a => a.VehicleId == v.Id));
+    }
 
     /// <summary>Also the vehicles that are assigned to the user today, when the scope is Own.</summary>
     public IQueryable<Vehicle> Visible(DataScope scope)
     {
-        if (!scope.Own) return Editable(scope);
+        if (!scope.Own || scope.All) return Editable(scope);
 
-        var (userId, today) = (currentUser.UserId, clock.Today);
-        return db.Set<Vehicle>().Where(v =>
-            scope.All || scope.BranchIds.Contains(v.BranchId) || scope.DepartmentIds.Contains(v.DepartmentId)
-            || db.Set<VehicleAssignment>().Any(a =>
-                a.VehicleId == v.Id && a.EndedAt == null
-                && a.ValidFrom <= today && (a.ValidTo == null || a.ValidTo >= today)
-                && db.Users.Any(u => u.Id == userId && u.EmployeeId == a.EmployeeId)));
+        var userId = currentUser.UserId;
+        var assignments = CurrentAssignments().Where(a =>
+            db.Users.Any(u => u.Id == userId && u.EmployeeId == a.EmployeeId)
+            || (a.IsPrimary && (scope.BranchIds.Contains(a.Employee!.BranchId) || scope.DepartmentIds.Contains(a.Employee.DepartmentId))));
+        return db.Set<Vehicle>().Where(v => assignments.Any(a => a.VehicleId == v.Id));
     }
 
     public async Task EnsureVisibleAsync(long vehicleId, CancellationToken cancellationToken) =>

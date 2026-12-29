@@ -1,11 +1,10 @@
-import { Alert, Drawer, Form, Input } from 'antd'
+import { Drawer, Form, Input } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DatedList } from '../../components/DatedList'
 import { companyToday } from '../../components/dates'
 import { Field, SwitchField } from '../../components/fields'
 import { PickList } from '../../components/PickList'
-import { StatusTag } from '../../components/StatusTag'
 import { toReference } from '../../services/pickLists'
 import { assignments, type Assignment, type AssignmentInput, type Vehicle } from '../../services/vehicles'
 
@@ -22,11 +21,10 @@ export function VehicleAssignments({ vehicle, onClose }: { vehicle: Vehicle; onC
         addLabel={t('assignments.add')}
         empty={t('assignments.empty')}
         name={({ employee }) => employee.name}
-        detail={({ assignmentType, isPrimary, otherBranch, remarks }) => (
+        detail={({ assignmentType, isPrimary, remarks }) => (
           <>
             {toReference(assignmentType, i18n.language).name}
-            {isPrimary && ` · ${t('assignments.main')}`}{' '}
-            {otherBranch && <StatusTag look="waiting" label={t('assignments.otherBranch')} />}
+            {isPrimary && ` · ${t('assignments.main')}`}
             {remarks && (
               <div className="long-text">
                 <bdi>{remarks}</bdi>
@@ -37,31 +35,23 @@ export function VehicleAssignments({ vehicle, onClose }: { vehicle: Vehicle; onC
         newInput={{ isPrimary: false }}
         allowPast
         needsLastDay={({ assignmentType }) => assignmentType.requiresLastDay}
-        fields={(dates) => <AssignmentFields vehicle={vehicle} dates={dates} />}
+        fields={(dates) => <AssignmentFields dates={dates} />}
       />
     </Drawer>
   )
 }
 
-function AssignmentFields({ vehicle, dates }: { vehicle: Vehicle; dates: (lastDayRequired: boolean) => ReactNode }) {
+function AssignmentFields({ dates }: { dates: (lastDayRequired: boolean) => ReactNode }) {
   const { t } = useTranslation()
-  const [employeeBranch, setEmployeeBranch] = useState<number>()
   const [lastDayRequired, setLastDayRequired] = useState(false)
   const firstDay = Form.useWatch('validFrom', Form.useFormInstance<AssignmentInput>())
-  const otherBranch = employeeBranch !== undefined && employeeBranch !== vehicle.branch.id
   const late = typeof firstDay === 'string' && firstDay < companyToday()
 
   return (
     <>
       <Field name="employeeId" label={t('assignments.employee')} required>
-        <PickList kind="employees" onPick={(employee) => setEmployeeBranch(employee?.branchId)} />
+        <PickList kind="employees" />
       </Field>
-      {otherBranch && (
-        <Alert
-          className="form-message" type="warning" showIcon
-          title={t('assignments.otherBranchTitle')} description={t('assignments.otherBranchText')}
-        />
-      )}
       <Field name="assignmentTypeId" label={t('assignments.type')} required>
         <PickList
           kind="vehicle-assignment-types"
@@ -72,7 +62,7 @@ function AssignmentFields({ vehicle, dates }: { vehicle: Vehicle; dates: (lastDa
       <SwitchField name="isPrimary" label={t('assignments.main')} help={t('assignments.mainHelp')} />
       <Field
         name="remarks" label={t('assignments.remarks')} help={late ? t('assignments.lateHelp') : undefined}
-        required={otherBranch || late} rules={otherBranch || late ? [{ whitespace: true, message: t('form.required') }] : []}
+        required={late} rules={late ? [{ whitespace: true, message: t('form.required') }] : []}
       >
         <Input.TextArea rows={3} maxLength={500} />
       </Field>

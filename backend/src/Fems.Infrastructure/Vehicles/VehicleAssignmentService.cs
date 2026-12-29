@@ -26,9 +26,7 @@ public sealed class VehicleAssignmentService(FemsDbContext db, CompanyClock cloc
                 new Reference(a.Employee!.Id, a.Employee.Name),
                 new AssignmentTypeReference(
                     a.AssignmentType!.Id, a.AssignmentType.NameEn, a.AssignmentType.NameAr, a.AssignmentType.RequiresLastDay),
-                a.IsPrimary,
-                Db.Set<Vehicle>().Any(v => v.Id == a.VehicleId && v.BranchId != a.Employee.BranchId),
-                a.Remarks, a.ValidFrom, a.ValidTo, a.EndedAt,
+                a.IsPrimary, a.Remarks, a.ValidFrom, a.ValidTo, a.EndedAt,
                 a.EndedAt != null || a.ValidTo < today ? PeriodStatus.Ended
                     : a.ValidFrom > today ? PeriodStatus.Upcoming : PeriodStatus.Active,
                 a.RowVersion);
@@ -42,6 +40,13 @@ public sealed class VehicleAssignmentService(FemsDbContext db, CompanyClock cloc
     public override Task<VehicleAssignmentView> ChangeEndAsync(
         long ownerId, long id, PeriodEndInput input, CancellationToken cancellationToken) =>
         InLockAsync(ownerId, () => base.ChangeEndAsync(ownerId, id, input, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// For someone who just ended the main driver of this vehicle: until the new one is there, the vehicle is in no
+    /// branch, so the check of the scope would refuse it. The caller has checked and locked the vehicle.
+    /// </summary>
+    internal Task AddAfterCheckAsync(long vehicleId, VehicleAssignmentInput input, CancellationToken cancellationToken) =>
+        AddCheckedAsync(vehicleId, input, cancellationToken);
 
     protected override Task CheckOwnerAsync(long ownerId, CancellationToken cancellationToken) =>
         vehicles.EnsureEditableAsync(ownerId, PermissionKeys.VehicleAssign, cancellationToken);
@@ -64,21 +69,16 @@ public sealed class VehicleAssignmentService(FemsDbContext db, CompanyClock cloc
     protected override async Task<VehicleAssignment> CreateAsync(
         long ownerId, VehicleAssignmentInput input, CancellationToken cancellationToken)
     {
-        var vehicle = await Db.Set<Vehicle>().Where(v => v.Id == ownerId)
-            .Select(v => new { v.BranchId, v.Status }).SingleAsync(cancellationToken);
-        if (vehicle.Status is VehicleStatus.Inactive or VehicleStatus.Disposed)
+        var status = await Db.Set<Vehicle>().Where(v => v.Id == ownerId).Select(v => v.Status).SingleAsync(cancellationToken);
+        if (status is VehicleStatus.Inactive or VehicleStatus.Disposed)
         {
             throw new RuleException(RuleCodes.VehicleNotInUse);
         }
 
-        var employee = await Db.Set<Employee>()
-            .Where(e => e.Id == input.EmployeeId && e.EmploymentStatus != EmploymentStatus.Left)
-            .Select(e => new { e.BranchId }).SingleOrDefaultAsync(cancellationToken)
-            ?? throw new RuleException(RuleCodes.UnknownReference, "employeeId");
-        var remarks = Text.Clean(input.Remarks);
-        if (employee.BranchId != vehicle.BranchId && remarks is null)
+        if (!await Db.Set<Employee>().AnyAsync(
+            e => e.Id == input.EmployeeId && e.EmploymentStatus != EmploymentStatus.Left, cancellationToken))
         {
-            throw new RuleException(RuleCodes.OtherBranchReason, "remarks"); // Decision Q45.
+            throw new RuleException(RuleCodes.UnknownReference, "employeeId");
         }
 
         if (!await Db.Set<VehicleAssignmentType>().AnyAsync(
@@ -90,7 +90,7 @@ public sealed class VehicleAssignmentService(FemsDbContext db, CompanyClock cloc
         return new VehicleAssignment
         {
             VehicleId = ownerId, EmployeeId = input.EmployeeId, AssignmentTypeId = input.AssignmentTypeId,
-            IsPrimary = input.IsPrimary, Remarks = remarks, ValidFrom = input.ValidFrom!.Value, ValidTo = input.ValidTo,
+            IsPrimary = input.IsPrimary, Remarks = Text.Clean(input.Remarks), ValidFrom = input.ValidFrom!.Value, ValidTo = input.ValidTo,
         };
     }
 

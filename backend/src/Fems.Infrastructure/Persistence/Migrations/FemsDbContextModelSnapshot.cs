@@ -23,6 +23,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("EmployeeNumbers");
+
             modelBuilder.Entity("Fems.Domain.Access.ApproverBackup", b =>
                 {
                     b.Property<long>("Id")
@@ -1353,6 +1355,9 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<long>("BranchId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1391,6 +1396,14 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("NameAr")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<long?>("ReportingManagerId")
                         .HasColumnType("bigint");
 
@@ -1416,10 +1429,16 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("DepartmentId");
 
                     b.HasIndex("EmployeeNo")
                         .IsUnique();
+
+                    b.HasIndex("NationalId")
+                        .IsUnique()
+                        .HasFilter("[NationalId] IS NOT NULL");
 
                     b.HasIndex("ReportingManagerId");
 
@@ -1700,6 +1719,10 @@ namespace Fems.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<string>("MoiNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("NameAr")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1724,6 +1747,10 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MoiNumber")
+                        .IsUnique()
+                        .HasFilter("[MoiNumber] IS NOT NULL");
+
                     b.HasIndex("NameAr")
                         .IsUnique();
 
@@ -1741,9 +1768,6 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("BranchId")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("Brand")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1760,9 +1784,6 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<long?>("CreatedBy")
-                        .HasColumnType("bigint");
-
-                    b.Property<long>("DepartmentId")
                         .HasColumnType("bigint");
 
                     b.Property<int?>("LatestOdometer")
@@ -1800,8 +1821,16 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<string>("SequenceNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Status")
                         .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TammDriverId")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -1830,13 +1859,13 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BranchId");
-
                     b.HasIndex("CompanyId");
 
-                    b.HasIndex("DepartmentId");
-
                     b.HasIndex("PhotoFileId");
+
+                    b.HasIndex("SequenceNumber")
+                        .IsUnique()
+                        .HasFilter("[SequenceNumber] IS NOT NULL");
 
                     b.HasIndex("VehicleTypeId");
 
@@ -2403,6 +2432,11 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Fems.Domain.Vehicles.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Fems.Domain.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
@@ -2415,6 +2449,8 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
+
+                    b.Navigation("Company");
 
                     b.Navigation("Department");
 
@@ -2447,22 +2483,10 @@ namespace Fems.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Fems.Domain.Vehicles.Vehicle", b =>
                 {
-                    b.HasOne("Fems.Domain.Organization.Branch", "Branch")
-                        .WithMany()
-                        .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Fems.Domain.Vehicles.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Fems.Domain.Organization.Department", "Department")
-                        .WithMany()
-                        .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
 
                     b.HasOne("Fems.Domain.Files.StoredFile", null)
                         .WithMany()
@@ -2475,11 +2499,7 @@ namespace Fems.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Branch");
-
                     b.Navigation("Company");
-
-                    b.Navigation("Department");
 
                     b.Navigation("VehicleType");
                 });

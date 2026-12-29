@@ -84,6 +84,8 @@ public static class AuditCatalog
         _ when Secret.Contains((type, property)) => Masked,
         string iban when type == typeof(VendorBankDetails) && property == nameof(VendorBankDetails.Iban) =>
             Masked + (iban.Length > 4 ? iban[^4..] : ""), // Decision Q43.
+        string id when property is nameof(Employee.NationalId) or nameof(Vehicle.TammDriverId) =>
+            Masked + (id.Length > 4 ? id[^4..] : ""),
         bool yes => yes ? "true" : "false",
         DateOnly day => day.ToString("yyyy-MM-dd", null),
         DateTime moment => DateTime.SpecifyKind(moment, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", null),

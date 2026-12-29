@@ -1,5 +1,4 @@
 using Fems.Domain.Common;
-using Fems.Domain.Organization;
 
 namespace Fems.Domain.Vehicles;
 
@@ -19,6 +18,7 @@ public enum OwnershipType
     Other,
 }
 
+/// <summary>Has no branch of its own: it is in the branch and department of its main driver (decision Q65).</summary>
 public sealed class Vehicle : Entity
 {
     /// <summary>Made by the database from the id, for example VEH-000012.</summary>
@@ -40,6 +40,12 @@ public sealed class Vehicle : Entity
 
     public string? Vin { get; set; }
 
+    /// <summary>The number of the traffic department. It stays when the plate changes, so the Tamm import finds the vehicle by it.</summary>
+    public string? SequenceNumber { get; set; }
+
+    /// <summary>The ID number of the actual driver in the last Tamm file. Only suggests a driver (decision Q64).</summary>
+    public string? TammDriverId { get; set; }
+
     public long VehicleTypeId { get; set; }
 
     public VehicleType? VehicleType { get; }
@@ -48,14 +54,6 @@ public sealed class Vehicle : Entity
     public long? CompanyId { get; set; }
 
     public Company? Company { get; }
-
-    public long BranchId { get; set; }
-
-    public Branch? Branch { get; }
-
-    public long DepartmentId { get; set; }
-
-    public Department? Department { get; }
 
     public OwnershipType Ownership { get; set; }
 

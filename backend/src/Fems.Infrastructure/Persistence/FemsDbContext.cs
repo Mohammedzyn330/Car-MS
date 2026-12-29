@@ -29,6 +29,7 @@ public sealed class FemsDbContext(DbContextOptions<FemsDbContext> options) : DbC
     {
         // Text compares the same on every server: "BR1" and "br1" are duplicates, Arabic is supported.
         model.UseCollation("Latin1_General_100_CI_AS");
+        model.HasSequence<long>("EmployeeNumbers");
         model.ApplyConfigurationsFromAssembly(typeof(FemsDbContext).Assembly);
 
         foreach (var type in model.Model.GetEntityTypes().Where(t => t.ClrType.IsAssignableTo(typeof(Entity))))

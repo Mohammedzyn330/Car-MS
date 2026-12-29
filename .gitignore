@@ -17,3 +17,6 @@ logs/
 # Editors
 .vs/
 *.user
+
+# Real employee and vehicle files (Q37)
+/Excel Files/

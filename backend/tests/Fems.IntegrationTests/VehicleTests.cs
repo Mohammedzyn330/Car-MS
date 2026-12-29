@@ -45,9 +45,8 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     [InlineData("GET", "/api/pick-lists/vehicle-assignment-types", PermissionKeys.VehicleAssign, PermissionKeys.VehicleView)]
     public async Task EachEndpoint_NeedsItsPermission(string method, string pathFormat, string right, string wrong)
     {
-        var place = await CreatePlaceAsync();
-        var path = string.Format(pathFormat, await CreateVehicleAsync(place));
-        var input = await VehicleInputAsync(place); // Valid for vehicles, incomplete for the rest.
+        var path = string.Format(pathFormat, await CreateVehicleAsync());
+        var input = await VehicleInputAsync(); // Valid for vehicles, incomplete for the rest.
         Task<HttpResponseMessage> CallAsync(HttpClient client) => client.SendAsync(new(new(method), path)
         {
             Content = method == "GET" ? null : JsonContent.Create(input),
@@ -68,7 +67,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     public async Task Vehicle_CanBeAddedChangedFoundAndDeactivated()
     {
         var admin = await SignInAsync();
-        var input = await VehicleInputAsync(await CreatePlaceAsync());
+        var input = await VehicleInputAsync();
         input["latestOdometer"] = 45000;
         input["latestOdometerDate"] = Today;
         var created = await SendAsync(admin, HttpMethod.Post, "/api/vehicles", input, HttpStatusCode.Created);
@@ -96,11 +95,10 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     public async Task DuplicatePlateOrVin_IsRefused_ButThePlateOfADisposedVehicleIsFree()
     {
         var admin = await SignInAsync();
-        var place = await CreatePlaceAsync();
-        var first = await VehicleInputAsync(place);
+        var first = await VehicleInputAsync();
         var created = await SendAsync(admin, HttpMethod.Post, "/api/vehicles", first, HttpStatusCode.Created);
 
-        var second = await VehicleInputAsync(place);
+        var second = await VehicleInputAsync();
         second["plateNumber"] = $" {((string)first["plateNumber"]!).ToUpperInvariant().Replace(' ', '-')}";
         (await RefusedAsync(admin, "/api/vehicles", second)).Should().Be(("duplicate", "plateNumber"));
 
@@ -114,12 +112,12 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         first["rowVersion"] = Version(disposed);
         (await RefusedAsync(admin, $"/api/vehicles/{Id(created)}", first, HttpMethod.Put)).Should().Be(("duplicate", "plateNumber"));
 
-        var third = await VehicleInputAsync(place);
+        var third = await VehicleInputAsync();
         third["vin"] = ((string)first["vin"]!).ToUpperInvariant();
         (await RefusedAsync(admin, "/api/vehicles", third)).Should().Be(("duplicate", "vin"));
         third["vin"] = null;
         await SendAsync(admin, HttpMethod.Post, "/api/vehicles", third, HttpStatusCode.Created);
-        var fourth = await VehicleInputAsync(place);
+        var fourth = await VehicleInputAsync();
         fourth["vin"] = " ".Trim();
         await SendAsync(admin, HttpMethod.Post, "/api/vehicles", fourth, HttpStatusCode.Created); // Two without a VIN.
     }
@@ -128,10 +126,9 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     public async Task Vehicle_WithWrongInput_IsRefused()
     {
         var admin = await SignInAsync();
-        var place = await CreatePlaceAsync();
         async Task<Dictionary<string, object?>> WithAsync(string field, object? value)
         {
-            var input = await VehicleInputAsync(place);
+            var input = await VehicleInputAsync();
             input[field] = value;
             return input;
         }
@@ -150,8 +147,6 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         (await RefusedAsync(admin, "/api/vehicles", await WithAsync("latestOdometerDate", Today.AddDays(1)))).Should().Be(("date_in_future", "latestOdometerDate"));
         (await RefusedAsync(admin, "/api/vehicles", await WithAsync("vehicleTypeId", long.MaxValue))).Should().Be(("unknown_reference", "vehicleTypeId"));
         (await RefusedAsync(admin, "/api/vehicles", await WithAsync("companyId", long.MaxValue))).Should().Be(("unknown_reference", "companyId"));
-        (await RefusedAsync(admin, "/api/vehicles", await WithAsync("departmentId", (await CreatePlaceAsync()).DepartmentId)))
-            .Should().Be(("department_not_in_branch", "departmentId"));
     }
 
     [Fact]
@@ -166,7 +161,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         var created = await SendAsync(admin, HttpMethod.Post, "/api/vehicle-types", input, HttpStatusCode.Created);
         (await RefusedAsync(admin, "/api/vehicle-types", input))!.Value.Code.Should().Be("duplicate");
 
-        var vehicle = await VehicleInputAsync(await CreatePlaceAsync());
+        var vehicle = await VehicleInputAsync();
         vehicle["vehicleTypeId"] = Id(created);
         var saved = await SendAsync(admin, HttpMethod.Post, "/api/vehicles", vehicle, HttpStatusCode.Created);
         input["isActive"] = false;
@@ -191,7 +186,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         var admin = await SignInAsync();
         var name = SharedApi.NewCode();
-        var input = await VehicleInputAsync(await CreatePlaceAsync());
+        var input = await VehicleInputAsync();
         input["companyId"] = await CreateCompanyAsync(name);
         var created = await SendAsync(admin, HttpMethod.Post, "/api/vehicles", input, HttpStatusCode.Created);
 
@@ -201,7 +196,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         (await NamesAsync(admin, "/api/pick-lists/companies")).Should().NotBeEmpty();
 
         // One from before there were companies is still shown.
-        var old = await admin.GetFromJsonAsync<JsonElement>($"/api/vehicles/{await CreateVehicleAsync(await CreatePlaceAsync())}");
+        var old = await admin.GetFromJsonAsync<JsonElement>($"/api/vehicles/{await CreateVehicleAsync()}");
         old.GetProperty("company").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
@@ -210,6 +205,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         var (mine, other) = (await CreatePlaceAsync(), await CreatePlaceAsync());
         var (myVehicle, otherVehicle) = (await CreateVehicleAsync(mine), await CreateVehicleAsync(other));
+        var noDriver = await CreateVehicleAsync();
         var branchAdmin = await SignInAsync(ScopeType.Branch, mine.BranchId);
         var departmentAdmin = await SignInAsync(ScopeType.Department, mine.DepartmentId);
 
@@ -221,19 +217,20 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
             (await branchAdmin.GetAsync($"/api/vehicles/{otherVehicle}{path}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
+        (await branchAdmin.GetAsync($"/api/vehicles/{noDriver}")).StatusCode.Should().Be(HttpStatusCode.NotFound, "it is in no branch");
         await SendAsync(branchAdmin, HttpMethod.Post, $"/api/vehicles/{otherVehicle}/assignments",
             await AssignmentInputAsync(await CreateEmployeeAsync(mine)), HttpStatusCode.NotFound);
         await SendAsync(branchAdmin, HttpMethod.Post, $"/api/vehicles/{otherVehicle}/documents",
             DocumentInput(Today.AddYears(1)), HttpStatusCode.NotFound);
-        (await RefusedAsync(branchAdmin, "/api/vehicles", await VehicleInputAsync(other)))!.Value.Code.Should().Be("outside_your_scope");
+        (await RefusedAsync(branchAdmin, "/api/vehicles", await VehicleInputAsync()))!.Value.Code.Should().Be("outside_your_scope");
     }
 
     [Fact]
     public async Task Employee_SeesOnlyTheVehicleAssignedToday_AndCannotChangeIt()
     {
         var place = await CreatePlaceAsync();
-        var (vehicle, upcoming) = (await CreateVehicleAsync(place), await CreateVehicleAsync(place));
-        await CreateVehicleAsync(place);
+        var (vehicle, upcoming) = (await CreateVehicleAsync(), await CreateVehicleAsync());
+        await CreateVehicleAsync();
         var employee = await CreateEmployeeAsync(place);
         var (driver, _, userId) = await shared.SignInWithUserAsync(Everything, ScopeType.Own, null, SharedApi.LongAgo);
         await using (var db = database.CreateContext())
@@ -251,7 +248,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         (await ListAsync(driver, "")).Should().Equal(vehicle);
         (await driver.GetAsync($"/api/vehicles/{vehicle}/documents")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await driver.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound, "Own gives no right to manage");
-        var input = await VehicleInputAsync(place);
+        var input = await VehicleInputAsync();
         input["rowVersion"] = Version(await admin.GetFromJsonAsync<JsonElement>($"/api/vehicles/{vehicle}"));
         await SendAsync(driver, HttpMethod.Put, $"/api/vehicles/{vehicle}", input, HttpStatusCode.NotFound);
 
@@ -264,7 +261,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         var admin = await SignInAsync();
         var place = await CreatePlaceAsync();
-        var path = $"/api/vehicles/{await CreateVehicleAsync(place)}/assignments";
+        var path = $"/api/vehicles/{await CreateVehicleAsync()}/assignments";
         var (first, second) = (await CreateEmployeeAsync(place), await CreateEmployeeAsync(place));
 
         var added = await SendAsync(admin, HttpMethod.Post, path, await AssignmentInputAsync(first, Today, Today.AddDays(5)), HttpStatusCode.Created);
@@ -282,7 +279,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         var admin = await SignInAsync();
         var place = await CreatePlaceAsync();
-        var path = $"/api/vehicles/{await CreateVehicleAsync(place)}/assignments";
+        var path = $"/api/vehicles/{await CreateVehicleAsync()}/assignments";
         var employee = await CreateEmployeeAsync(place);
         var input = await AssignmentInputAsync(employee);
         input["remarks"] = "  first  ";
@@ -305,11 +302,61 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     }
 
     [Fact]
-    public async Task Assignment_LateOrFromAnotherBranch_NeedsAReason()
+    public async Task Vehicle_IsInTheBranchOfItsMainDriver_AndFollows()
+    {
+        var admin = await SignInAsync();
+        var (first, second) = (await CreatePlaceAsync(), await CreatePlaceAsync());
+        var (firstAdmin, secondAdmin) = (await SignInAsync(ScopeType.Branch, first.BranchId), await SignInAsync(ScopeType.Department, second.DepartmentId));
+        var vehicle = await CreateVehicleAsync();
+        var path = $"/api/vehicles/{vehicle}/assignments";
+        (await PlaceAsync()).Should().BeNull("nobody drives it");
+
+        // Someone who only shares the vehicle, or who starts later, does not count.
+        await SendAsync(admin, HttpMethod.Post, path, await AssignmentInputAsync(await CreateEmployeeAsync(second)), HttpStatusCode.Created);
+        var later = await AssignmentInputAsync(await CreateEmployeeAsync(second), Today.AddDays(2));
+        later["isPrimary"] = true;
+        await SendAsync(admin, HttpMethod.Post, path, later, HttpStatusCode.Created);
+        (await PlaceAsync()).Should().BeNull();
+        (await ListAsync(secondAdmin, "")).Should().BeEmpty();
+
+        var driver = await CreateEmployeeAsync(first);
+        var main = await AssignmentInputAsync(driver, Today, Today.AddDays(1));
+        main["isPrimary"] = true;
+        var added = await SendAsync(admin, HttpMethod.Post, path, main, HttpStatusCode.Created);
+        (await PlaceAsync()).Should().Be(first);
+        (await ListAsync(firstAdmin, "")).Should().Equal(vehicle);
+        (await ListAsync(secondAdmin, "")).Should().BeEmpty();
+
+        // The employee moves in the master list, and the vehicle goes along.
+        await using (var db = database.CreateContext())
+        {
+            await db.Set<Employee>().Where(e => e.Id == driver).ExecuteUpdateAsync(set => set
+                .SetProperty(e => e.BranchId, second.BranchId).SetProperty(e => e.DepartmentId, second.DepartmentId));
+        }
+
+        (await PlaceAsync()).Should().Be(second);
+        (await ListAsync(firstAdmin, "")).Should().BeEmpty();
+        (await ListAsync(secondAdmin, "")).Should().Equal(vehicle);
+
+        await EndNowAsync(secondAdmin, path, added);
+        (await PlaceAsync()).Should().BeNull();
+        (await ListAsync(secondAdmin, "")).Should().BeEmpty();
+
+        async Task<Place?> PlaceAsync()
+        {
+            var view = await admin.GetFromJsonAsync<JsonElement>($"/api/vehicles/{vehicle}");
+            var branch = view.GetProperty("branch");
+            view.GetProperty("department").ValueKind.Should().Be(branch.ValueKind);
+            return branch.ValueKind == JsonValueKind.Null ? null : new Place(Id(branch), Id(view.GetProperty("department")));
+        }
+    }
+
+    [Fact]
+    public async Task Assignment_Late_NeedsAReason()
     {
         var admin = await SignInAsync();
         var place = await CreatePlaceAsync();
-        var path = $"/api/vehicles/{await CreateVehicleAsync(place)}/assignments";
+        var path = $"/api/vehicles/{await CreateVehicleAsync()}/assignments";
 
         var late = await AssignmentInputAsync(await CreateEmployeeAsync(place), Today.AddDays(-2));
         late["remarks"] = "  ";
@@ -319,14 +366,10 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         noDay.Remove("validFrom");
         await SendAsync(admin, HttpMethod.Post, path, noDay, HttpStatusCode.BadRequest);
         var added = await SendAsync(admin, HttpMethod.Post, path, late, HttpStatusCode.Created);
-        added.GetProperty("otherBranch").GetBoolean().Should().BeFalse();
         added.GetProperty("status").GetString().Should().Be("Active");
 
         var other = await AssignmentInputAsync(await CreateEmployeeAsync(await CreatePlaceAsync()));
-        (await RefusedAsync(admin, path, other)).Should().Be(("other_branch_reason", "remarks"));
-        other["remarks"] = "Helps for a week";
-        (await SendAsync(admin, HttpMethod.Post, path, other, HttpStatusCode.Created))
-            .GetProperty("otherBranch").GetBoolean().Should().BeTrue();
+        await SendAsync(admin, HttpMethod.Post, path, other, HttpStatusCode.Created); // Another branch needs none (decision Q65).
     }
 
     [Fact]
@@ -334,7 +377,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         var admin = await SignInAsync();
         var place = await CreatePlaceAsync();
-        var path = $"/api/vehicles/{await CreateVehicleAsync(place)}/assignments";
+        var path = $"/api/vehicles/{await CreateVehicleAsync()}/assignments";
         var temporary = await AssignmentInputAsync(await CreateEmployeeAsync(place), type: "Temporary");
         (await RefusedAsync(admin, path, temporary)).Should().Be(("last_day_needed", "validTo"));
         temporary["validTo"] = Today.AddDays(2);
@@ -361,7 +404,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         var admin = await SignInAsync();
         var place = await CreatePlaceAsync();
-        var path = $"/api/vehicles/{await CreateVehicleAsync(place)}/assignments";
+        var path = $"/api/vehicles/{await CreateVehicleAsync()}/assignments";
         var input = await AssignmentInputAsync(await CreateEmployeeAsync(place));
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => admin.PostAsJsonAsync(path, input)));
@@ -376,7 +419,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         var admin = await SignInAsync();
         var place = await CreatePlaceAsync();
-        var input = await VehicleInputAsync(place);
+        var input = await VehicleInputAsync();
         var created = await SendAsync(admin, HttpMethod.Post, "/api/vehicles", input, HttpStatusCode.Created);
         var path = $"/api/vehicles/{Id(created)}";
         var assignment = await AssignmentInputAsync(await CreateEmployeeAsync(place));
@@ -397,7 +440,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     {
         var admin = await SignInAsync();
         var place = await CreatePlaceAsync();
-        var vehicle = await CreateVehicleAsync(place);
+        var vehicle = await CreateVehicleAsync();
         var path = $"/api/vehicles/{vehicle}/documents";
         async Task<bool> WarnsAsync() => (await admin.GetFromJsonAsync<JsonElement>($"/api/vehicles/{vehicle}"))
             .GetProperty("hasExpiredDocument").GetBoolean();
@@ -425,8 +468,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
     public async Task Document_IsCheckedAndCanBeCorrected()
     {
         var admin = await SignInAsync();
-        var place = await CreatePlaceAsync();
-        var path = $"/api/vehicles/{await CreateVehicleAsync(place)}/documents";
+        var path = $"/api/vehicles/{await CreateVehicleAsync()}/documents";
 
         foreach (var field in new[] { "type", "expiryDate" })
         {
@@ -460,7 +502,7 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
 
         input["name"] = "Operating card";
         input["rowVersion"] = Version(added);
-        var otherVehicle = await CreateVehicleAsync(place);
+        var otherVehicle = await CreateVehicleAsync();
         await SendAsync(admin, HttpMethod.Put, $"/api/vehicles/{otherVehicle}/documents/{Id(added)}", input, HttpStatusCode.NotFound);
         input["rowVersion"] = Version((await admin.GetFromJsonAsync<JsonElement>(path))[1]);
         (await RefusedAsync(admin, $"{path}/{Id(permit)}", input, HttpMethod.Put)).Should().Be(("duplicate", "type"));
@@ -470,12 +512,12 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
 
     private static string? Version(JsonElement record) => record.GetProperty("rowVersion").GetString();
 
-    private async Task<Dictionary<string, object?>> VehicleInputAsync(Place place) => new()
+    private async Task<Dictionary<string, object?>> VehicleInputAsync() => new()
     {
         ["plateNumber"] = $"{SharedApi.NewCode()[..6]} {SharedApi.NewCode()[..6]}", ["brand"] = "Toyota", ["model"] = "Hilux",
         ["year"] = 2024, ["vin"] = SharedApi.NewCode(), ["vehicleTypeId"] = await TypeIdAsync<VehicleType>("Car"),
         ["companyId"] = await CreateCompanyAsync(SharedApi.NewCode()),
-        ["branchId"] = place.BranchId, ["departmentId"] = place.DepartmentId, ["ownership"] = "Company", ["status"] = "Active",
+        ["ownership"] = "Company", ["status"] = "Active",
     };
 
     private async Task<long> CreateCompanyAsync(string name)
@@ -530,17 +572,29 @@ public sealed class VehicleTests(TestDatabase database, SharedApi shared) : ICla
         return employee.Id;
     }
 
-    private async Task<long> CreateVehicleAsync(Place place)
+    /// <param name="place">Where its main driver works. Without it the vehicle has no driver.</param>
+    private async Task<long> CreateVehicleAsync(Place? place = null)
     {
+        var driver = place is null ? (long?)null : await CreateEmployeeAsync(place);
         await using var db = database.CreateContext();
         var vehicle = new Vehicle
         {
-            Brand = "Toyota", Model = "Hilux", Year = 2024, BranchId = place.BranchId, DepartmentId = place.DepartmentId,
+            Brand = "Toyota", Model = "Hilux", Year = 2024,
             VehicleTypeId = await TypeIdAsync<VehicleType>("Car"),
         };
         vehicle.SetPlate(SharedApi.NewCode());
         db.Add(vehicle);
         await db.SaveChangesAsync();
+        if (driver is { } employeeId)
+        {
+            db.Add(new VehicleAssignment
+            {
+                VehicleId = vehicle.Id, EmployeeId = employeeId, IsPrimary = true, ValidFrom = Today,
+                AssignmentTypeId = await TypeIdAsync<VehicleAssignmentType>("Permanent"),
+            });
+            await db.SaveChangesAsync();
+        }
+
         return vehicle.Id;
     }
 

@@ -21,6 +21,7 @@ public static class RuleCodes
     public const string UnknownReference = "unknown_reference";
     public const string OutsideYourScope = "outside_your_scope";
     public const string DepartmentNotInBranch = "department_not_in_branch";
+    public const string EmployeeNoFixed = "employee_no_fixed";
     public const string OwnManager = "own_manager";
     public const string InvalidIban = "invalid_iban";
     public const string WeakPassword = "weak_password";
@@ -47,7 +48,6 @@ public static class RuleCodes
     public const string AlreadyAssigned = "already_assigned";
     public const string AlreadyHasMainUser = "already_has_main_user";
     public const string LateEntryReason = "late_entry_reason";
-    public const string OtherBranchReason = "other_branch_reason";
     public const string LastDayNeeded = "last_day_needed";
     public const string DocumentNameNeeded = "document_name_needed";
     public const string RenewalNotLater = "renewal_not_later";
@@ -56,8 +56,10 @@ public static class RuleCodes
     public const string FileEmpty = "file_empty";
     public const string FileTooLarge = "file_too_large";
     public const string FileType = "file_type";
-    public const string ImportTemplate = "import_template";
+    public const string ImportHeadings = "import_headings";
     public const string ImportEmpty = "import_empty";
+    public const string ImportChoicesNeeded = "import_choices_needed";
+    public const string CompanyHasOtherNumber = "company_has_other_number";
     public const string NoEmployee = "no_employee";
     public const string NotDraft = "not_draft";
     public const string AmountWrong = "amount_wrong";

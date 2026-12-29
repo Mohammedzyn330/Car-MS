@@ -41,6 +41,10 @@ internal sealed class OrganizationConfiguration
         employee.Property(e => e.EmployeeNo).HasMaxLength(CodeLength);
         employee.HasIndex(e => e.EmployeeNo).IsUnique();
         employee.Property(e => e.Name).HasMaxLength(NameLength);
+        employee.Property(e => e.NameAr).HasMaxLength(NameLength);
+        employee.Property(e => e.NationalId).HasMaxLength(10);
+        employee.HasIndex(e => e.NationalId).IsUnique().HasFilter("[NationalId] IS NOT NULL");
+        employee.HasOne(e => e.Company).WithMany().HasForeignKey(e => e.CompanyId).OnDelete(DeleteBehavior.Restrict);
         employee.Property(e => e.JobTitle).HasMaxLength(100);
         employee.Property(e => e.Mobile).HasMaxLength(PhoneLength);
         employee.Property(e => e.Email).HasMaxLength(EmailLength);

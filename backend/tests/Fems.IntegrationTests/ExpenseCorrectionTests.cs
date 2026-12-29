@@ -216,8 +216,7 @@ public sealed partial class ExpenseRequestTests
         await using var db = database.CreateContext();
         var vehicle = new Vehicle
         {
-            Brand = "Toyota", Model = "Corolla", Year = 2024, BranchId = person.BranchId,
-            DepartmentId = person.DepartmentId,
+            Brand = "Toyota", Model = "Corolla", Year = 2024,
             VehicleTypeId = await db.Set<VehicleType>().Where(t => t.NameEn == "Car").Select(t => t.Id).SingleAsync(),
         };
         vehicle.SetPlate(SharedApi.NewCode());

@@ -14,7 +14,12 @@ internal sealed class VehicleConfiguration
 {
     public void Configure(EntityTypeBuilder<VehicleType> type) => ConfigureLookup(type, "VehicleTypes");
 
-    public void Configure(EntityTypeBuilder<Company> company) => ConfigureLookup(company, "Companies");
+    public void Configure(EntityTypeBuilder<Company> company)
+    {
+        ConfigureLookup(company, "Companies");
+        company.Property(c => c.MoiNumber).HasMaxLength(20);
+        company.HasIndex(c => c.MoiNumber).IsUnique().HasFilter("[MoiNumber] IS NOT NULL");
+    }
 
     public void Configure(EntityTypeBuilder<VehicleAssignmentType> type) => ConfigureLookup(type, "VehicleAssignmentTypes");
 
@@ -34,13 +39,14 @@ internal sealed class VehicleConfiguration
         vehicle.Property(v => v.Color).HasMaxLength(30);
         vehicle.Property(v => v.Vin).HasMaxLength(17);
         vehicle.HasIndex(v => v.Vin).IsUnique().HasFilter("[Vin] IS NOT NULL");
+        vehicle.Property(v => v.SequenceNumber).HasMaxLength(20);
+        vehicle.HasIndex(v => v.SequenceNumber).IsUnique().HasFilter("[SequenceNumber] IS NOT NULL");
+        vehicle.Property(v => v.TammDriverId).HasMaxLength(20);
         vehicle.Property(v => v.Ownership).HasConversion<string>().HasMaxLength(20);
         vehicle.Property(v => v.Status).HasConversion<string>().HasMaxLength(20);
         vehicle.HasOne<StoredFile>().WithMany().HasForeignKey(v => v.PhotoFileId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.VehicleType).WithMany().HasForeignKey(v => v.VehicleTypeId).OnDelete(DeleteBehavior.Restrict);
         vehicle.HasOne(v => v.Company).WithMany().HasForeignKey(v => v.CompanyId).OnDelete(DeleteBehavior.Restrict);
-        vehicle.HasOne(v => v.Branch).WithMany().HasForeignKey(v => v.BranchId).OnDelete(DeleteBehavior.Restrict);
-        vehicle.HasOne(v => v.Department).WithMany().HasForeignKey(v => v.DepartmentId).OnDelete(DeleteBehavior.Restrict);
     }
 
     public void Configure(EntityTypeBuilder<VehicleAssignment> assignment)

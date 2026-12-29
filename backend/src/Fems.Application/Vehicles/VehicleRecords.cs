@@ -17,13 +17,16 @@ public sealed record VehicleTypeInput(
 
 public sealed record VehicleTypeView(long Id, string NameEn, string NameAr, bool IsActive, byte[] RowVersion);
 
+/// <param name="MoiNumber">The number at the top of the Tamm files of this company.</param>
 public sealed record CompanyInput(
     [Required, MaxLength(100)] string NameEn,
     [Required, MaxLength(100)] string NameAr,
+    [RegularExpression("^[0-9]{1,20}$")] string? MoiNumber,
     bool IsActive,
     byte[]? RowVersion) : IMasterDataInput;
 
-public sealed record CompanyView(long Id, string NameEn, string NameAr, bool IsActive, byte[] RowVersion);
+public sealed record CompanyView(
+    long Id, string NameEn, string NameAr, string? MoiNumber, bool IsActive, byte[] RowVersion);
 
 public sealed record VehicleAssignmentTypeInput(
     [Required, MaxLength(100)] string NameEn,
@@ -42,20 +45,21 @@ public sealed record VehicleInput(
     [Range(1950, 2100)] int Year,
     [MaxLength(30)] string? Color,
     [RegularExpression("^[A-Za-z0-9]{5,17}$")] string? Vin,
+    [RegularExpression("^[0-9]{1,20}$")] string? SequenceNumber,
     [Range(1, long.MaxValue)] long VehicleTypeId,
     [Range(1, long.MaxValue)] long CompanyId,
-    [Range(1, long.MaxValue)] long BranchId,
-    [Range(1, long.MaxValue)] long DepartmentId,
     OwnershipType Ownership,
     VehicleStatus Status,
     [Range(0, 9_999_999)] int? LatestOdometer,
     DateOnly? LatestOdometerDate,
     byte[]? RowVersion) : IMasterDataInput;
 
+/// <param name="Branch">Of the main driver today, like the department. Null without one (decision Q65).</param>
 /// <param name="HasExpiredDocument">A document that nobody renewed has passed its last day.</param>
 public sealed record VehicleView(
     long Id, string VehicleNo, string PlateNumber, string Brand, string Model, int Year, string? Color, string? Vin,
-    LookupReference VehicleType, LookupReference? Company, Reference Branch, Reference Department, OwnershipType Ownership, VehicleStatus Status,
+    string? SequenceNumber, LookupReference VehicleType, LookupReference? Company, Reference? Branch, Reference? Department,
+    OwnershipType Ownership, VehicleStatus Status,
     int? LatestOdometer, DateOnly? LatestOdometerDate, bool HasExpiredDocument, long? PhotoFileId, byte[] RowVersion);
 
 /// <param name="ValidFrom">Nullable only to notice when it is missing.</param>
@@ -67,10 +71,8 @@ public sealed record VehicleAssignmentInput(
     [Required] DateOnly? ValidFrom,
     DateOnly? ValidTo);
 
-/// <param name="OtherBranch">The employee works in another branch than the vehicle (decision Q45).</param>
 public sealed record VehicleAssignmentView(
-    long Id, Reference Employee, AssignmentTypeReference AssignmentType, bool IsPrimary, bool OtherBranch,
-    string? Remarks,
+    long Id, Reference Employee, AssignmentTypeReference AssignmentType, bool IsPrimary, string? Remarks,
     DateOnly ValidFrom, DateOnly? ValidTo, DateTime? EndedAt, PeriodStatus Status, byte[] RowVersion);
 
 /// <summary>The type and the expiry day are nullable only to notice when they are missing.</summary>
@@ -98,6 +100,31 @@ public enum VehicleDocumentStatus
 public sealed record VehicleDocumentView(
     long Id, VehicleDocumentType Type, string? Name, string? Provider, string? Reference, DateOnly? IssueDate,
     DateOnly ExpiryDate, Reference? ResponsibleEmployee, VehicleDocumentStatus Status, string? FileName, byte[] RowVersion);
+
+/// <param name="NeedsDriver">Only vehicles without a main driver, and those whose driver left the company.</param>
+public sealed record VehicleDriverQuery(
+    [MaxLength(100)] string? Search, bool NeedsDriver, [Range(1, 1_000_000)] int Page = 1, [Range(1, 100)] int PageSize = 20);
+
+public sealed record DriverReference(long Id, string Name, string EmployeeNo);
+
+/// <param name="Branch">Of the driver. Null without one.</param>
+/// <param name="Driver">The main driver today.</param>
+/// <param name="DriverLeft">The driver does not work here any more, so the vehicle needs another one.</param>
+/// <param name="Suggested">The employee with the driver ID of the last Tamm file, when that is not the driver.</param>
+public sealed record VehicleDriverView(
+    long Id, string PlateNumber, string Brand, string Model, int Year, LookupReference? Company, Reference? Branch,
+    DriverReference? Driver, bool DriverLeft, DriverReference? Suggested);
+
+public sealed record VehicleDriverInput([Range(1, long.MaxValue)] long EmployeeId);
+
+/// <summary>Who drives which vehicle, on one page (decision Q64).</summary>
+public interface IVehicleDriverService
+{
+    Task<PagedResult<VehicleDriverView>> ListAsync(VehicleDriverQuery query, CancellationToken cancellationToken);
+
+    /// <summary>Makes this employee the main driver from today. The driver before stays in the history.</summary>
+    Task SetAsync(long vehicleId, VehicleDriverInput input, CancellationToken cancellationToken);
+}
 
 public interface IVehicleDocumentService
 {

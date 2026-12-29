@@ -5,7 +5,8 @@ import { SwitchField, TextField } from '../../components/fields'
 import { ResourcePage } from '../../components/ResourcePage'
 import { toReference } from '../../services/pickLists'
 import {
-  assignmentTypes, companies, vehicleTypes, type AssignmentType, type AssignmentTypeInput, type VehicleType, type VehicleTypeInput,
+  assignmentTypes, companies, vehicleTypes, type AssignmentType, type AssignmentTypeInput, type Company, type CompanyInput, type VehicleType,
+  type VehicleTypeInput,
 } from '../../services/vehicles'
 
 export function VehicleTypesPage() {
@@ -27,17 +28,26 @@ export function VehicleTypesPage() {
 
 export function CompaniesPage() {
   const { t } = useTranslation()
+  const [names, status] = useNameColumns<Company>()
   return (
-    <ResourcePage<VehicleType, VehicleTypeInput>
+    <ResourcePage<Company, CompanyInput>
       resource={companies}
       title={t('companies.title')}
       addLabel={t('companies.add')}
       searchHint={t('roles.search')}
       canEdit
-      columns={useNameColumns<VehicleType>()}
+      columns={[names, textColumn('moiNumber', t('companies.moiNumber'), (company) => company.moiNumber ?? '—'), status]}
       newInput={{ isActive: true }}
       toInput={(company) => company}
-      fields={() => <NameFields />}
+      fields={() => (
+        <>
+          <NameFields />
+          <TextField
+            name="moiNumber" label={t('companies.moiNumber')} help={t('companies.moiNumberHelp')} ltr inputMode="numeric" maxLength={20}
+            rules={[{ pattern: /^[0-9]+$/, message: t('vehicles.sequenceNumberWrong') }]}
+          />
+        </>
+      )}
     />
   )
 }
